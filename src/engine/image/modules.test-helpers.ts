@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs';
+import type { ModuleName, Modules } from './wasm.ts';
+
+const FILES: Readonly<Record<ModuleName, string>> = {
+  jpgDecode: '@jsquash/jpeg/codec/dec/mozjpeg_dec.wasm',
+  jpgEncode: '@jsquash/jpeg/codec/enc/mozjpeg_enc.wasm',
+  png: '@jsquash/png/codec/pkg/squoosh_png_bg.wasm',
+  oxipng: '@jsquash/oxipng/codec/pkg/squoosh_oxipng_bg.wasm',
+  webpDecode: '@jsquash/webp/codec/dec/webp_dec.wasm',
+  webpEncode: '@jsquash/webp/codec/enc/webp_enc_simd.wasm',
+  avifDecode: '@jsquash/avif/codec/dec/avif_dec.wasm',
+  avifEncode: '@jsquash/avif/codec/enc/avif_enc.wasm',
+  heicDecode: 'libheif-js/libheif-wasm/libheif.wasm',
+  resize: '@jsquash/resize/lib/resize/pkg/squoosh_resize_bg.wasm',
+};
+
+/** Reads the codecs from disk. In the app, src/workers/wasm-files.ts fetches the same ones. */
+export function loadAllModules(): Modules {
+  return Object.fromEntries(
+    Object.entries(FILES).map(([name, file]) => [
+      name,
+      new WebAssembly.Module(readFileSync(`node_modules/${file}`)),
+    ]),
+  );
+}

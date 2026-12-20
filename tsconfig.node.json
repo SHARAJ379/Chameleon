@@ -4,7 +4,15 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["*.config.ts", "build", "scripts", "e2e"]
+  "include": [
+    "*.config.ts",
+    "build",
+    "scripts",
+    "e2e",
+    "src/**/*.test.ts",
+    "src/**/*.test-helpers.ts"
+  ]
 }

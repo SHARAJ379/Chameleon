@@ -1,0 +1,137 @@
+"""Draws the test images. Needs: pip install pillow pillow-heif
+
+The files are committed, so this only has to run again when a fixture changes. Pillow and libheif
+write them, not Chameleon's own codecs, so the tests don't check the codecs against themselves.
+"""
+
+import io
+import struct
+from pathlib import Path
+
+import pillow_heif
+from PIL import Image, ImageCms, ImageDraw
+
+HERE = Path(__file__).parent
+WIDTH, HEIGHT = 96, 64
+pillow_heif.register_heif_opener()
+
+
+def scene() -> Image.Image:
+    """Smooth areas, so that lossy formats stay close, and no symmetry, so that a flip shows."""
+    image = Image.new("RGB", (WIDTH, HEIGHT))
+    image.putdata(
+        [(40 + x * 2, 60 + y * 2, 200 - x) for y in range(HEIGHT) for x in range(WIDTH)]
+    )
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((8, 8, 31, 31), fill=(220, 40, 40))
+    draw.rectangle((56, 32, 87, 55), fill=(30, 160, 70))
+    return image
+
+
+def cutout() -> Image.Image:
+    """The scene with a see-through right half."""
+    image = scene().convert("RGBA")
+    image.paste((0, 0, 0, 0), (WIDTH // 2, 0, WIDTH, HEIGHT))
+    return image
+
+
+def exif(orientation: int, thumbnail: bytes = b"") -> bytes:
+    data = Image.Exif()
+    data[0x010F] = "SecretCamera"
+    data[0x0112] = orientation
+    data.get_ifd(0x8825).update({1: "N", 2: (12.0, 58.0, 0.0), 3: "E", 4: (77.0, 35.0, 0.0)})
+    raw = data.tobytes()
+    if not thumbnail:
+        return raw
+    # Pillow can't write a thumbnail, so link a second directory by hand.
+    tiff = bytearray(raw[6:] if raw.startswith(b"Exif") else raw)
+    order = "<" if tiff[:2] == b"II" else ">"
+    (first,) = struct.unpack_from(order + "I", tiff, 4)
+    (count,) = struct.unpack_from(order + "H", tiff, first)
+    struct.pack_into(order + "I", tiff, first + 2 + count * 12, len(tiff))
+    start = len(tiff) + 2 + 2 * 12 + 4
+    tiff += struct.pack(order + "H", 2)
+    tiff += struct.pack(order + "HHII", 0x201, 4, 1, start)
+    tiff += struct.pack(order + "HHII", 0x202, 4, 1, len(thumbnail))
+    tiff += struct.pack(order + "I", 0) + thumbnail
+    return b"Exif\0\0" + bytes(tiff)
+
+
+def display_p3() -> bytes:
+    """A minimal Display P3 profile with the standard primaries and the sRGB curve."""
+
+    def s15(value: float) -> bytes:
+        return struct.pack(">i", round(value * 65536))
+
+    def xyz(*values: float) -> bytes:
+        return b"XYZ \0\0\0\0" + b"".join(map(s15, values))
+
+    curve = b"para\0\0\0\0" + struct.pack(">HH", 3, 0)
+    curve += b"".join(map(s15, (2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045)))
+    text = b"desc\0\0\0\0" + struct.pack(">I", 11) + b"Display P3\0" + bytes(78)
+    tags = {
+        b"desc": text + bytes(-len(text) % 4),
+        b"cprt": b"text\0\0\0\0CC0\0",
+        b"wtpt": xyz(0.9642, 1.0, 0.8249),
+        b"rXYZ": xyz(0.51512, 0.2412, -0.00105),
+        b"gXYZ": xyz(0.29198, 0.69225, 0.04189),
+        b"bXYZ": xyz(0.1571, 0.06657, 0.78407),
+        b"rTRC": curve,
+        b"gTRC": curve,
+        b"bTRC": curve,
+    }
+    table, body = struct.pack(">I", len(tags)), b""
+    for name, data in tags.items():
+        table += name + struct.pack(">II", 128 + 4 + 12 * len(tags) + len(body), len(data))
+        body += data
+    header = struct.pack(">I", 128 + len(table) + len(body)) + bytes(4)
+    header += struct.pack(">I", 0x02400000) + b"mntrRGB XYZ " + bytes(12) + b"acsp"
+    header += bytes(28) + s15(0.9642) + s15(1.0) + s15(0.8249)
+    return header.ljust(128, b"\0") + table + body
+
+
+def save(image: Image.Image, name: str, **options: object) -> None:
+    image.save(HERE / name, **options)
+
+
+def main() -> None:
+    plain, see_through = scene(), cutout()
+    save(plain, "scene.png")
+    save(plain, "scene.jpg", quality=95, subsampling=0)
+    save(plain, "scene.webp", quality=95)
+    save(plain, "scene.avif", quality=95, subsampling="4:4:4")
+    save(plain, "scene.heic", quality=95, chroma=444)
+    save(plain, "scene.bmp")
+    save(plain.quantize(256, dither=Image.Dither.NONE), "scene.gif")
+
+    save(see_through, "cutout.png")
+    save(see_through, "cutout.webp", lossless=True)
+    save(see_through, "cutout.avif", quality=95)
+    save(plain.quantize(16, dither=Image.Dither.NONE), "palette.bmp")
+
+    # Two frames that differ, so using the wrong one shows.
+    blank = Image.new("RGB", plain.size, (0, 0, 0))
+    for name in ("animated.gif", "animated.webp", "animated.png"):
+        save(plain, name, save_all=True, append_images=[blank], duration=100)
+
+    turned = plain.transpose(Image.Transpose.ROTATE_90)
+    thumbnail = io.BytesIO()
+    plain.resize((24, 16)).save(thumbnail, "JPEG")
+    # Orientation 6 asks the viewer to turn the picture clockwise, which makes it the scene again.
+    save(turned, "phone.jpg", quality=95, subsampling=0, exif=exif(6, thumbnail.getvalue()))
+    save(plain, "located.heic", quality=95, chroma=444, exif=exif(1))
+    save(plain, "located.webp", quality=95, exif=exif(1), xmp=b"<x:xmpmeta>SecretCamera</x:xmpmeta>")
+    save(plain, "located.png", exif=exif(1))
+
+    profile = display_p3()
+    wide = ImageCms.profileToProfile(
+        plain, ImageCms.createProfile("sRGB"), ImageCms.ImageCmsProfile(io.BytesIO(profile))
+    )
+    save(wide, "wide.png", icc_profile=profile)
+    save(wide, "wide.jpg", quality=95, subsampling=0, icc_profile=profile)
+    save(wide, "wide.heic", quality=95, chroma=444, icc_profile=profile)
+
+    save(plain.convert("CMYK"), "cmyk.jpg")
+
+
+main()
