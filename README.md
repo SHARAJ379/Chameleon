@@ -13,15 +13,19 @@
 
 </div>
 
-<!-- To add the real demo: save it as docs/assets/demo.gif and change the path below. -->
+<!-- When the site is live, add its address here as a "Try it" button (see docs/LAUNCH.md for posts):
+<p align="center"><a href="LIVE_URL"><img src="https://img.shields.io/badge/Try%20it-open%20Chameleon-5bd47d?style=for-the-badge&labelColor=10231b" alt="Try it: open Chameleon"></a></p>
+-->
+
+<!-- To add the real demo: follow docs/DEMO.md, then change the path below. -->
 <p align="center">
-  <img src="docs/assets/demo-placeholder.svg" alt="Placeholder for the demo, which is coming with the image converter" width="760">
+  <img src="docs/assets/demo-placeholder.svg" alt="Placeholder: the demo recording is not added yet" width="760">
 </p>
 
 > [!NOTE]
-> **Chameleon is being built in the open.** Image and PDF tools work today.
+> **Chameleon is being built in the open.** Image tools, PDF tools and exam presets work today. Documents, audio and video don't yet.
 
-## 🦎 Why Chameleon
+## 🦎 Why
 
 Most online converters send your file to a server, convert it there and send it back. Chameleon brings the converter to your file instead.
 
@@ -76,21 +80,16 @@ Most online converters send your file to a server, convert it there and send it 
 - [x] Passport photo sheets to print
 - [ ] More presets, including ID proofs
 
-<details>
-<summary><strong>Phases 4 and 5: documents, audio and video</strong></summary>
-
-### 📝 Phase 4: Documents and OCR
+### 📝 Phase 4: Documents and OCR (planned, open for contributors)
 
 - [ ] Word to HTML, text and PDF (approximate, and labeled that way)
 - [ ] Excel and CSV
 - [ ] Text, Markdown and HTML to PDF
 - [ ] Read text from images, in several languages
 
-### 🎬 Phase 5: Audio and video
+### 🎬 Phase 5: Audio and video (planned, open for contributors)
 
-- [ ] Common audio and video formats, if phases 1 to 4 are solid
-
-</details>
+- [ ] Common audio and video formats
 
 ## 🔒 How privacy works
 
@@ -126,9 +125,16 @@ Form portals are strict: a few pixels or kilobytes out, and the upload is reject
 | Passport Seva         | Indian passport photo for online upload |
 | DigiLocker            | Upload size and type                    |
 
-Only the file size moves to meet a rule: Chameleon never changes dimensions beyond what a preset requires unless you press the button that offers it. It can't judge backgrounds, face size or ink color, so it lists those for you to check.
+Only the quality moves to reach a file size. If the size can't be reached at the preset's pixels, the result is a failure. You can choose other dimensions, after ticking a box that warns the portal may reject the file. It can't judge backgrounds, face size or ink color, so it lists those for you to check.
 
 Not included yet, for lack of an official source: Aadhaar uploads, the US visa photo, the PAN e-Sign limits and the Indian printed passport photo.
+
+### Preset sources and accuracy
+
+- Every preset is written from an official notification, bulletin, FAQ or instructions page, and links to it. Never from coaching sites or resizer tools.
+- **Last verified** is the day someone last compared the preset with that page. It doesn't mean the rules are unchanged since then.
+- The checklist checks format, pixels, file size and color against what the source states. It can't promise that a portal will accept the file.
+- Found something out of date? Press **Report outdated preset** on its page, or [open a request](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml) with a link to the current official page.
 
 Each preset is a small JSON file in [`src/presets/`](src/presets). [Add one](CONTRIBUTING.md#adding-a-preset), or [request one](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml).
 
@@ -143,14 +149,15 @@ npm install
 npm run dev
 ```
 
-| Command            | What it does                                                |
-| ------------------ | ----------------------------------------------------------- |
-| `npm run dev`      | Starts the app with live reload                             |
-| `npm run build`    | Checks types and builds into `dist/`                        |
-| `npm run preview`  | Serves the build with the real security headers             |
-| `npm test`         | Runs the unit tests                                         |
-| `npm run test:e2e` | Runs the browser tests against the build                    |
-| `npm run check`    | Runs everything: lint, licenses, unit tests, build, browser |
+| Command             | What it does                                                |
+| ------------------- | ----------------------------------------------------------- |
+| `npm run dev`       | Starts the app with live reload                             |
+| `npm run build`     | Checks types and builds into `dist/`                        |
+| `npm run preview`   | Serves the build with the real security headers             |
+| `npm test`          | Runs the unit tests                                         |
+| `npm run test:e2e`  | Runs the browser tests against the build                    |
+| `npm run check`     | Runs everything: lint, licenses, unit tests, build, browser |
+| `npm run test:live` | Checks a deployed copy, set with `LIVE_URL`                 |
 
 The browser tests need a one-time download: `npx playwright install`.
 
@@ -180,14 +187,16 @@ docs/          Architecture notes and images
 
 ## 🗺️ Roadmap
 
-| Phase | What                  | Status |
-| ----- | --------------------- | ------ |
-| 0     | Foundations           | Done   |
-| 1     | Image converter       | Done   |
-| 2     | PDF tools             | Done   |
-| 3     | Exam and form presets | Done   |
-| 4     | Documents and OCR     | Next   |
-| 5     | Audio and video       | Maybe  |
+| Phase | What                  | Status                         |
+| ----- | --------------------- | ------------------------------ |
+| 0     | Foundations           | Done                           |
+| 1     | Image converter       | Done                           |
+| 2     | PDF tools             | Done                           |
+| 3     | Exam and form presets | Done                           |
+| 4     | Documents and OCR     | Planned, open for contributors |
+| 5     | Audio and video       | Planned, open for contributors |
+
+[Open issues](https://github.com/SHARAJ379/Chameleon/issues) list the known limitations, with what "done" means for each.
 
 ## 🤝 Contributing
 
