@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import type { Size } from '@/engine/image/raster.ts';
+import type { MakeResult, Rect } from '@/engine/preset/types.ts';
+import { PRESETS } from '@/presets/index.ts';
+import type { Preset } from '@/presets/types.ts';
+import { Button } from '@/ui/primitives/button.tsx';
+import { startRun } from '../activity.ts';
+import { LIMITS } from '../converter/store.ts';
+import { NotFoundPage } from '../not-found-page.tsx';
+import { ToolPage } from '../pdf/tool-page.tsx';
+import { CycleNote, ReportLink, Result, Verified } from './common.tsx';
+import { ratiosFor } from './crop.ts';
+import { FileFlow } from './file-flow.tsx';
+import { PictureInput } from './picture-input.tsx';
+import { ask } from './runner.ts';
+
+export function PresetPage() {
+  const { id } = useParams();
+  const preset = PRESETS.find((each) => each.id === id);
+  if (preset === undefined) return <NotFoundPage />;
+
+  return (
+    // Keyed, so that nothing from one preset is left behind on the next.
+    <ToolPage key={preset.id} title={preset.name} intro={describe(preset)}>
+      <div className="flex flex-col gap-3">
+        <Link to="/presets" className="focus-ring self-start underline">
+          All presets
+        </Link>
+        <CycleNote />
+        <Verified source={preset.source} lastVerified={preset.lastVerified} />
+        {preset.notes.map((note) => (
+          <p key={note} className="text-sm">
+            {note}
+          </p>
+        ))}
+        <ReportLink name={preset.name} url={preset.source.url} />
+      </div>
+      {preset.formats.includes('pdf') ? (
+        <FileFlow preset={preset} />
+      ) : (
+        <PictureInput ratios={ratiosFor(preset)} preferred={preset.cropRatio}>
+          {(file, crop) => <Make preset={preset} file={file} crop={crop} />}
+        </PictureInput>
+      )}
+    </ToolPage>
+  );
+}
+
+function describe({ formats, formatUnstated, pixels, sizeKB }: Preset): string {
+  const names = formats.map((format) => format.toUpperCase()).join(', ');
+  const parts = [formatUnstated ? `Saved as ${names}` : names];
+  if (pixels !== undefined) {
+    const side = (min: number, max: number) =>
+      min === max ? String(min) : `${String(min)}–${String(max)}`;
+    const note = pixels.rule === 'preferred' ? ' (preferred)' : '';
+    parts.push(
+      `${side(pixels.minWidth, pixels.maxWidth)}×${side(pixels.minHeight, pixels.maxHeight)} pixels${note}`,
+    );
+  }
+  if (sizeKB?.min !== undefined && sizeKB.max !== undefined) {
+    parts.push(`${String(sizeKB.min)}–${String(sizeKB.max)} KB`);
+  } else if (sizeKB?.max !== undefined) parts.push(`at most ${String(sizeKB.max)} KB`);
+  return `${parts.join(', ')}.`;
+}
+
+function Make({ preset, file, crop }: { preset: Preset; file: File; crop: Rect }) {
+  // A result belongs to the crop it was made from, so moving the box clears it.
+  const [made, setMade] = useState<{ crop: Rect; result: MakeResult } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const result = made?.crop === crop ? made.result : null;
+
+  const make = async (size: Size | null) => {
+    setBusy(true);
+    setMade(null);
+    const end = startRun();
+    const next = await ask('made', (modules) => ({
+      type: 'preset-make',
+      input: file,
+      preset,
+      choice: { crop, size },
+      modules,
+      limits: LIMITS,
+    }));
+    end();
+    setMade({ crop, result: next });
+    setBusy(false);
+  };
+
+  const offer = result?.ok === false ? result.suggestion : undefined;
+  return (
+    <>
+      <Button className="self-start" disabled={busy} onClick={() => void make(null)}>
+        {busy ? 'Making…' : 'Make the file'}
+      </Button>
+      {result?.ok === false && (
+        <div role="alert" className="flex flex-col gap-3">
+          <p className="font-semibold">{result.message}</p>
+          {offer !== undefined && (
+            <Button className="self-start" variant="ghost" onClick={() => void make(offer)}>
+              Use {offer.width}×{offer.height} pixels instead
+            </Button>
+          )}
+        </div>
+      )}
+      {result?.ok === true && <Result made={result} checkYourself={preset.checkYourself} />}
+    </>
+  );
+}

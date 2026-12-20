@@ -60,6 +60,7 @@ function Header() {
 
 const TOOLS = [
   ['/', 'Images'],
+  ['/presets', 'Exam presets'],
   ['/merge', 'Merge PDF'],
   ['/organize', 'Organize & split'],
   ['/compress', 'Compress PDF'],

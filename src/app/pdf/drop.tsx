@@ -7,10 +7,12 @@ interface DropProps {
   title: string;
   accept: string;
   multiple: boolean;
+  /** Replaces the line about PDF limits. */
+  note?: string;
   onFiles: (files: Iterable<File>) => void;
 }
 
-export function Drop({ title, accept, multiple, onFiles }: DropProps) {
+export function Drop({ title, accept, multiple, note, onFiles }: DropProps) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
 
@@ -62,7 +64,8 @@ export function Drop({ title, accept, multiple, onFiles }: DropProps) {
         }}
       />
       <p>
-        PDFs up to {PDF_LIMITS.bytes / 1e6} MB and {PDF_LIMITS.pages} pages.
+        {note ??
+          `PDFs up to ${String(PDF_LIMITS.bytes / 1e6)} MB and ${String(PDF_LIMITS.pages)} pages.`}
       </p>
     </div>
   );
