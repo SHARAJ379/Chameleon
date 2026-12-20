@@ -195,6 +195,16 @@ export class Codecs {
     }
   }
 
+  /** A JPG with one channel, for gray pictures inside PDFs. */
+  async encodeGrayJpg({ data, width, height }: Raster, quality: number): Promise<Uint8Array> {
+    const encoder = await this.#emscripten<Encoder>('jpgEncode', createJpegEncoder);
+    const GRAYSCALE = 1;
+    const options = { ...jpegDefaults, quality, color_space: GRAYSCALE };
+    const bytes = encoder.encode(data, width, height, options);
+    if (bytes === null) throw outOfMemory();
+    return bytes;
+  }
+
   resize(raster: Raster, { width, height }: Size): Raster {
     if (raster.width === width && raster.height === height) return raster;
     const LANCZOS3 = 3;

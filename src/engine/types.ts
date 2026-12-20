@@ -37,6 +37,7 @@ export interface Progress {
 
 export type ErrorCode =
   | 'unsupported'
+  | 'locked'
   | 'corrupt'
   | 'too-large'
   | 'target-unreachable'
