@@ -94,7 +94,22 @@ def save(image: Image.Image, name: str, **options: object) -> None:
     image.save(HERE / name, **options)
 
 
+def detailed() -> Image.Image:
+    """Coloured speckle, which stays large when compressed, for testing file size limits."""
+    state = 1
+    pixels = []
+    for y in range(750):
+        for x in range(600):
+            state = (state * 1103515245 + 12345) % 2**31
+            n = (state >> 16) % 48
+            pixels.append((60 + x // 5 + n, 40 + y // 6 + n, 180 - x // 6 + n))
+    image = Image.new("RGB", (600, 750))
+    image.putdata(pixels)
+    return image
+
+
 def main() -> None:
+    save(detailed(), "detailed.jpg", quality=85)
     plain, see_through = scene(), cutout()
     save(plain, "scene.png")
     save(plain, "scene.jpg", quality=95, subsampling=0)
