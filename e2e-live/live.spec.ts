@@ -16,10 +16,11 @@ async function precached(page: Page): Promise<string[]> {
   );
 }
 
-test('sends the headers that were tested locally', async ({ page, request }) => {
+test('sends the headers that were tested locally', async ({ page, request }, testInfo) => {
   await page.goto('/');
   const files = await precached(page);
-  const asset = (ending: string) => files.find((path) => path.endsWith(ending)) ?? ending;
+  const asset = (ending: string) =>
+    files.find((path) => path.startsWith('/assets/') && path.endsWith(ending)) ?? ending;
   const paths = [
     '/',
     '/presets/ibps-photo',
@@ -32,7 +33,11 @@ test('sends the headers that were tested locally', async ({ page, request }) => 
     const response = await request.get(path);
     expect.soft(response.status(), path).toBe(200);
     const sent = response.headers();
-    for (const [name, value] of headersFor(rules, path)) {
+    // Printed, so that anything the host adds beyond _headers can be seen and reported.
+    const expected = headersFor(rules, path);
+    const extra = Object.keys(sent).filter((name) => !expected.has(name));
+    console.log(`${testInfo.project.name} ${path} also sends: ${extra.join(', ')}`);
+    for (const [name, value] of expected) {
       expect.soft(sent[name], `${path}: ${name}`).toBe(value);
     }
     if (path.endsWith('.wasm')) expect.soft(sent['content-type'], path).toBe('application/wasm');
@@ -52,6 +57,7 @@ test('adds no outside script, and contacts no other server', async ({ page, base
   await waitUntilSavedOffline(page);
   // Cloudflare adds this to pages when Web Analytics is switched on.
   expect(await page.content()).not.toContain('cloudflareinsights');
+  expect(await page.content()).not.toContain('/cdn-cgi/');
   expect(outside).toEqual([]);
 });
 
@@ -73,7 +79,11 @@ test('can be installed (Chromium)', async ({ browserName, baseURL }, testInfo) =
   }
 });
 
-test('saves every file, then converts HEIC and PDFs offline', async ({ page, context }) => {
+test('saves every file, then converts HEIC and PDFs offline', async ({
+  page,
+  context,
+  consoleProblems,
+}) => {
   await page.goto('/');
   await waitUntilSavedOffline(page);
 
@@ -91,6 +101,17 @@ test('saves every file, then converts HEIC and PDFs offline', async ({ page, con
   expect(wanted.filter((path) => !saved.includes(path))).toEqual([]);
 
   await context.setOffline(true);
+  // Without this, a browser that ignores the offline switch would pass while still online.
+  const reached = await page.evaluate(() =>
+    fetch(`/sw.js?probe=${String(Date.now())}`).then(
+      () => true,
+      () => false,
+    ),
+  );
+  expect(reached, 'the browser is really offline').toBe(false);
+  // The browser reports the failed probe in the console.
+  await page.waitForTimeout(500);
+  consoleProblems.length = 0;
   await page.reload();
   await page.getByText('JPG', { exact: true }).click();
   await add(page, 'src/engine/fixtures/scene.heic');

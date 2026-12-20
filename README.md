@@ -58,7 +58,7 @@ Most online converters send your file to a server, convert it there and send it 
 
 **Target size.** The result is never over your limit. JPG and WebP usually land at 90 to 100% of it. AVIF can land lower, because its sizes move in coarse steps: you get the highest quality that fits. PNG has no quality setting, so it can only shrink the dimensions.
 
-**Known limits.** Animated files convert to the first frame. CMYK JPGs can't be opened. AVIF rotation and flip flags aren't applied. Colors are processed at 8 bits. WebP output needs Safari 16.4 or newer.
+**Known limits.** Animated files convert to the first frame. CMYK JPGs can't be opened. AVIF rotation and flip flags aren't applied. Colors are processed at 8 bits. WebP output needs Safari 16.4 or newer. See [animation](https://github.com/SHARAJ379/Chameleon/issues/5) and [AVIF rotation](https://github.com/SHARAJ379/Chameleon/issues/6).
 
 ### 📄 Phase 2: PDF tools
 
@@ -127,7 +127,7 @@ Form portals are strict: a few pixels or kilobytes out, and the upload is reject
 
 Only the quality moves to reach a file size. If the size can't be reached at the preset's pixels, the result is a failure. You can choose other dimensions, after ticking a box that warns the portal may reject the file. It can't judge backgrounds, face size or ink color, so it lists those for you to check.
 
-Not included yet, for lack of an official source: Aadhaar uploads, the US visa photo, the PAN e-Sign limits and the Indian printed passport photo.
+Not included yet, for lack of an official source: Aadhaar uploads, the US visa photo, the PAN e-Sign limits and the Indian printed passport photo ([#7 to #10](https://github.com/SHARAJ379/Chameleon/issues)).
 
 ### Preset sources and accuracy
 

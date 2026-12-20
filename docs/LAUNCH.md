@@ -35,7 +35,7 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 >
 > Chameleon does it in the browser instead. You can check that yourself:
 >
-> - Open DevTools → Network and convert something: no requests to any server.
+> - Wait for "Works offline", clear the DevTools Network tab, then convert something: nothing is sent to a server.
 > - Turn on airplane mode and reload: it still works.
 > - The Content-Security-Policy is `connect-src 'self'`, so the browser blocks connections to other servers.
 >
