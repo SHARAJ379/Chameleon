@@ -184,6 +184,8 @@ Bug reports, ideas and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBU
 
 **Adding a preset** will take one JSON file and no programming. The folder opens in Phase 3; until then, [request a preset](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml) with a link to the official rules.
 
+**HEIC decoder:** Chameleon uses [libheif-js](https://github.com/catdad-experiments/libheif-js), which is licensed under the **GNU LGPL 3.0**, not MIT. You can [replace it with your own build](docs/REPLACING-THE-HEIC-DECODER.md).
+
 ## 🛡️ Security
 
 Found a way to make Chameleon leak data, or a file that breaks it in a dangerous way? Please [report it privately](https://github.com/SHARAJ379/Chameleon/security/advisories/new). [SECURITY.md](SECURITY.md) explains what to include.
