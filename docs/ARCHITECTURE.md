@@ -58,6 +58,13 @@ Expected failures, such as a corrupt file, are returned as a `ConversionError`. 
 - The worker is a single file, because WebKit doesn't serve a worker's imports from the offline copy.
 - Every result is opened again before it is offered.
 
+## PDFs
+
+- A second worker does all PDF work. It is reused, and replaced only when a job is cancelled.
+- @cantoo/pdf-lib edits documents; pdf.js draws them. pdf.js runs inside that worker, and gets its fonts and decoders from one packed file (`build/pdf-assets.ts`), so it never fetches anything.
+- Light compression re-encodes the pictures in place and removes metadata and unused objects. Strong and grayscale redraw each page as a picture.
+- Every new PDF is opened again, and its pages counted, before it is offered.
+
 ## Offline
 
 Workbox saves every built file on the first visit. The "Works offline" badge appears only once that has finished.

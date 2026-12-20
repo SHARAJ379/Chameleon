@@ -19,7 +19,7 @@
 </p>
 
 > [!NOTE]
-> **Chameleon is being built in the open. It converts images today**, and PDF tools are next.
+> **Chameleon is being built in the open.** Image and PDF tools work today.
 
 ## 🦎 Why Chameleon
 
@@ -56,14 +56,20 @@ Most online converters send your file to a server, convert it there and send it 
 
 **Known limits.** Animated files convert to the first frame. CMYK JPGs can't be opened. AVIF rotation and flip flags aren't applied. Colors are processed at 8 bits. WebP output needs Safari 16.4 or newer.
 
-<details>
-<summary><strong>Phases 2 to 5: PDFs, presets, documents, audio and video</strong></summary>
-
 ### 📄 Phase 2: PDF tools
 
-- [ ] Merge, split, reorder and rotate pages
-- [ ] Compress, and convert to grayscale
-- [ ] PDF to images, and images to PDF
+- [x] Merge PDFs and pictures, in any order
+- [x] Split by page range or into single pages
+- [x] Reorder, turn and delete pages, with previews
+- [x] Compress: Light keeps text and links, Strong redraws pages
+- [x] PDF to JPG or PNG, and pictures to PDF
+- [x] Grayscale PDF
+- [x] Locked PDFs open with your password. Nothing tries to guess it
+
+**Good to know.** Strong compression and grayscale turn pages into pictures, so text can't be selected afterward. Merging and splitting can drop bookmarks, and digital signatures stop being valid. Drawing pages needs Safari 16.4 or newer.
+
+<details>
+<summary><strong>Phases 3 to 5: presets, documents, audio and video</strong></summary>
 
 ### 🎓 Phase 3: Exam and form presets
 
@@ -145,7 +151,7 @@ The browser tests need a one-time download: `npx playwright install`.
 
 ## 🧰 Tech stack
 
-React and TypeScript on Vite, styled with Tailwind CSS and shadcn/ui. Zustand holds state, vite-plugin-pwa handles offline use, and Vitest and Playwright do the testing. Images are converted by WebAssembly codecs inside Web Workers: [jSquash](https://github.com/jamsinclair/jSquash) (from Squoosh), [libheif](https://github.com/strukturag/libheif) with libde265 for HEIC ([libheif-js](https://github.com/catdad-experiments/libheif-js), LGPL-3.0), and [fflate](https://github.com/101arrowz/fflate) for ZIP files.
+React and TypeScript on Vite, styled with Tailwind CSS and shadcn/ui. Zustand holds state, vite-plugin-pwa handles offline use, and Vitest and Playwright do the testing. Images are converted by WebAssembly codecs inside Web Workers: [jSquash](https://github.com/jamsinclair/jSquash) (from Squoosh), [libheif](https://github.com/strukturag/libheif) with libde265 for HEIC ([libheif-js](https://github.com/catdad-experiments/libheif-js), LGPL-3.0), and [fflate](https://github.com/101arrowz/fflate) for ZIP files. PDFs use [pdf.js](https://github.com/mozilla/pdf.js), [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) and [dnd kit](https://dndkit.com) for reordering.
 
 <details>
 <summary><strong>Project structure</strong></summary>
@@ -173,8 +179,8 @@ docs/          Architecture notes and images
 | ----- | --------------------- | ------- |
 | 0     | Foundations           | Done    |
 | 1     | Image converter       | Done    |
-| 2     | PDF tools             | Next    |
-| 3     | Exam and form presets | Planned |
+| 2     | PDF tools             | Done    |
+| 3     | Exam and form presets | Next    |
 | 4     | Documents and OCR     | Planned |
 | 5     | Audio and video       | Maybe   |
 
@@ -183,6 +189,8 @@ docs/          Architecture notes and images
 Bug reports, ideas and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the ground rules, and everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 **Adding a preset** will take one JSON file and no programming. The folder opens in Phase 3; until then, [request a preset](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml) with a link to the official rules.
+
+**HEIC decoder:** Chameleon uses [libheif-js](https://github.com/catdad-experiments/libheif-js), which is licensed under the **GNU LGPL 3.0**, not MIT. You can [replace it with your own build](docs/REPLACING-THE-HEIC-DECODER.md).
 
 ## 🛡️ Security
 

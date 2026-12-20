@@ -5,6 +5,7 @@ import { modulesFor } from '@/engine/image/wasm.ts';
 import type { ImageOptions, InputFormat, Result } from '@/engine/types.ts';
 import { useAppearance } from '@/ui/appearance.ts';
 import { Pool } from '@/workers/pool.ts';
+import { startRun } from '../activity.ts';
 import { outputName } from './names.ts';
 import { loadModules } from './wasm-files.ts';
 
@@ -32,8 +33,6 @@ interface Converter {
   busy: boolean;
   /** How many loads of codecs are under way. */
   loading: number;
-  /** Start and end times of conversions, for the privacy panel. The last end may be null. */
-  runs: { start: number; end: number | null }[];
   addFiles: (files: Iterable<File>) => void;
   change: (settings: Partial<Settings>) => void;
   remove: (id: string) => void;
@@ -47,6 +46,7 @@ const DEFAULTS: Settings = {
   quality: 80,
   targetBytes: null,
   allowShrink: true,
+  sizing: 'free',
   resize: { mode: 'none' },
   color: 'original',
   brightness: 0,
@@ -70,6 +70,8 @@ const getPool = () =>
     () =>
       new Worker(new URL('../../workers/convert.worker.ts', import.meta.url), { type: 'module' }),
   ));
+
+let endRun: (() => void) | null = null;
 
 /** Counts up when files are cleared or cancelled, so that a slow start knows to give up. */
 let generation = 0;
@@ -105,10 +107,9 @@ export const useConverter = create<Converter>()((set, get) => {
 
   const finish = () => {
     if (get().items.some((item) => item.status === 'waiting' || item.status === 'working')) return;
-    set(({ runs }) => ({
-      busy: false,
-      runs: runs.map((run) => (run.end === null ? { ...run, end: performance.now() } : run)),
-    }));
+    endRun?.();
+    endRun = null;
+    set({ busy: false });
   };
 
   return {
@@ -116,7 +117,6 @@ export const useConverter = create<Converter>()((set, get) => {
     settings: DEFAULTS,
     busy: false,
     loading: 0,
-    runs: [],
 
     addFiles: (files) => {
       const added: Item[] = [...files].map((file) => ({
@@ -206,7 +206,7 @@ export const useConverter = create<Converter>()((set, get) => {
       );
       await workers.prepare();
       if (started !== generation) return;
-      set(({ runs }) => ({ runs: [...runs, { start: performance.now(), end: null }] }));
+      endRun = startRun();
 
       for (const entry of prepared) {
         // Skips files that were removed while loading.

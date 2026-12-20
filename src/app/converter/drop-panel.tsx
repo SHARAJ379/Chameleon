@@ -1,6 +1,7 @@
 import { FileImage, FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent as ReactDragEvent } from 'react';
 import { ACCEPT } from '@/engine/registry.ts';
+import { canSaveWebp, NO_WEBP } from '@/engine/support.ts';
 import { SKINS, useAppearance } from '@/ui/appearance.ts';
 import { Mascot, MOUTH, VIEW_BOX } from '@/ui/mascot/mascot.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
@@ -117,6 +118,7 @@ export function DropPanel() {
                   type="radio"
                   name="format"
                   className="sr-only"
+                  disabled={id === 'webp' && !canSaveWebp()}
                   checked={skin === id}
                   onChange={() => {
                     setSkin(id);
@@ -126,6 +128,7 @@ export function DropPanel() {
               </label>
             ))}
           </div>
+          {!canSaveWebp() && <p className="mt-3 font-semibold">{NO_WEBP}</p>}
         </fieldset>
       </div>
       <Mascot

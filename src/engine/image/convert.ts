@@ -95,9 +95,7 @@ async function run(
     const resized = codecs.resize(opened, target);
     // At the same size these are the original pixels, and shrinking starts from those again.
     const raster =
-      resized === opened && options.allowShrink
-        ? { ...opened, data: opened.data.slice() }
-        : resized;
+      resized === opened && canShrink(options) ? { ...opened, data: opened.data.slice() } : resized;
     adjust(raster, options);
     return raster;
   };
@@ -109,7 +107,7 @@ async function run(
   const saved = await save(size, options, render, encode, report);
   if (saved.size !== size) {
     warnings.push(
-      `Made smaller to fit the size limit: ${String(saved.size.width)} × ${String(saved.size.height)} pixels.`,
+      `Resized from ${dimensions(size)} to ${dimensions(saved.size)} to reach ${kilobytes(options.targetBytes ?? 0)}.`,
     );
   }
 
@@ -137,7 +135,8 @@ async function save(
   encode: (raster: Raster, quality: number) => Promise<Uint8Array>,
   report: Report,
 ): Promise<Saved> {
-  const { targetBytes, allowShrink, quality } = options;
+  const { targetBytes, quality } = options;
+  const allowShrink = canShrink(options);
   const { hasQuality } = OUTPUTS[options.format];
   const full = render(size);
   report('saving', 0);
@@ -167,7 +166,11 @@ async function save(
   if (!allowShrink) {
     throw new Failure(
       'target-unreachable',
-      `The smallest this gets at its current dimensions is ${kilobytes(first.smallest)}. Allow smaller dimensions, or raise the limit.`,
+      `Can’t reach ${kilobytes(targetBytes)} at ${dimensions(size)} pixels: the smallest is ${kilobytes(first.smallest)}. ${
+        options.sizing === 'preset'
+          ? 'Raise the limit or pick another format.'
+          : 'Allow smaller dimensions, or raise the limit.'
+      }`,
     );
   }
 
@@ -247,6 +250,14 @@ function checkPixels({ width, height }: Size, limits: Limits, subject: string): 
     'too-large',
     `${subject} ${millions(width * height)} million pixels. This device can handle ${millions(limits.pixels)} million.`,
   );
+}
+
+function canShrink({ sizing, allowShrink }: ImageOptions): boolean {
+  return sizing === 'free' && allowShrink;
+}
+
+function dimensions({ width, height }: Size): string {
+  return `${String(width)}x${String(height)}`;
 }
 
 function kilobytes(bytes: number): string {

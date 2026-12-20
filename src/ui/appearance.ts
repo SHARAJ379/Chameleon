@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { canSaveWebp } from '@/engine/support.ts';
 
 export type Theme = 'light' | 'dark';
 
@@ -25,7 +26,7 @@ const root = document.documentElement;
 /** Follows the theme that public/theme-init.js already put on <html> before first paint. */
 export const useAppearance = create<Appearance>()((set, get) => ({
   theme: root.dataset['theme'] === 'dark' ? 'dark' : 'light',
-  skin: 'webp',
+  skin: canSaveWebp() ? 'webp' : 'jpg',
   toggleTheme: () => {
     const theme = get().theme === 'dark' ? 'light' : 'dark';
     try {
