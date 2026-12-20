@@ -159,6 +159,11 @@
       background: var(--on-skin);
       color: var(--skin);
     }
+    &:has(:disabled) {
+      cursor: not-allowed;
+      border-style: dashed;
+      text-decoration: line-through;
+    }
     &:has(:focus-visible) {
       outline: 3px solid var(--on-skin);
       outline-offset: 3px;
