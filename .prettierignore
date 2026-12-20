@@ -1,0 +1,8 @@
+dist
+playwright-report
+test-results
+package-lock.json
+THIRD_PARTY_LICENSES
+src/ui/mascot/shapes.ts
+docs/assets
+public/favicon.svg
