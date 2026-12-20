@@ -15,6 +15,8 @@ export interface ImageOptions {
   targetBytes: number | null;
   /** Allows smaller dimensions when quality alone can't reach `targetBytes`. */
   allowShrink: boolean;
+  /** `preset` never changes dimensions to reach a size, whatever `allowShrink` says. */
+  sizing: 'free' | 'preset';
   resize: Resize;
   color: 'original' | 'grayscale' | 'black-white';
   /** -100 to 100 */

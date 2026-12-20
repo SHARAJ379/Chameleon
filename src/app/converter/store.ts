@@ -47,6 +47,7 @@ const DEFAULTS: Settings = {
   quality: 80,
   targetBytes: null,
   allowShrink: true,
+  sizing: 'free',
   resize: { mode: 'none' },
   color: 'original',
   brightness: 0,

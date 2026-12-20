@@ -17,6 +17,7 @@ const DEFAULTS: ImageOptions = {
   quality: 90,
   targetBytes: null,
   allowShrink: true,
+  sizing: 'free',
   resize: { mode: 'none' },
   color: 'original',
   brightness: 0,
@@ -262,7 +263,9 @@ describe('target size', () => {
     expect(result.blob.size).toBeGreaterThanOrEqual(8000 * 0.9);
     expect(result.width).toBeLessThan(640);
     expect(result.width / result.height).toBeCloseTo(4 / 3, 1);
-    expect(result.warnings.join()).toContain('Made smaller');
+    expect(result.warnings.join()).toContain(
+      `Resized from 640x480 to ${String(result.width)}x${String(result.height)} to reach 8 KB.`,
+    );
   });
 
   test.each(OUTPUTS)('%s explains a limit it can’t reach', async (format) => {
@@ -271,6 +274,12 @@ describe('target size', () => {
     const smallest = (await codecs.encode(format, pixels, 10, true)).length;
     const options = { format, targetBytes: Math.floor(smallest * 0.8), allowShrink: false };
     const result = await run(input, options);
+    expect(result).toMatchObject({ ok: false, code: 'target-unreachable' });
+  });
+
+  test('never changes dimensions for a preset, even if shrinking is allowed', async () => {
+    const options = { format: 'jpg', targetBytes: 1500, sizing: 'preset' } as const;
+    const result = await run(await detailedPng(640, 480), options);
     expect(result).toMatchObject({ ok: false, code: 'target-unreachable' });
   });
 
