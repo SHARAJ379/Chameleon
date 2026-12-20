@@ -6,15 +6,15 @@ Parts marked **planned** describe code that doesn't exist yet.
 
 ## Source layout
 
-| Folder         | Job                                                   | Status  |
-| -------------- | ----------------------------------------------------- | ------- |
-| `src/app/`     | Pages, routing, offline support                       | Exists  |
-| `src/ui/`      | Components, theme, mascot. shadcn/ui in `primitives/` | Exists  |
-| `src/engine/`  | Conversion code, one module per format family         | Exists  |
-| `src/workers/` | The Web Worker pool                                   | Exists  |
-| `src/presets/` | Exam and form presets as JSON                         | Phase 3 |
-| `build/`       | Vite plugins                                          | Exists  |
-| `scripts/`     | License check, asset generation                       | Exists  |
+| Folder         | Job                                                   | Status |
+| -------------- | ----------------------------------------------------- | ------ |
+| `src/app/`     | Pages, routing, offline support                       | Exists |
+| `src/ui/`      | Components, theme, mascot. shadcn/ui in `primitives/` | Exists |
+| `src/engine/`  | Conversion code, one module per format family         | Exists |
+| `src/workers/` | The Web Worker pool                                   | Exists |
+| `src/presets/` | Exam and form presets as JSON                         | Exists |
+| `build/`       | Vite plugins                                          | Exists |
+| `scripts/`     | License check, asset generation                       | Exists |
 
 ## How a conversion runs
 
@@ -64,6 +64,15 @@ Expected failures, such as a corrupt file, are returned as a `ConversionError`. 
 - @cantoo/pdf-lib edits documents; pdf.js draws them. pdf.js runs inside that worker, and gets its fonts and decoders from one packed file (`build/pdf-assets.ts`), so it never fetches anything.
 - Light compression re-encodes the pictures in place and removes metadata and unused objects. Strong and grayscale redraw each page as a picture.
 - Every new PDF is opened again, and its pages counted, before it is offered.
+
+## Presets
+
+- A preset is data: a JSON file in `src/presets/`. `schema.ts` (zod, used only by the tests) checks every one, including its source and date.
+- `validate.ts` judges facts read back from a finished file's bytes, never the settings used to make it.
+- Pictures are cropped, sized as the preset says, then saved at the quality that fits. The DPI is written into the JPG header.
+- A KB is counted as 1024 bytes for a minimum and 1000 for a maximum, because sources don't say which they mean.
+- Documents that already fit are left untouched. PDFs that are too big go through the compress engine.
+- The preset pages share the image converter's worker file, for the same offline reason.
 
 ## Offline
 

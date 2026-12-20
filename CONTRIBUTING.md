@@ -30,11 +30,12 @@ Then run `npm run licenses` and commit the updated `THIRD_PARTY_LICENSES`.
 
 ## Adding a preset
 
-Presets arrive in Phase 3. Until then, open a [preset request](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml) with a link to the official rules. After that, a preset will be one JSON file with three things we always check:
+A preset is one JSON file in [`src/presets/`](src/presets). Copy a similar one and change it. The fields are described in [`types.ts`](src/presets/types.ts), and `npm test` checks every file against [`schema.ts`](src/presets/schema.ts).
 
-- the rules, exactly as the official source states them
-- a link to that source
-- the date you last checked it
+1. **Only official sources.** A notification, information bulletin, FAQ or instructions page from the body that runs the exam or form. Not coaching sites, blogs or resizer tools. If there is no official source, open a [preset request](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml) instead.
+2. **Only what the source says.** If it gives no pixel size, leave `pixels` out. If it calls a value preferred, mark it `preferred`. If it contradicts itself or is unclear, say so in `notes`.
+3. **Set `lastVerified`** to the day you read the source.
+4. Open the pull request with the [preset template](.github/PULL_REQUEST_TEMPLATE/preset.md), by adding `?template=preset.md` to the address of the new pull request page.
 
 ## Changing the mascot or colors
 
