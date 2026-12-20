@@ -1,0 +1,26 @@
+{
+  "id": "passport-india-photo",
+  "name": "Indian passport photo (online upload)",
+  "body": "Passport Seva",
+  "category": "Identity and documents",
+  "document": "photo",
+  "formats": ["jpg"],
+  "formatUnstated": true,
+  "pixels": {
+    "rule": "required",
+    "minWidth": 630,
+    "maxWidth": 630,
+    "minHeight": 810,
+    "maxHeight": 810
+  },
+  "color": "colour",
+  "source": {
+    "title": "Passport Seva: ICAO photograph guidelines",
+    "url": "https://mportal.passportindia.gov.in/pdf/Guidelines_for_ICAO_Compliant_Photographs_for_Passport_Applications.pdf"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": ["The guidelines state no file format or size limit. Chameleon saves a JPG."],
+  "checkYourself": [
+    "Face takes up 80–85% of the picture, white background, not altered by software."
+  ]
+}

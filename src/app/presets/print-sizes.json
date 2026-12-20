@@ -1,0 +1,14 @@
+[
+  {
+    "id": "uk-passport-print",
+    "name": "UK passport, printed photo",
+    "widthMm": 35,
+    "heightMm": 45,
+    "head": "Crown of the head to chin must be 29 to 34 mm.",
+    "source": {
+      "title": "GOV.UK: printed passport photos",
+      "url": "https://www.gov.uk/photos-for-passports/photo-requirements"
+    },
+    "lastVerified": "2026-12-20"
+  }
+]

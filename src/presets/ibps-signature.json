@@ -1,0 +1,30 @@
+{
+  "id": "ibps-signature",
+  "name": "IBPS SO (CRP SPL-XVI) signature",
+  "body": "Institute of Banking Personnel Selection",
+  "category": "Government jobs and banking",
+  "document": "signature",
+  "formats": ["jpg"],
+  "pixels": {
+    "rule": "preferred",
+    "minWidth": 140,
+    "maxWidth": 140,
+    "minHeight": 60,
+    "maxHeight": 60
+  },
+  "sizeKB": {
+    "min": 10,
+    "max": 20
+  },
+  "color": "any",
+  "source": {
+    "title": "IBPS CRP SPL-XVI scanning and upload guidelines",
+    "url": "https://ibpsreg.ibps.in/crpspxvimy26/uploads/loadpdf.php?file=k7m5p+fQ15erzNvm0eHb09bfnJt9sc%2FKYaao1bWrpok%3D&t=1LHArOLA2di0yczXwNDa083LmNWypw%3D%3D"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": [
+    "From the Specialist Officers recruitment (CRP SPL-XVI, 2026). Other IBPS recruitments publish their own guidelines, so check yours.",
+    "The guidelines call these pixel sizes preferred, not required."
+  ],
+  "checkYourself": ["Signed in black ink on white paper, not in capital letters."]
+}

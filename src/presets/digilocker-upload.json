@@ -1,0 +1,19 @@
+{
+  "id": "digilocker-upload",
+  "name": "DigiLocker upload",
+  "body": "DigiLocker",
+  "category": "Identity and documents",
+  "document": "any",
+  "formats": ["pdf", "jpg", "png"],
+  "sizeKB": {
+    "max": 10000
+  },
+  "color": "any",
+  "source": {
+    "title": "DigiLocker FAQ (West Bengal portal)",
+    "url": "https://wb.digilocker.gov.in/web/about/faq"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": ["Taken from a state portal’s DigiLocker FAQ, not the national one."],
+  "checkYourself": ["The document is readable."]
+}

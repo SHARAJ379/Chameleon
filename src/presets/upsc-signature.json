@@ -1,0 +1,30 @@
+{
+  "id": "upsc-signature",
+  "name": "UPSC triple signature",
+  "body": "Union Public Service Commission",
+  "category": "Government jobs and banking",
+  "document": "signature",
+  "formats": ["jpg"],
+  "pixels": {
+    "rule": "required",
+    "minWidth": 350,
+    "maxWidth": 500,
+    "minHeight": 350,
+    "maxHeight": 500
+  },
+  "sizeKB": {
+    "min": 20,
+    "max": 100
+  },
+  "color": "any",
+  "fileName": "signature",
+  "source": {
+    "title": "UPSC instructions for uploading photo and signature",
+    "url": "https://upsconline.nic.in/caf/assets/PDF/instruction-photo-signature-upload-upsc.pdf"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": [
+    "The instructions say “350 - 500 pixels” without naming a side. Chameleon keeps both width and height in that range."
+  ],
+  "checkYourself": ["Three signatures, one below another, in black ink on plain white paper."]
+}

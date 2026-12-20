@@ -1,0 +1,23 @@
+{
+  "id": "upsc-photo",
+  "name": "UPSC photo",
+  "body": "Union Public Service Commission",
+  "category": "Government jobs and banking",
+  "document": "photo",
+  "formats": ["jpg"],
+  "sizeKB": {
+    "min": 20,
+    "max": 200
+  },
+  "color": "colour",
+  "fileName": "photo",
+  "source": {
+    "title": "UPSC instructions for uploading photo and signature",
+    "url": "https://upsconline.nic.in/caf/assets/PDF/instruction-photo-signature-upload-upsc.pdf"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": [],
+  "checkYourself": [
+    "Face covers at least three quarters of the picture, plain white background, both ears visible."
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "ibps-thumb",
+  "name": "IBPS SO (CRP SPL-XVI) left thumb impression",
+  "body": "Institute of Banking Personnel Selection",
+  "category": "Government jobs and banking",
+  "document": "thumbprint",
+  "formats": ["jpg"],
+  "pixels": {
+    "rule": "preferred",
+    "minWidth": 240,
+    "maxWidth": 240,
+    "minHeight": 240,
+    "maxHeight": 240
+  },
+  "sizeKB": {
+    "min": 20,
+    "max": 50
+  },
+  "color": "any",
+  "dpi": {
+    "value": 200,
+    "rule": "preferred"
+  },
+  "source": {
+    "title": "IBPS CRP SPL-XVI scanning and upload guidelines",
+    "url": "https://ibpsreg.ibps.in/crpspxvimy26/uploads/loadpdf.php?file=k7m5p+fQ15erzNvm0eHb09bfnJt9sc%2FKYaao1bWrpok%3D&t=1LHArOLA2di0yczXwNDa083LmNWypw%3D%3D"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": [
+    "From the Specialist Officers recruitment (CRP SPL-XVI, 2026). Other IBPS recruitments publish their own guidelines, so check yours.",
+    "The guidelines call these pixel sizes preferred, not required."
+  ],
+  "checkYourself": ["Left thumb, black or blue ink on white paper, not smudged."]
+}
