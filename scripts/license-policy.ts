@@ -25,6 +25,14 @@ const EXCEPTIONS: readonly Exception[] = [
     reason: 'The standard license for open fonts. Fonts only.',
   },
   {
+    license: 'LGPL-3.0',
+    packages: /^libheif-js$/,
+    scope: 'shipped',
+    reason:
+      'Opens HEIC photos. Not modified. Its WebAssembly is a separate file, loaded only for HEIC; ' +
+      'its JavaScript half is bundled into the worker, and can be swapped by rebuilding from source.',
+  },
+  {
     license: 'MPL-2.0',
     packages: /^(@axe-core\/playwright|axe-core|lightningcss(-.+)?)$/,
     scope: 'dev',

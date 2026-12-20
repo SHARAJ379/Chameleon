@@ -22,7 +22,8 @@ export const test = base.extend<Fixtures>({
 
 /** Waits for the badge that says the app is saved. The footer mentions working offline too. */
 export async function waitUntilSavedOffline(page: Page): Promise<void> {
-  await expect(page.getByText('Works offline', { exact: true })).toBeVisible();
+  // Every codec is saved too, several megabytes in all, which takes a while on a busy machine.
+  await expect(page.getByText('Works offline', { exact: true })).toBeVisible({ timeout: 20_000 });
 }
 
 export { expect };

@@ -1,6 +1,7 @@
 import { CloudOff } from 'lucide-react';
-import { SKINS, useAppearance } from '@/ui/appearance.ts';
-import { Mascot } from '@/ui/mascot/mascot.tsx';
+import { DropPanel } from './converter/drop-panel.tsx';
+import { PrivacyPanel } from './converter/privacy-panel.tsx';
+import { Workbench } from './converter/workbench.tsx';
 import { useOffline } from './offline.ts';
 
 export function HomePage() {
@@ -15,7 +16,11 @@ export function HomePage() {
           <OfflineBadge />
         </div>
       </div>
-      <FormatPanel />
+      <DropPanel />
+      <Workbench />
+      <div className="mt-10">
+        <PrivacyPanel />
+      </div>
     </>
   );
 }
@@ -30,42 +35,5 @@ function OfflineBadge() {
         </>
       )}
     </p>
-  );
-}
-
-function FormatPanel() {
-  const skin = useAppearance((state) => state.skin);
-  const setSkin = useAppearance((state) => state.setSkin);
-  return (
-    <section className="leaf-lg relative overflow-hidden bg-primary text-on-skin lg:min-h-[30rem]">
-      <div className="relative z-1 p-7 pb-0 sm:p-12 sm:pb-0 lg:max-w-136 lg:p-16">
-        <h2 className="text-3xl leading-none sm:text-4xl">Pick a format. Watch it blend in.</h2>
-        <fieldset className="mt-7 grid grid-cols-2 gap-3 sm:flex">
-          <legend className="sr-only">Output format</legend>
-          {SKINS.map(({ id, label }) => (
-            <label key={id} className="format-chip">
-              <input
-                type="radio"
-                name="format"
-                className="sr-only"
-                checked={skin === id}
-                onChange={() => {
-                  setSkin(id);
-                }}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <p className="mt-7 max-w-[38ch] leading-snug">
-          The converter isn&rsquo;t here yet. Images come first, and this panel is where
-          you&rsquo;ll drop them.
-        </p>
-      </div>
-      <Mascot
-        longBranch
-        className="camouflage ml-[1%] w-[102%] overflow-visible sm:ml-[18%] sm:w-[78%] lg:absolute lg:right-[3%] lg:bottom-0 lg:m-0 lg:w-[48%] xl:right-[6%] xl:w-[52%]"
-      />
-    </section>
   );
 }

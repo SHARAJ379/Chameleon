@@ -28,6 +28,8 @@ export default defineConfig({
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
   },
+  // The conversion worker must stay a single file: WebKit doesn't serve a worker's imports from the
+  // offline copy. That includes the small JavaScript half of libheif; its WebAssembly is separate.
   plugins: [
     react(),
     tailwindcss(),
@@ -38,7 +40,9 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,txt}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,txt,wasm}'],
+        // The AVIF encoder is 3.5 MB, over the default. Every codec is saved, to work offline.
+        maximumFileSizeToCacheInBytes: 5_000_000,
         cleanupOutdatedCaches: true,
         // Lets the first visit use the offline copy too, without a reload.
         clientsClaim: true,

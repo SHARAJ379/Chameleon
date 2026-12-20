@@ -15,7 +15,7 @@ test('picking a format recolors the page, by mouse and by keyboard', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const panel = page.locator('section', {
-    has: page.getByRole('group', { name: 'Output format' }),
+    has: page.getByRole('group', { name: 'Convert to' }),
   });
   const color = () => panel.evaluate((element) => getComputedStyle(element).backgroundColor);
 
@@ -86,6 +86,8 @@ for (const width of [360, 768, 1440]) {
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`meets WCAG AA in the ${colorScheme} theme, in every format color`, async ({ page }) => {
+    // Four full scans, after waiting for the app to be saved.
+    test.slow();
     // Reduced motion turns transitions off, so axe measures final colors.
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto('/');
