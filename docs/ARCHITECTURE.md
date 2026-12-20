@@ -1,0 +1,97 @@
+# Architecture
+
+Chameleon is a static site. It has no backend, so there is nothing to upload to, log in to or breach.
+
+Parts marked **planned** describe code that doesn't exist yet.
+
+## Source layout
+
+| Folder         | Job                                                   | Status  |
+| -------------- | ----------------------------------------------------- | ------- |
+| `src/app/`     | Pages, routing, offline support                       | Exists  |
+| `src/ui/`      | Components, theme, mascot. shadcn/ui in `primitives/` | Exists  |
+| `src/engine/`  | Conversion code, one module per format family         | Phase 1 |
+| `src/workers/` | The Web Worker pool                                   | Phase 1 |
+| `src/presets/` | Exam and form presets as JSON                         | Phase 3 |
+| `build/`       | Vite plugins                                          | Exists  |
+| `scripts/`     | License check, asset generation                       | Exists  |
+
+## How a conversion will run (planned)
+
+```mermaid
+flowchart LR
+  file[File] --> registry{Capability registry}
+  registry -->|valid outputs only| ui[Options]
+  ui --> pool[Worker pool]
+  pool --> engine[Engine module]
+  engine --> check[Re-open and check the result]
+  check -->|good| download[Download]
+  check -->|bad| error[Plain-language error]
+```
+
+Every engine module has the same shape, so the worker pool and the UI don't need to know about formats:
+
+```ts
+convert(input: File, options: Options, onProgress): Promise<Result | ConversionError>
+```
+
+Expected failures, such as a corrupt file, are returned as a `ConversionError`. Only bugs throw.
+
+## Security headers
+
+`public/_headers` is the single source. Cloudflare Pages serves it in production, and `build/cloudflare-headers.ts` applies the same file to `npm run preview`. The browser tests run against that preview, so they test the real policy.
+
+| Rule                                                         | Why                                                                                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `connect-src 'self'`                                         | No connections to other servers. It can't be `'none'`: offline support and WebAssembly load the app's own files. |
+| `script-src 'self' 'wasm-unsafe-eval'`                       | No inline or third-party scripts. The second part allows WebAssembly only, not `eval()`.                         |
+| `worker-src 'self' blob:`                                    | Some codecs start their workers from a blob.                                                                     |
+| `style-src 'self'`                                           | No inline styles in HTML. This is also why `assetsInlineLimit` is 0.                                             |
+| `object-src`, `frame-src`, `form-action`: `'none'`           | Not used, so not allowed.                                                                                        |
+| `Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy` | Isolate the page, which multi-threaded WebAssembly requires.                                                     |
+
+`connect-src 'self'` still allows requests to the site's own address. The host only serves files, so there is nothing there to receive one, and Phase 1 adds a test that no request is made at all during a conversion.
+
+## Offline
+
+Workbox saves every built file on the first visit. The "Works offline" badge appears only once that has finished.
+
+Updates wait for the user to choose "Reload". Reloading automatically could throw away files someone is working on.
+
+## Look
+
+- **Skin.** Each output format has a color, set by `data-skin` on `<html>`. `--skin-now` changes at once, and `--skin` eases towards it.
+- **Camouflage.** The mascot sits one shade lighter than its panel. When the format changes, the panel moves first and the mascot follows from head to tail, using the `data-wave` delays.
+- **Leaf corners.** Two opposite corners are round and two are nearly square. It's the only corner style.
+- **Theme.** `public/theme-init.js` sets light or dark before first paint. It's a separate file because the policy blocks inline scripts.
+
+To add a format color, add a `data-skin` rule in `src/index.css` and an entry in `SKINS`. The browser tests then check its contrast in both themes.
+
+## Tests
+
+| Kind    | Where                       | Covers                                                                                    |
+| ------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| Unit    | `*.test.ts` beside the code | Header parsing, the security policy, license rules                                        |
+| Browser | `e2e/`, on three engines    | Flows, accessibility, layout from 360px, no outside requests, working with the server off |
+
+Every browser test also fails on any console warning or error.
+
+## Dependencies
+
+Versions are exact, and the lockfile is committed. `scripts/license-policy.ts` holds the allowed licenses and each agreed exception, and CI checks every installed package against it.
+
+- **TypeScript stays on 6.0** until typescript-eslint supports 7.
+- **`glob` is overridden** for `workbox-build`, which still asks for a version with known vulnerabilities. Remove the override once Workbox updates.
+
+## Deploying to Cloudflare Pages
+
+Create a Pages project from the GitHub repository with these settings:
+
+| Setting          | Value           |
+| ---------------- | --------------- |
+| Build command    | `npm run build` |
+| Output directory | `dist`          |
+
+The Node version comes from `.nvmrc`. Leave Cloudflare's Web Analytics off: it adds a tracking script, which the policy would block anyway.
+
+GitHub Pages isn't supported, because it can't send these headers.

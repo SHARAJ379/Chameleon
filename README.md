@@ -1,0 +1,191 @@
+<div align="center">
+
+<img src="docs/assets/mascot.svg" alt="The Chameleon mascot walking along a branch and changing color" width="340">
+
+# Chameleon: the private file converter
+
+**Change any file into anything. Your files never leave your device.**
+
+[![CI](https://github.com/SHARAJ379/Chameleon/actions/workflows/ci.yml/badge.svg)](https://github.com/SHARAJ379/Chameleon/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5bd47d?labelColor=10231b)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-fab13f?labelColor=10231b)](CONTRIBUTING.md)
+[![No uploads](https://img.shields.io/badge/uploads-none-52c3f0?labelColor=10231b)](#-how-privacy-works)
+
+</div>
+
+<!-- To add the real demo: save it as docs/assets/demo.gif and change the path below. -->
+<p align="center">
+  <img src="docs/assets/demo-placeholder.svg" alt="Placeholder for the demo, which is coming with the image converter" width="760">
+</p>
+
+> [!NOTE]
+> **Chameleon is being built in the open, and it can't convert files yet.** The app shell, offline support and security policy are done. The image converter is next.
+
+## 🦎 Why Chameleon
+
+Most online converters send your file to a server, convert it there and send it back. Chameleon brings the converter to your file instead.
+
+|                   | Typical upload-based converter | Chameleon                          |
+| ----------------- | ------------------------------ | ---------------------------------- |
+| **Signup**        | Often, for larger files        | Never                              |
+| **Uploads**       | Your file goes to their server | None. There is no server           |
+| **Ads**           | Common                         | None                               |
+| **Tracking**      | Common                         | None                               |
+| **File limits**   | Often capped unless you pay    | Set by your device, shown up front |
+| **Works offline** | No                             | Yes, after the first visit         |
+
+## ✨ Features
+
+### 🧱 Phase 0: Foundations
+
+- [x] Installable app that works fully offline after one visit
+- [x] Strict security policy that blocks connections to any other server
+- [x] Light and dark themes, and a color that shifts with the format you pick
+- [x] Accessibility checks (WCAG AA) on Chromium, Firefox and WebKit
+
+### 🖼️ Phase 1: Images
+
+- [ ] JPG, PNG, WebP, AVIF, GIF, BMP and HEIC to JPG, PNG, WebP or AVIF
+- [ ] Resize by pixels or percent, and set the quality
+- [ ] "Keep it under X KB" target size
+- [ ] Grayscale, black and white, brightness and contrast
+- [ ] Location and camera details removed by default
+- [ ] Batch convert, then download everything as a ZIP
+
+<details>
+<summary><strong>Phases 2 to 5: PDFs, presets, documents, audio and video</strong></summary>
+
+### 📄 Phase 2: PDF tools
+
+- [ ] Merge, split, reorder and rotate pages
+- [ ] Compress, and convert to grayscale
+- [ ] PDF to images, and images to PDF
+
+### 🎓 Phase 3: Exam and form presets
+
+- [ ] One-click settings for photos, signatures, thumbprints and ID proofs
+- [ ] A pass or fail checklist for every file
+
+### 📝 Phase 4: Documents and OCR
+
+- [ ] Word to HTML, text and PDF (approximate, and labeled that way)
+- [ ] Excel and CSV
+- [ ] Text, Markdown and HTML to PDF
+- [ ] Read text from images, in several languages
+
+### 🎬 Phase 5: Audio and video
+
+- [ ] Common audio and video formats, if phases 1 to 4 are solid
+
+</details>
+
+## 🔒 How privacy works
+
+Chameleon is a set of plain files: a page, some code and some fonts. Your browser downloads them once, and from then on **the converting happens on your own device**. There is no upload button because there is nowhere to upload to.
+
+Two things back that up:
+
+- **The browser enforces it.** A [Content-Security-Policy](public/_headers) tells your browser to refuse connections to any other server, even if a bug or a bad dependency tried to make one.
+- **Tests check it.** Every change runs [tests](e2e/privacy.spec.ts) that fail if the app contacts another server, or if it stops working with the server switched off.
+
+**Verify it yourself:**
+
+1. Open the app, then open DevTools (<kbd>F12</kbd>) and choose the **Network** tab.
+2. Use the app. Every request you see is for the app's own files, and none of them carries yours.
+3. Wait for the "Works offline" badge, then turn on airplane mode and reload. It still works.
+
+The app saves two things in your browser: your light or dark choice, and a copy of itself for offline use.
+
+## 🎓 Exam and form presets
+
+Form portals are strict: the wrong size by a few pixels or kilobytes, and the upload is rejected. Presets will set everything in one click, then show a checklist of what passed.
+
+Each preset is a small JSON file that anyone can add. This is the planned format, with made-up values:
+
+```json
+{
+  "id": "example-exam-photo",
+  "name": "Example Exam: photo",
+  "format": "jpg",
+  "width": 200,
+  "height": 230,
+  "maxKilobytes": 50,
+  "source": "https://example.gov.in/notice.pdf",
+  "lastVerified": "2026-01-31"
+}
+```
+
+Know a form that should be here? [Request a preset](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml).
+
+## 🚀 Quick start
+
+You need [Node.js](https://nodejs.org) 22.22 or newer.
+
+```bash
+git clone https://github.com/SHARAJ379/Chameleon.git
+cd Chameleon
+npm install
+npm run dev
+```
+
+| Command            | What it does                                                |
+| ------------------ | ----------------------------------------------------------- |
+| `npm run dev`      | Starts the app with live reload                             |
+| `npm run build`    | Checks types and builds into `dist/`                        |
+| `npm run preview`  | Serves the build with the real security headers             |
+| `npm test`         | Runs the unit tests                                         |
+| `npm run test:e2e` | Runs the browser tests against the build                    |
+| `npm run check`    | Runs everything: lint, licenses, unit tests, build, browser |
+
+The browser tests need a one-time download: `npx playwright install`.
+
+## 🧰 Tech stack
+
+React and TypeScript on Vite, styled with Tailwind CSS and shadcn/ui. Zustand holds state, vite-plugin-pwa handles offline use, and Vitest and Playwright do the testing. File conversion will use WebAssembly inside Web Workers.
+
+<details>
+<summary><strong>Project structure</strong></summary>
+
+```text
+public/        Static files, including _headers (the security policy)
+src/app/       Pages, routing and offline support
+src/ui/        Components, theme and the mascot
+src/engine/    Conversion code, one module per format family (Phase 1)
+src/workers/   The Web Worker pool (Phase 1)
+src/presets/   Exam and form presets (Phase 3)
+build/         Vite plugins
+scripts/       License check and asset generation
+e2e/           Browser tests
+docs/          Architecture notes and images
+```
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the pieces fit and why.
+
+</details>
+
+## 🗺️ Roadmap
+
+| Phase | What                  | Status  |
+| ----- | --------------------- | ------- |
+| 0     | Foundations           | Done    |
+| 1     | Image converter       | Next    |
+| 2     | PDF tools             | Planned |
+| 3     | Exam and form presets | Planned |
+| 4     | Documents and OCR     | Planned |
+| 5     | Audio and video       | Maybe   |
+
+## 🤝 Contributing
+
+Bug reports, ideas and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the ground rules, and everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+**Adding a preset** will take one JSON file and no programming. The folder opens in Phase 3; until then, [request a preset](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml) with a link to the official rules.
+
+## 🛡️ Security
+
+Found a way to make Chameleon leak data, or a file that breaks it in a dangerous way? Please [report it privately](https://github.com/SHARAJ379/Chameleon/security/advisories/new). [SECURITY.md](SECURITY.md) explains what to include.
+
+## 📜 License and credits
+
+Chameleon is [MIT licensed](LICENSE), and so is the mascot.
+
+It stands on the work of many open-source projects, including [React](https://react.dev), [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com), [Radix](https://www.radix-ui.com), [Lucide](https://lucide.dev), [Zustand](https://zustand.docs.pmnd.rs) and [Workbox](https://developer.chrome.com/docs/workbox). The typefaces are [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License. Every license is in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
