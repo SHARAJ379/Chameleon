@@ -10,13 +10,13 @@ Parts marked **planned** describe code that doesn't exist yet.
 | -------------- | ----------------------------------------------------- | ------- |
 | `src/app/`     | Pages, routing, offline support                       | Exists  |
 | `src/ui/`      | Components, theme, mascot. shadcn/ui in `primitives/` | Exists  |
-| `src/engine/`  | Conversion code, one module per format family         | Phase 1 |
-| `src/workers/` | The Web Worker pool                                   | Phase 1 |
+| `src/engine/`  | Conversion code, one module per format family         | Exists  |
+| `src/workers/` | The Web Worker pool                                   | Exists  |
 | `src/presets/` | Exam and form presets as JSON                         | Phase 3 |
 | `build/`       | Vite plugins                                          | Exists  |
 | `scripts/`     | License check, asset generation                       | Exists  |
 
-## How a conversion will run (planned)
+## How a conversion runs
 
 ```mermaid
 flowchart LR
@@ -45,12 +45,18 @@ Expected failures, such as a corrupt file, are returned as a `ConversionError`. 
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `connect-src 'self'`                                         | No connections to other servers. It can't be `'none'`: offline support and WebAssembly load the app's own files. |
 | `script-src 'self' 'wasm-unsafe-eval'`                       | No inline or third-party scripts. The second part allows WebAssembly only, not `eval()`.                         |
-| `worker-src 'self' blob:`                                    | Some codecs start their workers from a blob.                                                                     |
+| `worker-src 'self'`                                          | Workers come only from the app's own files.                                                                      |
 | `style-src 'self'`                                           | No inline styles in HTML. This is also why `assetsInlineLimit` is 0.                                             |
 | `object-src`, `frame-src`, `form-action`: `'none'`           | Not used, so not allowed.                                                                                        |
 | `Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy` | Isolate the page, which multi-threaded WebAssembly requires.                                                     |
 
-`connect-src 'self'` still allows requests to the site's own address. The host only serves files, so there is nothing there to receive one, and Phase 1 adds a test that no request is made at all during a conversion.
+`connect-src 'self'` still allows requests to the site's own address. The host only serves files, so there is nothing there to receive one, and a browser test checks that no request is made at all during a conversion.
+
+## Images
+
+- Codecs are loaded and compiled when files are added, so converting makes no requests.
+- The worker is a single file, because WebKit doesn't serve a worker's imports from the offline copy.
+- Every result is opened again before it is offered.
 
 ## Offline
 
@@ -72,6 +78,7 @@ To add a format color, add a `data-skin` rule in `src/index.css` and an entry in
 | Kind    | Where                       | Covers                                                                                    |
 | ------- | --------------------------- | ----------------------------------------------------------------------------------------- |
 | Unit    | `*.test.ts` beside the code | Header parsing, the security policy, license rules                                        |
+| Engine  | `src/engine/`               | Golden images for all 28 pairs, metadata removal, target size, damaged files              |
 | Browser | `e2e/`, on three engines    | Flows, accessibility, layout from 360px, no outside requests, working with the server off |
 
 Every browser test also fails on any console warning or error.

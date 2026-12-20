@@ -19,7 +19,7 @@
 </p>
 
 > [!NOTE]
-> **Chameleon is being built in the open, and it can't convert files yet.** The app shell, offline support and security policy are done. The image converter is next.
+> **Chameleon is being built in the open. It converts images today**, and PDF tools are next.
 
 ## 🦎 Why Chameleon
 
@@ -45,12 +45,16 @@ Most online converters send your file to a server, convert it there and send it 
 
 ### 🖼️ Phase 1: Images
 
-- [ ] JPG, PNG, WebP, AVIF, GIF, BMP and HEIC to JPG, PNG, WebP or AVIF
-- [ ] Resize by pixels or percent, and set the quality
-- [ ] "Keep it under X KB" target size
-- [ ] Grayscale, black and white, brightness and contrast
-- [ ] Location and camera details removed by default
-- [ ] Batch convert, then download everything as a ZIP
+- [x] JPG, PNG, WebP, AVIF, GIF, BMP and HEIC to JPG, PNG, WebP or AVIF
+- [x] Resize by pixels or percent, and set the quality
+- [x] "Keep it under X KB" target size
+- [x] Grayscale, black and white, brightness and contrast
+- [x] Location and camera details removed by default
+- [x] Batch convert, then download everything as a ZIP
+
+**Target size.** The result is never over your limit. JPG and WebP usually land at 90 to 100% of it. AVIF can land lower, because its sizes move in coarse steps: you get the highest quality that fits. PNG has no quality setting, so it can only shrink the dimensions.
+
+**Known limits.** Animated files convert to the first frame. CMYK JPGs can't be opened. AVIF rotation and flip flags aren't applied. Colors are processed at 8 bits. WebP output needs Safari 16.4 or newer.
 
 <details>
 <summary><strong>Phases 2 to 5: PDFs, presets, documents, audio and video</strong></summary>
@@ -141,7 +145,7 @@ The browser tests need a one-time download: `npx playwright install`.
 
 ## 🧰 Tech stack
 
-React and TypeScript on Vite, styled with Tailwind CSS and shadcn/ui. Zustand holds state, vite-plugin-pwa handles offline use, and Vitest and Playwright do the testing. File conversion will use WebAssembly inside Web Workers.
+React and TypeScript on Vite, styled with Tailwind CSS and shadcn/ui. Zustand holds state, vite-plugin-pwa handles offline use, and Vitest and Playwright do the testing. Images are converted by WebAssembly codecs inside Web Workers: [jSquash](https://github.com/jamsinclair/jSquash) (from Squoosh), [libheif](https://github.com/strukturag/libheif) with libde265 for HEIC ([libheif-js](https://github.com/catdad-experiments/libheif-js), LGPL-3.0), and [fflate](https://github.com/101arrowz/fflate) for ZIP files.
 
 <details>
 <summary><strong>Project structure</strong></summary>
@@ -150,8 +154,8 @@ React and TypeScript on Vite, styled with Tailwind CSS and shadcn/ui. Zustand ho
 public/        Static files, including _headers (the security policy)
 src/app/       Pages, routing and offline support
 src/ui/        Components, theme and the mascot
-src/engine/    Conversion code, one module per format family (Phase 1)
-src/workers/   The Web Worker pool (Phase 1)
+src/engine/    Conversion code, one module per format family
+src/workers/   The Web Worker pool
 src/presets/   Exam and form presets (Phase 3)
 build/         Vite plugins
 scripts/       License check and asset generation
@@ -168,8 +172,8 @@ docs/          Architecture notes and images
 | Phase | What                  | Status  |
 | ----- | --------------------- | ------- |
 | 0     | Foundations           | Done    |
-| 1     | Image converter       | Next    |
-| 2     | PDF tools             | Planned |
+| 1     | Image converter       | Done    |
+| 2     | PDF tools             | Next    |
 | 3     | Exam and form presets | Planned |
 | 4     | Documents and OCR     | Planned |
 | 5     | Audio and video       | Maybe   |
@@ -188,4 +192,4 @@ Found a way to make Chameleon leak data, or a file that breaks it in a dangerous
 
 Chameleon is [MIT licensed](LICENSE), and so is the mascot.
 
-It stands on the work of many open-source projects, including [React](https://react.dev), [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com), [Radix](https://www.radix-ui.com), [Lucide](https://lucide.dev), [Zustand](https://zustand.docs.pmnd.rs) and [Workbox](https://developer.chrome.com/docs/workbox). The typefaces are [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License. Every license is in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
+It stands on the work of many open-source projects, including [React](https://react.dev), [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com), [Radix](https://www.radix-ui.com), [Lucide](https://lucide.dev), [Zustand](https://zustand.docs.pmnd.rs) and [Workbox](https://developer.chrome.com/docs/workbox). The typefaces are [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Instrument Sans](https://github.com/Instrument/instrument-sans), under the SIL Open Font License. This software is based in part on the work of the Independent JPEG Group. Every license is in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

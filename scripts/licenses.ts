@@ -33,7 +33,16 @@ const lockfile = JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
 };
 
 const problems: string[] = [];
-const notices: Notice[] = [SHADCN];
+/** For code inside compiled files, whose notices the npm packages leave out. */
+const BY_HAND: Notice[] = [
+  ['AVIF codec libraries', 'avif-codecs.txt'],
+  ['libde265 (inside libheif-js)', 'libde265.txt'],
+].map(([title = '', file = '']) => ({
+  title,
+  text: normalize(readFileSync(new URL(`./notices/${file}`, import.meta.url), 'utf8')).trim(),
+}));
+
+const notices: Notice[] = [SHADCN, ...BY_HAND];
 
 for (const [path, locked] of Object.entries(lockfile.packages)) {
   if (path === '') continue;
@@ -71,7 +80,11 @@ if (!process.argv.includes('--check')) {
 /** Some packages wrap a C or Rust library, and ship its notice separately. */
 function codecNotices(path: string, title: string): Notice[] {
   return readdirSync(path, { recursive: true, encoding: 'utf8' })
-    .filter((entry) => entry.endsWith('LICENSE.codec.md'))
+    .filter((entry) => {
+      const file = entry.replaceAll('\\', '/');
+      // libheif's full file holds the GPL text that its LGPL license builds on.
+      return file.endsWith('LICENSE.codec.md') || file === 'libheif-wasm/LICENSE';
+    })
     .sort(byCodePoint)
     .map((entry) => ({
       title: `${title} (${entry.replaceAll('\\', '/')})`,

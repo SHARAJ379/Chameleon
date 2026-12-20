@@ -149,7 +149,6 @@ export class Codecs {
       bytes = await this.#encodePixels(format, raster, quality, evenSteps);
     } catch (error) {
       // Anything else is a bug, and must not be passed off as the user's device being too small.
-      console.error(error);
       if (!isOutOfMemory(error)) throw error;
       bytes = null;
     }
