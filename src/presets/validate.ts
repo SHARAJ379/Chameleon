@@ -78,6 +78,16 @@ function format({ formats, formatUnstated }: Preset, facts: Facts): Check {
   return { label: 'Format', status: verdict(ok), actual, wanted: names };
 }
 
+/** Whether these dimensions are not the ones the preset asks for. */
+export function outsidePixels(
+  { pixels }: Pick<Preset, 'pixels'>,
+  { width, height }: { width: number; height: number },
+): boolean {
+  if (pixels === undefined) return false;
+  const { minWidth, maxWidth, minHeight, maxHeight } = pixels;
+  return width < minWidth || width > maxWidth || height < minHeight || height > maxHeight;
+}
+
 function dimensions({ pixels }: Preset, { width, height }: Facts): Check {
   const actual =
     width === null || height === null ? 'not a picture' : `${String(width)}×${String(height)}`;
