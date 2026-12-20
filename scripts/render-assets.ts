@@ -32,7 +32,7 @@ await shoot('public/icons/icon-512.png', 512, 512, icon({ corners: '36% 9%', siz
 // Launchers crop these two themselves, so the color runs to the edge and the mark stays central.
 await shoot('public/icons/maskable-512.png', 512, 512, icon({ corners: '0', size: '60%' }));
 await shoot('public/icons/apple-touch-icon.png', 180, 180, icon({ corners: '0', size: '72%' }));
-await shoot('docs/assets/social-preview.png', 1280, 640, socialCard());
+await shoot('.github/social-preview.png', 1280, 640, socialCard());
 await browser.close();
 await vite.close();
 
