@@ -3,6 +3,10 @@ import { BODY, CREST, HEAD, TAIL } from './shapes.ts';
 
 const INK = '#10231b';
 
+export const VIEW_BOX = '0 0 520 400';
+/** Where the tongue comes out, in the drawing's own units. */
+export const MOUTH = { x: 456, y: 214 };
+
 interface MascotProps {
   className?: string;
   /** Runs the branch out past the right edge, for containers that crop it. */
@@ -19,7 +23,7 @@ export function Mascot({ className, longBranch = false }: MascotProps) {
 
   return (
     <svg
-      viewBox="0 0 520 400"
+      viewBox={VIEW_BOX}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       strokeLinecap="round"

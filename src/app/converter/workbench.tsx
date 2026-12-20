@@ -1,0 +1,102 @@
+import { Archive } from 'lucide-react';
+import { useState } from 'react';
+import { OUTPUTS } from '@/engine/registry.ts';
+import { useAppearance } from '@/ui/appearance.ts';
+import { Button } from '@/ui/primitives/button.tsx';
+import { FileCard } from './file-card.tsx';
+import { Options } from './options.tsx';
+import { useConverter } from './store.ts';
+
+/** Options and files, once there is something to convert. */
+export function Workbench() {
+  const items = useConverter((state) => state.items);
+  const busy = useConverter((state) => state.busy);
+  const loading = useConverter((state) => state.loading > 0);
+  const convert = useConverter((state) => state.convert);
+  const cancel = useConverter((state) => state.cancel);
+  const clear = useConverter((state) => state.clear);
+  const format = useAppearance((state) => state.skin);
+  if (items.length === 0) return null;
+
+  const done = items.filter((item) => item.status === 'done').length;
+  const left = items.length - done;
+
+  return (
+    <section aria-labelledby="files-heading" className="mt-10 flex flex-col gap-6">
+      <h2 id="files-heading" className="text-3xl sm:text-4xl">
+        Your files
+      </h2>
+      <Options />
+      <div className="flex flex-wrap items-center gap-3">
+        {busy ? (
+          <Button
+            onClick={() => {
+              cancel();
+            }}
+          >
+            Cancel all
+          </Button>
+        ) : (
+          <Button disabled={left === 0 || loading} onClick={() => void convert()}>
+            {left === 0
+              ? 'All converted'
+              : loading
+                ? 'Getting ready'
+                : `Convert ${String(left)} ${left === 1 ? 'file' : 'files'} to ${OUTPUTS[format].label}`}
+          </Button>
+        )}
+        {done > 1 && <ZipButton />}
+        <Button variant="ghost" onClick={clear}>
+          Clear all
+        </Button>
+        <p role="status" className="text-sm text-muted-foreground">
+          {done} of {items.length} converted
+        </p>
+      </div>
+      <ul className="grid gap-3 lg:grid-cols-2">
+        {items.map((item) => (
+          <FileCard key={item.id} item={item} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ZipButton() {
+  const zip = useConverter((state) => state.zip);
+  const [packing, setPacking] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const download = async () => {
+    setPacking(true);
+    setFailed(false);
+    try {
+      const url = URL.createObjectURL(await zip());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'chameleon.zip';
+      link.click();
+      // The download reads the address after the click returns.
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 60_000);
+    } catch {
+      setFailed(true);
+    } finally {
+      setPacking(false);
+    }
+  };
+
+  return (
+    <>
+      <Button variant="ghost" disabled={packing} onClick={() => void download()}>
+        <Archive aria-hidden="true" /> Download all as ZIP
+      </Button>
+      {failed && (
+        <p role="alert" className="text-sm font-semibold">
+          The ZIP couldn’t be made. Download the files one at a time.
+        </p>
+      )}
+    </>
+  );
+}

@@ -10,10 +10,20 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL, trace: 'retain-on-failure' },
+  // Snapshots are off because the recorder fetches blob: images, which the security policy blocks.
+  use: { baseURL, trace: { mode: 'retain-on-failure', snapshots: false } },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
-    { name: 'firefox', use: devices['Desktop Firefox'] },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        // Otherwise Firefox opens downloaded WebP and AVIF files itself, and tests never see them.
+        launchOptions: {
+          firefoxUserPrefs: { 'browser.download.viewableInternally.enabledTypes': '' },
+        },
+      },
+    },
     { name: 'webkit', use: devices['Desktop Safari'] },
   ],
   webServer: {

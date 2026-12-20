@@ -30,7 +30,8 @@ test('the security policy stops any attempt to send data elsewhere', async ({
   expect(blockedBy).toBe('connect-src');
 
   // The browser reports the block in the console. That is the only message allowed here.
-  expect(consoleProblems.length).toBeGreaterThan(0);
+  // Firefox writes it a moment after the event.
+  await expect.poll(() => consoleProblems.length).toBeGreaterThan(0);
   expect(consoleProblems.filter((text) => !text.includes('example.com'))).toEqual([]);
   consoleProblems.length = 0;
 });

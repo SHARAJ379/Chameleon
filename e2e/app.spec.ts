@@ -15,7 +15,7 @@ test('picking a format recolors the page, by mouse and by keyboard', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const panel = page.locator('section', {
-    has: page.getByRole('group', { name: 'Output format' }),
+    has: page.getByRole('group', { name: 'Convert to' }),
   });
   const color = () => panel.evaluate((element) => getComputedStyle(element).backgroundColor);
 

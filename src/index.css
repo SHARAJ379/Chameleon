@@ -165,6 +165,36 @@
     }
   }
 
+  /* A dashed edge inside the panel while files are over it. */
+  .drop-panel[data-over='true'] {
+    outline: 4px dashed var(--on-skin);
+    outline-offset: -14px;
+  }
+
+  .tongue {
+    stroke: oklch(0.62 0.2 10);
+    stroke-width: 12px;
+    stroke-linecap: round;
+  }
+
+  .field {
+    @apply focus-ring leaf-sm h-11 w-full min-w-0 border-2 border-border bg-background px-3;
+  }
+
+  .progress {
+    @apply h-3 w-full overflow-hidden rounded-full border-0 bg-muted;
+    appearance: none;
+    &::-webkit-progress-bar {
+      background: var(--muted);
+    }
+    &::-webkit-progress-value {
+      background: var(--skin-ink);
+    }
+    &::-moz-progress-bar {
+      background: var(--skin-ink);
+    }
+  }
+
   .skin-fill {
     fill: var(--mascot-skin, var(--skin-now));
     transition: fill 420ms var(--ease);

@@ -11,10 +11,13 @@ const buttonVariants = cva(
       variant: {
         default: 'bg-primary text-primary-foreground hover:brightness-108',
         ghost: 'hover:bg-muted',
+        /** For use on the format color. */
+        ink: 'bg-on-skin text-primary hover:brightness-125',
       },
       size: {
         default: 'h-11 px-5',
         icon: 'size-11',
+        lg: 'h-14 px-7 text-lg',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },
