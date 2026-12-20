@@ -16,7 +16,7 @@ const DEFAULTS: ImageOptions = {
   format: 'png',
   quality: 90,
   targetBytes: null,
-  allowShrink: false,
+  allowShrink: true,
   resize: { mode: 'none' },
   color: 'original',
   brightness: 0,
@@ -230,6 +230,12 @@ describe('adjustments', () => {
 });
 
 describe('target size', () => {
+  test('keeps the dimensions when shrinking is allowed but not needed', async () => {
+    const options = { format: 'jpg', targetBytes: 100_000, allowShrink: true } as const;
+    const result = succeeded(await run(fixture('scene.jpg'), options));
+    expect([result.width, result.height]).toEqual([96, 64]);
+  });
+
   // Never over, and the best quality that fits. Where the steps are fine enough, that is 90 to 100%.
   test.each(
     (['jpg', 'webp', 'avif'] as const).flatMap((format) =>
@@ -237,7 +243,7 @@ describe('target size', () => {
     ),
   )('$format uses the room under $targetBytes bytes', async ({ format, targetBytes }) => {
     const input = await detailedPng(640, 480);
-    const result = succeeded(await run(input, { format, targetBytes }));
+    const result = succeeded(await run(input, { format, targetBytes, allowShrink: false }));
     expect(result.blob.size).toBeLessThanOrEqual(targetBytes);
     expect([result.width, result.height]).toEqual([640, 480]);
     if (format !== 'avif') expect(result.blob.size).toBeGreaterThanOrEqual(targetBytes * 0.9);
@@ -263,7 +269,8 @@ describe('target size', () => {
     const input = await detailedPng(640, 480);
     const pixels = (await codecs.decode('png', input)).raster;
     const smallest = (await codecs.encode(format, pixels, 10, true)).length;
-    const result = await run(input, { format, targetBytes: Math.floor(smallest * 0.8) });
+    const options = { format, targetBytes: Math.floor(smallest * 0.8), allowShrink: false };
+    const result = await run(input, options);
     expect(result).toMatchObject({ ok: false, code: 'target-unreachable' });
   });
 

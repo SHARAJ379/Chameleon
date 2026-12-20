@@ -14,6 +14,34 @@ const FILES: Readonly<Record<ModuleName, string>> = {
   resize: '@jsquash/resize/lib/resize/pkg/squoosh_resize_bg.wasm',
 };
 
+/**
+ * Like the browser's ImageData, the fields are getters, so that a spread copies none of them. The
+ * codecs would otherwise fill in a plainer object in Node and hide that kind of mistake.
+ */
+class BrowserLikeImageData {
+  readonly #data: Uint8ClampedArray;
+  readonly #width: number;
+  readonly #height: number;
+
+  constructor(data: Uint8ClampedArray, width: number, height: number) {
+    this.#data = data;
+    this.#width = width;
+    this.#height = height;
+  }
+
+  get data() {
+    return this.#data;
+  }
+  get width() {
+    return this.#width;
+  }
+  get height() {
+    return this.#height;
+  }
+}
+
+Object.assign(globalThis, { ImageData: BrowserLikeImageData });
+
 /** Reads the codecs from disk. In the app, src/workers/wasm-files.ts fetches the same ones. */
 export function loadAllModules(): Modules {
   return Object.fromEntries(

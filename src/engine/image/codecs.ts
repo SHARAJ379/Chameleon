@@ -10,6 +10,7 @@ import * as resizer from '@jsquash/resize/lib/resize/pkg/squoosh_resize.js';
 import createWebpDecoder from '@jsquash/webp/codec/dec/webp_dec.js';
 import createWebpEncoder from '@jsquash/webp/codec/enc/webp_enc_simd.js';
 import { defaultOptions as webpDefaults } from '@jsquash/webp/meta.js';
+import createLibheif from 'libheif-js/libheif-wasm/libheif.js';
 import { Failure, type InputFormat, type OutputFormat } from '../types.ts';
 import { decodeBmp } from './bmp.ts';
 import { decodeGif } from './gif.ts';
@@ -74,7 +75,9 @@ export class Codecs {
       if (this.#printed.some((line) => line.includes('Premature end'))) {
         warnings.push('This file is incomplete. Part of the picture is missing.');
       }
-      return { raster, warnings };
+      // Browsers hand back an ImageData, whose fields a spread would silently leave behind.
+      const { data, width, height } = raster;
+      return { raster: { data, width, height }, warnings };
     } catch (error) {
       if (error instanceof Failure) throw error;
       throw isOutOfMemory(error) ? outOfMemory() : damaged();
@@ -113,8 +116,6 @@ export class Codecs {
   }
 
   async #decodeHeic(bytes: Uint8Array, warnings: string[]): Promise<Raster> {
-    // Loaded only for HEIC files. It's large, and licensed differently (LGPL-3.0).
-    const { default: createLibheif } = await import('libheif-js/libheif-wasm/libheif.js');
     const libheif = await this.#emscripten<Libheif>('heicDecode', createLibheif);
     const images = new libheif.HeifDecoder().decode(bytes);
     const image = images.find((candidate) => candidate.is_primary()) ?? images[0];
@@ -146,10 +147,13 @@ export class Codecs {
     let bytes: Uint8Array | null;
     try {
       bytes = await this.#encodePixels(format, raster, quality, evenSteps);
-    } catch {
+    } catch (error) {
+      // Anything else is a bug, and must not be passed off as the user's device being too small.
+      console.error(error);
+      if (!isOutOfMemory(error)) throw error;
       bytes = null;
     }
-    // The pixels were checked before this, so memory is the only thing left that can run out.
+    // The encoders return nothing, without saying why, when they can't allocate what they need.
     if (bytes === null) throw outOfMemory();
     return bytes;
   }
