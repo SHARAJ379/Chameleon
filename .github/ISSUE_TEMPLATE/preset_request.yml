@@ -1,0 +1,27 @@
+name: Exam or form preset
+description: Ask for the photo, signature or document rules of an exam or form.
+title: 'Preset: '
+body:
+  - type: input
+    id: form
+    attributes:
+      label: Which exam or form?
+      placeholder: The official name, and the year
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Official source
+      description: A link to the official notice or website. Coaching sites and blogs are often out of date.
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: The rules, as written in the source
+      placeholder: |
+        Photo: JPG, 200 x 230 px, 20 to 50 KB
+        Signature: JPG, 140 x 60 px, 10 to 20 KB
+    validations:
+      required: true

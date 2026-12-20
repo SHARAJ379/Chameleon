@@ -1,0 +1,37 @@
+name: Bug report
+description: A conversion failed, or something looks or behaves wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please don't attach private files. If a file triggers the bug, describe it instead, or make a small sample that has nothing personal in it.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact error message if there was one, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: |
+        1. Drop in a 12 MB HEIC photo
+        2. Choose JPG at 80% quality
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: formats
+    attributes:
+      label: Input and output format
+      placeholder: HEIC to JPG, 12 MB, 4032 x 3024
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 150 on Windows 11, or Safari on an iPhone 15
+    validations:
+      required: true

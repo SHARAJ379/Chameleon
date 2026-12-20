@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a format, a control or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to get done?
+      description: The task matters more than the solution. For example, "the form only accepts PDFs under 1 MB".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: checkboxes
+    id: fit
+    attributes:
+      label: Does it fit the project?
+      options:
+        - label: It can run entirely in the browser, with no server and no upload.
+          required: true

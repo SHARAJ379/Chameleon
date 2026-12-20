@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question or share an idea
+    url: https://github.com/SHARAJ379/Chameleon/discussions
+    about: Discussions are the best place for questions and early ideas.
+  - name: Report a security or privacy problem
+    url: https://github.com/SHARAJ379/Chameleon/security/advisories/new
+    about: Please report these privately, so they can be fixed before they are public.
