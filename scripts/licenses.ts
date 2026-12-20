@@ -48,6 +48,7 @@ for (const [path, locked] of Object.entries(lockfile.packages)) {
   // Type packages are erased by the compiler, so none of their code ships.
   if (shipped && !name.startsWith('@types/')) {
     notices.push({ title, text: licenseText(path, locked.license ?? 'unknown') });
+    notices.push(...codecNotices(path, title));
   }
 }
 
@@ -65,6 +66,17 @@ if (!process.argv.includes('--check')) {
   process.exit(1);
 } else {
   console.log(`Licenses are fine, and ${OUTPUT} is up to date.`);
+}
+
+/** Some packages wrap a C or Rust library, and ship its notice separately. */
+function codecNotices(path: string, title: string): Notice[] {
+  return readdirSync(path, { recursive: true, encoding: 'utf8' })
+    .filter((entry) => entry.endsWith('LICENSE.codec.md'))
+    .sort(byCodePoint)
+    .map((entry) => ({
+      title: `${title} (${entry.replaceAll('\\', '/')})`,
+      text: normalize(readFileSync(join(path, entry), 'utf8')).trim(),
+    }));
 }
 
 function licenseText(path: string, license: string): string {
