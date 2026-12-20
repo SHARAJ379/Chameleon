@@ -1,0 +1,248 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Color tokens. Registering them as real colors lets :root transition them, so a theme or format
+ * change moves the whole page together. Don't add color transitions to elements that use them.
+ */
+@property --background {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f1f6ec;
+}
+@property --foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #10231b;
+}
+@property --muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e2e8d9;
+}
+@property --muted-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4a5a50;
+}
+@property --border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c9d2be;
+}
+/* The color of the chosen output format, for fills. */
+@property --skin {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #5bd47d;
+}
+/* The same hue, dark or light enough to read as text on the page background. */
+@property --skin-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1d6b35;
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.966 0.014 125);
+  --foreground: oklch(0.24 0.034 160);
+  --muted: oklch(0.92 0.021 128);
+  --muted-foreground: oklch(0.45 0.028 155);
+  --border: oklch(0.85 0.026 130);
+  --skin-ink-lightness: 0.46;
+
+  /* WebP, and the resting color */
+  --skin-lightness: 0.78;
+  --skin-chroma: 0.165;
+  --skin-hue: 150;
+
+  /* `--skin-now` switches at once; `--skin` eases towards it. The mascot uses the first one so it
+     can run its own staggered transition. */
+  --skin-now: oklch(var(--skin-lightness) var(--skin-chroma) var(--skin-hue));
+  --skin: var(--skin-now);
+  --skin-ink: oklch(var(--skin-ink-lightness) calc(var(--skin-chroma) * 0.7) var(--skin-hue));
+  --on-skin: #10231b;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-property:
+    --background, --foreground, --muted, --muted-foreground, --border, --skin, --skin-ink;
+  transition-duration: 400ms;
+  transition-timing-function: var(--ease);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: oklch(0.2 0.022 165);
+  --foreground: oklch(0.95 0.014 125);
+  --muted: oklch(0.275 0.027 163);
+  --muted-foreground: oklch(0.76 0.024 145);
+  --border: oklch(0.36 0.03 160);
+  --skin-ink-lightness: 0.82;
+}
+
+:root[data-skin='jpg'] {
+  --skin-lightness: 0.81;
+  --skin-chroma: 0.15;
+  --skin-hue: 74;
+}
+:root[data-skin='png'] {
+  --skin-lightness: 0.77;
+  --skin-chroma: 0.12;
+  --skin-hue: 228;
+}
+:root[data-skin='avif'] {
+  --skin-lightness: 0.75;
+  --skin-chroma: 0.155;
+  --skin-hue: 352;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--skin);
+  --color-primary-foreground: var(--on-skin);
+  --color-ring: var(--skin-ink);
+  --color-skin-ink: var(--skin-ink);
+  --color-on-skin: var(--on-skin);
+
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Leaf corners: two opposite corners round, two nearly square. The one shape used everywhere. */
+@utility leaf-sm {
+  border-radius: 1.1rem 0.3rem;
+}
+@utility leaf-lg {
+  border-radius: clamp(2.5rem, 8vw, 7rem) clamp(0.75rem, 1.5vw, 1.25rem);
+}
+
+@utility focus-ring {
+  outline: 3px solid transparent;
+  outline-offset: 3px;
+  &:focus-visible {
+    outline-color: var(--color-ring);
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-display font-extrabold tracking-tight text-balance;
+  }
+  ::selection {
+    background: var(--skin);
+    color: var(--on-skin);
+  }
+}
+
+@layer components {
+  .footer-link {
+    @apply underline decoration-border decoration-2 underline-offset-4 hover:decoration-current;
+  }
+
+  /* A chosen chip inverts and flips its leaf corners, so color is never the only signal. */
+  .format-chip {
+    @apply flex h-12 min-w-22 cursor-pointer items-center justify-center border-2 border-on-skin px-5 font-display text-lg font-bold;
+    border-radius: 1.2rem 0.35rem;
+    transition: border-radius 300ms var(--ease);
+    &:has(:checked) {
+      border-radius: 0.35rem 1.2rem;
+      background: var(--on-skin);
+      color: var(--skin);
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid var(--on-skin);
+      outline-offset: 3px;
+    }
+  }
+
+  .skin-fill {
+    fill: var(--mascot-skin, var(--skin-now));
+    transition: fill 420ms var(--ease);
+  }
+  .skin-line {
+    stroke: var(--mascot-skin, var(--skin-now));
+    transition: stroke 420ms var(--ease);
+  }
+  .branch {
+    stroke: var(--on-skin);
+  }
+
+  /* On a panel of its own color the chameleon sits one shade lighter. When the color changes, it
+     stands out for a moment, then blends back in from head to tail. */
+  .camouflage {
+    --mascot-skin: color-mix(in oklab, var(--skin-now), white 24%);
+    [data-wave='0'] {
+      transition-delay: 260ms;
+    }
+    [data-wave='1'] {
+      transition-delay: 340ms;
+    }
+    [data-wave='2'] {
+      transition-delay: 420ms;
+    }
+    [data-wave='3'] {
+      transition-delay: 500ms;
+    }
+    [data-wave='4'] {
+      transition-delay: 580ms;
+    }
+    [data-wave='5'] {
+      transition-delay: 680ms;
+    }
+  }
+
+  .eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blink 7s infinite;
+  }
+  .pupil {
+    animation: look-around 11s var(--ease) infinite;
+  }
+}
+
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.06);
+  }
+}
+
+@keyframes look-around {
+  0%,
+  38%,
+  100% {
+    transform: translate(0, 0);
+  }
+  42%,
+  58% {
+    transform: translate(-14px, 5px);
+  }
+  62%,
+  78% {
+    transform: translate(-4px, -7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

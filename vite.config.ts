@@ -1,0 +1,68 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig, type Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+import { previewHeaders } from './build/cloudflare-headers.ts';
+
+const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+/** Ships the license notices with the app, as the licenses require. */
+const thirdPartyLicenses: Plugin = {
+  name: 'chameleon:third-party-licenses',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'THIRD_PARTY_LICENSES.txt',
+      source: readFileSync(fromRoot('./THIRD_PARTY_LICENSES')),
+    });
+  },
+};
+
+export default defineConfig({
+  resolve: { alias: { '@': fromRoot('./src') } },
+  build: {
+    // The CSP has no `data:` source, so small fonts and images must stay separate files.
+    assetsInlineLimit: 0,
+    modulePreload: { polyfill: false },
+  },
+  plugins: [
+    react(),
+    tailwindcss(),
+    previewHeaders(fromRoot('./public/_headers')),
+    thirdPartyLicenses,
+    VitePWA({
+      // Ask before updating: reloading on its own would throw away files someone is working on.
+      registerType: 'prompt',
+      injectRegister: false,
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,txt}'],
+        cleanupOutdatedCaches: true,
+        // Lets the first visit use the offline copy too, without a reload.
+        clientsClaim: true,
+      },
+      manifest: {
+        id: '/',
+        name: 'Chameleon: the private file converter',
+        short_name: 'Chameleon',
+        description:
+          'Free, open-source file converter that runs 100% in your browser. No signup, no uploads, no tracking.',
+        categories: ['utilities', 'productivity'],
+        background_color: '#10231b',
+        theme_color: '#10231b',
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: '/icons/maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+    }),
+  ],
+});
