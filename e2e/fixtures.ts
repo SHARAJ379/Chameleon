@@ -1,0 +1,28 @@
+import { test as base, expect, type Page } from '@playwright/test';
+
+interface Fixtures {
+  /** Console warnings and errors so far. Any left at the end fail the test. */
+  consoleProblems: string[];
+}
+
+export const test = base.extend<Fixtures>({
+  consoleProblems: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      page.on('console', (message) => {
+        if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+      });
+      page.on('pageerror', (error) => problems.push(error.message));
+      await use(problems);
+      expect(problems, 'console warnings and errors').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+/** Waits for the badge that says the app is saved. The footer mentions working offline too. */
+export async function waitUntilSavedOffline(page: Page): Promise<void> {
+  await expect(page.getByText('Works offline', { exact: true })).toBeVisible();
+}
+
+export { expect };

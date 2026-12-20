@@ -1,0 +1,24 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const isCI = process.env['CI'] !== undefined;
+const baseURL = 'http://localhost:4173';
+
+// Runs against the production build, served with the production headers. Run `npm run build` first.
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: isCI,
+  retries: isCI ? 1 : 0,
+  reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: { baseURL, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'chromium', use: devices['Desktop Chrome'] },
+    { name: 'firefox', use: devices['Desktop Firefox'] },
+    { name: 'webkit', use: devices['Desktop Safari'] },
+  ],
+  webServer: {
+    command: 'npm run preview -- --port 4173 --strictPort',
+    url: baseURL,
+    reuseExistingServer: !isCI,
+  },
+});
