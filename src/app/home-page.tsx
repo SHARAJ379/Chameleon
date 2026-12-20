@@ -1,8 +1,7 @@
-import { CloudOff } from 'lucide-react';
 import { DropPanel } from './converter/drop-panel.tsx';
-import { PrivacyPanel } from './converter/privacy-panel.tsx';
+import { PrivacyPanel } from './privacy-panel.tsx';
 import { Workbench } from './converter/workbench.tsx';
-import { useOffline } from './offline.ts';
+import { OfflineBadge } from './offline-badge.tsx';
 
 export function HomePage() {
   return (
@@ -22,18 +21,5 @@ export function HomePage() {
         <PrivacyPanel />
       </div>
     </>
-  );
-}
-
-function OfflineBadge() {
-  const ready = useOffline((state) => state.ready);
-  return (
-    <p role="status" className="mt-3 flex min-h-7 items-center gap-2 font-semibold text-skin-ink">
-      {ready && (
-        <>
-          <CloudOff className="size-5" aria-hidden="true" /> Works offline
-        </>
-      )}
-    </p>
   );
 }

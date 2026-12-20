@@ -45,7 +45,7 @@ test('converts every input type, without a single request', async ({ page }) => 
   await convert(page, 7);
   expect(requests).toEqual([]);
   await expect(page.getByRole('heading', { name: '0 bytes uploaded' })).toBeVisible();
-  await expect(page.getByText('0 requests of any kind while converting')).toBeVisible();
+  await expect(page.getByText('0 requests of any kind while working on files')).toBeVisible();
 
   expect(isJpg(await download(page, 'scene.heic'))).toBe(true);
   const zip = unzipSync(await download(page, '', 'Download all as ZIP'));
