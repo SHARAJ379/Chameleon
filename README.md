@@ -68,13 +68,16 @@ Most online converters send your file to a server, convert it there and send it 
 
 **Good to know.** Strong compression and grayscale turn pages into pictures, so text can't be selected afterward. Merging and splitting can drop bookmarks, and digital signatures stop being valid. Drawing pages needs Safari 16.4 or newer.
 
-<details>
-<summary><strong>Phases 3 to 5: presets, documents, audio and video</strong></summary>
-
 ### 🎓 Phase 3: Exam and form presets
 
-- [ ] One-click settings for photos, signatures, thumbprints and ID proofs
-- [ ] A pass or fail checklist for every file
+- [x] 15 presets for photos, signatures, thumbprints and documents, each with its official source and date
+- [x] A pass or fail checklist read back from the finished file
+- [x] Crop by touch, mouse or keyboard
+- [x] Passport photo sheets to print
+- [ ] More presets, including ID proofs
+
+<details>
+<summary><strong>Phases 4 and 5: documents, audio and video</strong></summary>
 
 ### 📝 Phase 4: Documents and OCR
 
@@ -108,24 +111,26 @@ The app saves two things in your browser: your light or dark choice, and a copy 
 
 ## 🎓 Exam and form presets
 
-Form portals are strict: the wrong size by a few pixels or kilobytes, and the upload is rejected. Presets will set everything in one click, then show a checklist of what passed.
+Form portals are strict: a few pixels or kilobytes out, and the upload is rejected. Pick a preset, drop your file, place the crop, and read the checklist.
 
-Each preset is a small JSON file that anyone can add. This is the planned format, with made-up values:
+**Requirements change every cycle. Always confirm with the official notification.** Every preset shows its source and the date it was last checked.
 
-```json
-{
-  "id": "example-exam-photo",
-  "name": "Example Exam: photo",
-  "format": "jpg",
-  "width": 200,
-  "height": 230,
-  "maxKilobytes": 50,
-  "source": "https://example.gov.in/notice.pdf",
-  "lastVerified": "2026-01-31"
-}
-```
+| Who                   | Presets                                 |
+| --------------------- | --------------------------------------- |
+| JEE Main 2027         | Photo, signature, Class 10 certificate  |
+| NEET UG 2026          | Photo, signature                        |
+| CUET UG 2026          | Photo, signature                        |
+| SSC CGL 2026          | Signature                               |
+| UPSC                  | Photo, triple signature                 |
+| IBPS SO (CRP SPL-XVI) | Photo, signature, thumb impression      |
+| Passport Seva         | Indian passport photo for online upload |
+| DigiLocker            | Upload size and type                    |
 
-Know a form that should be here? [Request a preset](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml).
+Only the file size moves to meet a rule: Chameleon never changes dimensions beyond what a preset requires unless you press the button that offers it. It can't judge backgrounds, face size or ink color, so it lists those for you to check.
+
+Not included yet, for lack of an official source: Aadhaar uploads, the US visa photo, the PAN e-Sign limits and the Indian printed passport photo.
+
+Each preset is a small JSON file in [`src/presets/`](src/presets). [Add one](CONTRIBUTING.md#adding-a-preset), or [request one](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml).
 
 ## 🚀 Quick start
 
@@ -162,7 +167,7 @@ src/app/       Pages, routing and offline support
 src/ui/        Components, theme and the mascot
 src/engine/    Conversion code, one module per format family
 src/workers/   The Web Worker pool
-src/presets/   Exam and form presets (Phase 3)
+src/presets/   Exam and form presets, one JSON file each
 build/         Vite plugins
 scripts/       License check and asset generation
 e2e/           Browser tests
@@ -175,20 +180,20 @@ docs/          Architecture notes and images
 
 ## 🗺️ Roadmap
 
-| Phase | What                  | Status  |
-| ----- | --------------------- | ------- |
-| 0     | Foundations           | Done    |
-| 1     | Image converter       | Done    |
-| 2     | PDF tools             | Done    |
-| 3     | Exam and form presets | Next    |
-| 4     | Documents and OCR     | Planned |
-| 5     | Audio and video       | Maybe   |
+| Phase | What                  | Status |
+| ----- | --------------------- | ------ |
+| 0     | Foundations           | Done   |
+| 1     | Image converter       | Done   |
+| 2     | PDF tools             | Done   |
+| 3     | Exam and form presets | Done   |
+| 4     | Documents and OCR     | Next   |
+| 5     | Audio and video       | Maybe  |
 
 ## 🤝 Contributing
 
 Bug reports, ideas and pull requests are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup and the ground rules, and everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-**Adding a preset** will take one JSON file and no programming. The folder opens in Phase 3; until then, [request a preset](https://github.com/SHARAJ379/Chameleon/issues/new?template=preset_request.yml) with a link to the official rules.
+**Adding a preset** takes one JSON file, an official source and no programming. See [the steps](CONTRIBUTING.md#adding-a-preset).
 
 **HEIC decoder:** Chameleon uses [libheif-js](https://github.com/catdad-experiments/libheif-js), which is licensed under the **GNU LGPL 3.0**, not MIT. You can [replace it with your own build](docs/REPLACING-THE-HEIC-DECODER.md).
 

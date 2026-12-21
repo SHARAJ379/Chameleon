@@ -1,0 +1,24 @@
+{
+  "id": "ssc-cgl-signature",
+  "name": "SSC CGL 2026 signature",
+  "body": "Staff Selection Commission",
+  "category": "Government jobs and banking",
+  "document": "signature",
+  "formats": ["jpg"],
+  "sizeKB": {
+    "min": 10,
+    "max": 20
+  },
+  "color": "any",
+  "cropRatio": 3,
+  "source": {
+    "title": "SSC CGL 2026 notice",
+    "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": [
+    "The notice says about 6.0 × 2.0 cm in one place and about 4.0 × 2.0 cm in another, so neither is checked. The crop starts at 3:1.",
+    "The photo is taken live in the SSC form, so there is nothing to prepare for it."
+  ],
+  "checkYourself": ["The signature is clear and legible."]
+}

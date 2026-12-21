@@ -1,0 +1,20 @@
+{
+  "id": "jee-main-photo",
+  "name": "JEE Main 2027 photo",
+  "body": "National Testing Agency",
+  "category": "Entrance exams",
+  "document": "photo",
+  "formats": ["jpg"],
+  "sizeKB": {
+    "min": 10,
+    "max": 200
+  },
+  "color": "colour",
+  "source": {
+    "title": "JEE (Main) 2027 Information Bulletin",
+    "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/202610241890224107.pdf"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": [],
+  "checkYourself": ["Face covers 80% of the picture, ears visible, no mask, white background."]
+}

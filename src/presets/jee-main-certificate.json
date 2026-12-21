@@ -1,0 +1,20 @@
+{
+  "id": "jee-main-certificate",
+  "name": "JEE Main 2027 Class 10 certificate",
+  "body": "National Testing Agency",
+  "category": "Entrance exams",
+  "document": "certificate",
+  "formats": ["pdf"],
+  "sizeKB": {
+    "min": 50,
+    "max": 300
+  },
+  "color": "any",
+  "source": {
+    "title": "JEE (Main) 2027 Information Bulletin",
+    "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/202610241890224107.pdf"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": [],
+  "checkYourself": ["Every page is readable."]
+}

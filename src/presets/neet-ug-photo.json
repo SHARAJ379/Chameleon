@@ -1,0 +1,23 @@
+{
+  "id": "neet-ug-photo",
+  "name": "NEET UG 2026 photo",
+  "body": "National Testing Agency",
+  "category": "Entrance exams",
+  "document": "photo",
+  "formats": ["jpg"],
+  "sizeKB": {
+    "min": 10,
+    "max": 200
+  },
+  "color": "any",
+  "source": {
+    "title": "NEET (UG) 2026 Information Bulletin",
+    "url": "https://cdnbbsr.s3waas.gov.in/s37bc1ec1d9c3426357e69acd5bf320061/uploads/2026/02/202602081576322299.pdf"
+  },
+  "lastVerified": "2026-12-20",
+  "notes": [
+    "Colour or black and white is allowed.",
+    "This is the 2026 bulletin: no 2027 one had been found."
+  ],
+  "checkYourself": ["Face covers 80% of the picture, ears visible, no mask, white background."]
+}
