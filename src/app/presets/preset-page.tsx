@@ -142,7 +142,7 @@ function Offer({
           <label className="flex gap-2 text-sm">
             <input
               type="checkbox"
-              className="focus-ring size-5 shrink-0"
+              className="check focus-ring"
               checked={agreed}
               onChange={(event) => {
                 setAgreed(event.target.checked);

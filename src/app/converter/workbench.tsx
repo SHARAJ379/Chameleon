@@ -2,6 +2,7 @@ import { Archive } from 'lucide-react';
 import { useState } from 'react';
 import { OUTPUTS } from '@/engine/registry.ts';
 import { useAppearance } from '@/ui/appearance.ts';
+import { useFlash } from '@/ui/announce.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
 import { FileCard } from './file-card.tsx';
 import { Options } from './options.tsx';
@@ -37,7 +38,7 @@ export function Workbench() {
             Cancel all
           </Button>
         ) : (
-          <Button disabled={left === 0 || loading} onClick={() => void convert()}>
+          <Button disabled={left === 0} loading={loading} onClick={() => void convert()}>
             {left === 0
               ? 'All converted'
               : loading
@@ -66,6 +67,7 @@ function ZipButton() {
   const zip = useConverter((state) => state.zip);
   const [packing, setPacking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [saved, flash] = useFlash();
 
   const download = async () => {
     setPacking(true);
@@ -80,6 +82,7 @@ function ZipButton() {
       setTimeout(() => {
         URL.revokeObjectURL(url);
       }, 60_000);
+      flash('ZIP ready');
     } catch {
       setFailed(true);
     } finally {
@@ -89,7 +92,7 @@ function ZipButton() {
 
   return (
     <>
-      <Button variant="ghost" disabled={packing} onClick={() => void download()}>
+      <Button variant="ghost" loading={packing} success={saved} onClick={() => void download()}>
         <Archive aria-hidden="true" /> Download all as ZIP
       </Button>
       {failed && (

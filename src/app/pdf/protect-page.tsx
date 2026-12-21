@@ -86,7 +86,7 @@ export function ProtectPage() {
               <label className="flex items-center gap-3">
                 <input
                   type="checkbox"
-                  className="focus-ring size-6 accent-skin-ink"
+                  className="check focus-ring"
                   checked={printing}
                   onChange={(event) => {
                     job.reset();
@@ -98,7 +98,7 @@ export function ProtectPage() {
               <label className="flex items-center gap-3">
                 <input
                   type="checkbox"
-                  className="focus-ring size-6 accent-skin-ink"
+                  className="check focus-ring"
                   checked={copying}
                   onChange={(event) => {
                     job.reset();

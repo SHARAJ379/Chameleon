@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { OUTPUTS } from '@/engine/registry.ts';
 import { useAppearance } from '@/ui/appearance.ts';
 import { useConverter, type Settings } from './store.ts';
@@ -179,7 +179,12 @@ function Slider({ label, value, onChange, ...range }: SliderProps) {
         {...range}
         id={id}
         type="range"
-        className="focus-ring h-8 w-full accent-skin-ink"
+        className="slider focus-ring"
+        style={
+          {
+            '--pct': `${String(((value - range.min) / (range.max - range.min)) * 100)}%`,
+          } as CSSProperties
+        }
         value={value}
         onChange={(event) => {
           onChange(event.target.valueAsNumber);
@@ -204,7 +209,7 @@ function Check({ label, hint, checked, disabled = false, onChange }: CheckProps)
       <input
         id={id}
         type="checkbox"
-        className="focus-ring mt-0.5 size-6 shrink-0 accent-skin-ink"
+        className="check focus-ring mt-0.5"
         checked={checked}
         disabled={disabled}
         aria-describedby={hint === undefined ? undefined : `${id}-hint`}

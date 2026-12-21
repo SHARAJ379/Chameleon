@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Failure } from '@/engine/types.ts';
 import { MetadataChoice } from './metadata-choice.tsx';
 import { RunBar } from './results.tsx';
@@ -115,6 +115,8 @@ export function WatermarkPage() {
                 type="range"
                 min={5}
                 max={100}
+                className="slider focus-ring"
+                style={{ '--pct': `${String(((opacity - 5) / 95) * 100)}%` } as CSSProperties}
                 value={opacity}
                 onChange={(event) => {
                   job.reset();
@@ -128,6 +130,8 @@ export function WatermarkPage() {
                 type="range"
                 min={0}
                 max={90}
+                className="slider focus-ring"
+                style={{ '--pct': `${String((rotation / 90) * 100)}%` } as CSSProperties}
                 value={rotation}
                 onChange={(event) => {
                   job.reset();
