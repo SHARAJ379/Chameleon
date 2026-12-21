@@ -38,7 +38,57 @@ export type PdfJob =
       targetBytes: number | null;
     }
   | { kind: 'grayscale'; source: PdfSource }
-  | { kind: 'images'; source: PdfSource; format: 'jpg' | 'png'; dpi: number };
+  | { kind: 'images'; source: PdfSource; format: 'jpg' | 'png'; dpi: number }
+  | EditJob;
+
+/** Where something sits on a page: fractions of the page, measured from the top left. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type Corner =
+  'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+
+/** Jobs that change a PDF without redrawing it. */
+export type EditJob =
+  | {
+      kind: 'sign';
+      source: PdfSource;
+      /** PNG bytes of the signature, with a transparent background. */
+      png: Uint8Array<ArrayBuffer>;
+      /** From 0. */
+      placements: { page: number; box: Box }[];
+    }
+  | {
+      kind: 'numbers';
+      source: PdfSource;
+      position: Corner;
+      format: 'n' | 'n-of-total' | 'page-n' | 'page-n-of-total';
+      start: number;
+      /** Which pages get a number, such as "2-5, 8". Empty means all. */
+      range: string;
+      size: number;
+    }
+  | {
+      kind: 'watermark';
+      source: PdfSource;
+      content: { text: string } | { png: Uint8Array<ArrayBuffer> };
+      opacity: number;
+      /** Degrees, counter-clockwise. */
+      rotation: number;
+      layout: 'single' | 'tiled';
+      range: string;
+      size: number;
+    }
+  | {
+      kind: 'crop';
+      source: PdfSource;
+      /** Page index, from 0, or null for every page. */
+      boxes: { page: number | null; box: Box }[];
+    };
 
 export interface OutputFile {
   name: string;

@@ -6,6 +6,7 @@ import type { Modules } from '../image/wasm.ts';
 import type { Limits } from '../registry.ts';
 import { Failure } from '../types.ts';
 import { buildPdfs, checkPdf } from './build.ts';
+import { runEdit } from './edit.ts';
 import { compressPictures, LIGHT_LEVELS, stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
 import { openRenderer, type PdfAssets, type Renderer } from './render.ts';
@@ -80,6 +81,14 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
       const bytes = await redraw(opened, 150, 80, true, codecs, context);
       const name = renamed(job.source.name, '-gray', 'pdf');
       return done([file(name, bytes, PDF)], redrawn(opened));
+    }
+    case 'sign':
+    case 'numbers':
+    case 'watermark':
+    case 'crop': {
+      const edited = await runEdit(job, limits.pdf);
+      const name = renamed(job.source.name, edited.suffix, 'pdf');
+      return done([file(name, edited.bytes, PDF)], edited.warnings);
     }
     case 'images':
       return toImages(job, await openPdf(job.source, limits.pdf), codecs, context);
