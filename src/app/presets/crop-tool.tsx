@@ -23,9 +23,13 @@ interface Props {
   crop: Rect;
   ratios: Ratios;
   onChange: (crop: Rect) => void;
+  /** Shows this picture in the box instead of dimming what is outside it, for placing it. */
+  place?: { src: string; label: string };
+  /** What the box is called to a screen reader. */
+  label?: string;
 }
 
-export function CropTool({ src, image, crop, ratios, onChange }: Props) {
+export function CropTool({ src, image, crop, ratios, onChange, place, label }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const fingers = useRef(new Map<number, { x: number; y: number; corner: Corner | null }>());
   const stop = useRef<(() => void) | null>(null);
@@ -121,17 +125,27 @@ export function CropTool({ src, image, crop, ratios, onChange }: Props) {
         >
           <img
             src={src}
-            alt="Your picture"
+            alt={place === undefined ? 'Your picture' : 'Page preview'}
             draggable={false}
             className="block max-h-[60vh] max-w-full"
           />
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute shadow-[0_0_0_200vmax_rgb(0_0_0/0.55)]" style={box} />
+            {place === undefined ? (
+              <div className="absolute shadow-[0_0_0_200vmax_rgb(0_0_0/0.55)]" style={box} />
+            ) : (
+              <img
+                src={place.src}
+                alt=""
+                draggable={false}
+                className="absolute object-fill"
+                style={box}
+              />
+            )}
           </div>
           <div
             role="group"
             tabIndex={0}
-            aria-label="Crop area"
+            aria-label={label ?? place?.label ?? 'Crop area'}
             aria-describedby="crop-help"
             data-testid="crop-box"
             data-crop={[crop.x, crop.y, crop.width, crop.height].map(Math.round).join(',')}

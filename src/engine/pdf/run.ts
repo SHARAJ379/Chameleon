@@ -56,7 +56,7 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
       return done([], [], doc.getPageCount());
     }
     case 'thumbnails':
-      return thumbnails(await openPdf(job.source, limits.pdf), context);
+      return thumbnails(job, await openPdf(job.source, limits.pdf), context);
     case 'build': {
       const built = await buildPdfs(
         job.sources,
@@ -212,10 +212,16 @@ async function toImages(
   return done(files, [...warnings], files.length, await zip(files));
 }
 
-async function thumbnails(opened: Opened, context: PdfContext): Promise<PdfDone> {
+async function thumbnails(
+  job: Extract<PdfJob, { kind: 'thumbnails' }>,
+  opened: Opened,
+  context: PdfContext,
+): Promise<PdfDone> {
+  const side = Math.min(job.side ?? THUMBNAIL_SIDE, 1600);
   await eachPage(opened, context, async (renderer, index) => {
+    if (job.only !== undefined && job.only !== index) return;
     const { width, height } = await renderer.size(index);
-    const canvas = await renderer.render(index, THUMBNAIL_SIDE / Math.max(width, height));
+    const canvas = await renderer.render(index, side / Math.max(width, height));
     context.onThumbnail(index, await canvas.convertToBlob({ type: 'image/png' }));
   });
   return done([], [], opened.doc.getPageCount());

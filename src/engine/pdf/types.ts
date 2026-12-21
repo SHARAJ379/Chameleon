@@ -24,7 +24,14 @@ export interface ImageLayout {
 
 export type PdfJob =
   | { kind: 'info'; source: PdfSource }
-  | { kind: 'thumbnails'; source: PdfSource }
+  | {
+      kind: 'thumbnails';
+      source: PdfSource;
+      /** The longest side, in pixels. */
+      side?: number;
+      /** Draw only this page, from 0. */
+      only?: number;
+    }
   | {
       kind: 'build';
       sources: PdfSource[];
