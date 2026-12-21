@@ -87,10 +87,14 @@ Most online converters send your file to a server, convert it there and send it 
 - [x] Page numbers: position, format, start number and page range
 - [x] Watermark: text or picture, strength, turn, one or repeated, page range
 - [x] Crop a PDF, on every page or page by page
-- [ ] Protect and unlock, PDF to text and Markdown, metadata cleaner, tool menu (next)
+- [x] Protect a PDF with a password (AES-256), and unlock one when you know the password. Nothing tries to guess it
+- [x] PDF to text and Markdown. A scanned PDF has no text, and the app says so
+- [x] Hidden details cleaner for pictures and PDFs: location, device, author, software and dates
+- [x] Remove pages and Extract pages as tools of their own
+- [x] One tool menu in five categories (Organize, Optimize, Convert, Edit, Security), with search
 - [ ] Scan to PDF (after that)
 
-**Good to know.** A signature here is a picture on the page, not a certified digital signature. Watermarks and crops are drawn or hidden, not removed: anyone with a PDF editor can undo them. Typed signatures and watermark text use fonts built into the device or the PDF, so watermark text is Latin letters only.
+**Good to know.** A signature here is a picture on the page, not a certified digital signature. Watermarks and crops are drawn or hidden, not removed: anyone with a PDF editor can undo them. The edit tools remove a PDF's hidden details by default, and show which ones, with a switch to keep them. A lock only protects the file while the password stays secret, and printing or copying limits are requests that some programs ignore. Typed signatures and watermark text use fonts built into the device or the PDF, so watermark text is Latin letters only.
 
 ### 📝 Phase 4: Documents and OCR (planned, open for contributors)
 

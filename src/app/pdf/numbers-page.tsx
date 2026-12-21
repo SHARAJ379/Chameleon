@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Corner, EditJob } from '@/engine/pdf/types.ts';
+import { MetadataChoice } from './metadata-choice.tsx';
 import { RunBar } from './results.tsx';
 import { SinglePdfTool } from './single.tsx';
 import { source } from './use-files.ts';
@@ -30,6 +31,7 @@ export function NumbersPage() {
   const [start, setStart] = useState(1);
   const [range, setRange] = useState('');
   const [size, setSize] = useState(12);
+  const [keepMetadata, setKeepMetadata] = useState(false);
   const changed = <T,>(set: (value: T) => void) => {
     return (value: T) => {
       job.reset();
@@ -125,6 +127,14 @@ export function NumbersPage() {
               />
             </label>
           </div>
+          <MetadataChoice
+            file={file}
+            keep={keepMetadata}
+            onChange={(keep) => {
+              job.reset();
+              setKeepMetadata(keep);
+            }}
+          />
           <RunBar
             job={job}
             label="Add the numbers"
@@ -138,6 +148,7 @@ export function NumbersPage() {
                 start,
                 range,
                 size,
+                keepMetadata,
               })
             }
           />

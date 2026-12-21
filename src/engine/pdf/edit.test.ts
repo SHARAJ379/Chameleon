@@ -1,5 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { PDFArray, PDFDocument, PDFName, PDFRawStream, degrees } from '@cantoo/pdf-lib';
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFRawStream,
+  StandardFonts,
+  degrees,
+} from '@cantoo/pdf-lib';
 import { unzlibSync } from 'fflate';
 import { describe, expect, test } from 'vitest';
 import { Codecs } from '../image/codecs.ts';
@@ -233,5 +241,229 @@ describe('sign', () => {
       context,
     );
     expect(result.ok).toBe(false);
+  });
+});
+
+const latin = async (result: PdfResult) => {
+  if (!result.ok) throw new Error(`${result.code}: ${result.message}`);
+  const blob = result.files[0]?.blob;
+  if (!blob) throw new Error('No file');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return { bytes, text: Buffer.from(bytes).toString('latin1') };
+};
+
+describe('protect', () => {
+  const protect = (password: string, extra: Partial<Extract<PdfJob, { kind: 'protect' }>> = {}) =>
+    runPdfJob(
+      {
+        kind: 'protect',
+        source: sourceOf(fixture('text.pdf'), 'text.pdf'),
+        password,
+        ownerPassword: '',
+        allowPrinting: true,
+        allowCopying: false,
+        ...extra,
+      },
+      context,
+    );
+
+  test('locks the file with AES-256, and says so', async () => {
+    const result = await protect('s3cret');
+    const { bytes, text } = await latin(result);
+    // The encryption dictionary, read back from the saved file.
+    expect(text).toMatch(/\/V 5\b/);
+    expect(text).toMatch(/\/R 6\b/);
+    expect(text).toContain('/AESV3');
+    expect(text).not.toMatch(/\/(RC4|AESV2)\b/);
+    if (!result.ok) return;
+    expect(result.files[0]?.name).toBe('text-protected.pdf');
+    expect(result.warnings.join(' ')).toContain('AES-256');
+    expect(result.warnings.join(' ')).toContain('digital signature');
+    await expect(PDFDocument.load(bytes)).rejects.toThrow(/encrypted/i);
+    await expect(PDFDocument.load(bytes, { password: 'wrong' })).rejects.toThrow();
+    const open = await PDFDocument.load(bytes, { password: 's3cret' });
+    expect(open.getPageCount()).toBe(3);
+  });
+
+  test('wants a password', async () => {
+    expect((await protect('')).ok).toBe(false);
+  });
+
+  test('locks a file that was already locked, with the new password', async () => {
+    const result = await runPdfJob(
+      {
+        kind: 'protect',
+        source: { ...sourceOf(fixture('locked.pdf'), 'locked.pdf'), password: 'open-sesame' },
+        password: 'new-one',
+        ownerPassword: 'owner-one',
+        allowPrinting: false,
+        allowCopying: false,
+      },
+      context,
+    );
+    const { bytes } = await latin(result);
+    await expect(PDFDocument.load(bytes, { password: 'open-sesame' })).rejects.toThrow();
+    expect((await PDFDocument.load(bytes, { password: 'new-one' })).getPageCount()).toBeGreaterThan(
+      0,
+    );
+  });
+});
+
+describe('unlock', () => {
+  const unlock = (password?: string, name = 'locked.pdf') =>
+    runPdfJob(
+      {
+        kind: 'unlock',
+        source: {
+          ...sourceOf(fixture(name), name),
+          ...(password === undefined ? {} : { password }),
+        },
+      },
+      context,
+    );
+
+  test('opens the file for good when the password is right', async () => {
+    const { bytes, text } = await latin(await unlock('open-sesame'));
+    expect(text).not.toContain('/Encrypt');
+    // No password at all is needed now.
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(0);
+  });
+
+  test('says when the password is wrong, and never tries another', async () => {
+    const wrong = await unlock('nope');
+    expect(wrong).toMatchObject({ ok: false, code: 'locked' });
+    if (!wrong.ok) expect(wrong.message).toContain('doesn’t open');
+    const none = await unlock();
+    expect(none).toMatchObject({ ok: false });
+  });
+
+  test('has nothing to do for a file that needs no password', async () => {
+    const result = await unlock('anything', 'text.pdf');
+    expect(result).toMatchObject({ ok: false });
+    if (!result.ok) expect(result.message).toContain('nothing to unlock');
+  });
+});
+
+describe('metadata on export', () => {
+  /** A PDF with every kind of metadata, as another program might write it. */
+  async function labelled(): Promise<Uint8Array> {
+    const doc = await PDFDocument.create({ updateMetadata: false });
+    doc.addPage([400, 600]);
+    doc.setTitle('Secret Title');
+    doc.setAuthor('Secret Author');
+    doc.setCreator('Secret Creator');
+    doc.setProducer('Secret Producer');
+    doc.setSubject('Secret Subject');
+    doc.setKeywords(['secret-keyword']);
+    doc.setCreationDate(new Date('2020-01-02T03:04:05Z'));
+    doc.setModificationDate(new Date('2021-02-03T04:05:06Z'));
+    const xmp =
+      '<?xpacket begin?><x:xmpmeta xmlns:x="adobe:ns:meta/"><dc:creator>SecretXmp</dc:creator></x:xmpmeta>';
+    const stream = doc.context.stream(xmp, { Type: 'Metadata', Subtype: 'XML' });
+    doc.catalog.set(PDFName.of('Metadata'), doc.context.register(stream));
+    return doc.save();
+  }
+
+  const crop = async (keepMetadata?: boolean) =>
+    latin(
+      await runPdfJob(
+        {
+          kind: 'crop',
+          source: sourceOf(await labelled(), 'labelled.pdf'),
+          boxes: [{ page: null, box: { x: 0, y: 0, width: 1, height: 1 } }],
+          ...(keepMetadata === undefined ? {} : { keepMetadata }),
+        },
+        context,
+      ),
+    );
+
+  test('is removed unless the user keeps it, leaving the Info dictionary and XMP empty', async () => {
+    const { bytes, text } = await crop();
+    for (const word of ['Secret', 'xmpmeta', 'secret-keyword', '2020', '2021']) {
+      expect(text).not.toContain(word);
+    }
+    for (const key of [
+      '/Title',
+      '/Author',
+      '/Creator',
+      '/Producer',
+      '/Subject',
+      '/Keywords',
+      '/CreationDate',
+      '/ModDate',
+      '/Metadata',
+    ]) {
+      expect(text).not.toContain(key);
+    }
+    // Read back with the library too: it has no Info dictionary and no XMP stream to read.
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    expect(doc.getTitle()).toBeUndefined();
+    expect(doc.getAuthor()).toBeUndefined();
+    expect(doc.getProducer()).toBeUndefined();
+    expect(doc.getCreationDate()).toBeUndefined();
+    expect(doc.getModificationDate()).toBeUndefined();
+    expect(doc.catalog.has(PDFName.of('Metadata'))).toBe(false);
+    // The library may leave an Info dictionary behind, but it has nothing in it.
+    const info = doc.context.lookup(doc.context.trailerInfo.Info);
+    expect(info === undefined || (info instanceof PDFDict && info.keys().length === 0)).toBe(true);
+  });
+
+  test('keeps the original values, untouched, when the user asks', async () => {
+    const { text, bytes } = await crop(true);
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    expect(doc.getTitle()).toBe('Secret Title');
+    expect(doc.getAuthor()).toBe('Secret Author');
+    // The library didn't stamp its own name or today's date over them.
+    expect(doc.getProducer()).toBe('Secret Producer');
+    expect(doc.getModificationDate()?.toISOString()).toBe('2021-02-03T04:05:06.000Z');
+    expect(text).not.toContain('pdf-lib');
+    expect(text).toContain('xmpmeta');
+  });
+});
+
+describe('PDF to text', () => {
+  const read = (name: string, format: 'txt' | 'md') =>
+    runPdfJob({ kind: 'text', source: sourceOf(fixture(name), name), format }, context);
+
+  test('reads the text of every page', async () => {
+    const result = await read('text.pdf', 'txt');
+    if (!result.ok) throw new Error(result.message);
+    const text = await result.files[0]?.blob.text();
+    expect(result.files[0]?.name).toBe('text.txt');
+    for (const page of ['Page 1', 'Page 2', 'Page 3']) expect(text).toContain(page);
+  });
+
+  test('says plainly that a scan has no text, and points to OCR', async () => {
+    const result = await read('scanned.pdf', 'txt');
+    expect(result).toMatchObject({ ok: false, code: 'no-text' });
+    if (!result.ok) {
+      expect(result.message).toContain('no text');
+      expect(result.message).toContain('OCR');
+    }
+  });
+
+  test('Markdown marks the big lines as headings and bullets as lists, and says it is a guess', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([400, 600]);
+    const put = (text: string, y: number, size: number) => {
+      page.drawText(text, { x: 40, y, size, font });
+    };
+    put('Annual report', 540, 30);
+    put('Overview', 490, 20);
+    put('This year went well and the numbers show it clearly.', 460, 11);
+    put('Sales grew in every region and costs stayed flat.', 446, 11);
+    put('- first point', 400, 11);
+    put('- second point', 386, 11);
+    const source = sourceOf(new Uint8Array(await doc.save()), 'report.pdf');
+    const result = await runPdfJob({ kind: 'text', source, format: 'md' }, context);
+    if (!result.ok) throw new Error(result.message);
+    const text = (await result.files[0]?.blob.text()) ?? '';
+    expect(text).toContain('# Annual report');
+    expect(text).toContain('## Overview');
+    expect(text).toContain('This year went well and the numbers show it clearly. Sales grew');
+    expect(text).toContain('- first point');
+    expect(result.warnings.join(' ')).toContain('guessed');
+    expect(result.files[0]?.name).toBe('report.md');
   });
 });

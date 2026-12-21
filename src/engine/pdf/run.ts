@@ -3,13 +3,18 @@ import { zipSync, type Zippable } from 'fflate';
 import { Codecs } from '../image/codecs.ts';
 import { adjust, type Raster } from '../image/raster.ts';
 import type { Modules } from '../image/wasm.ts';
+import { detectFormat } from '../image/inspect.ts';
 import type { Limits } from '../registry.ts';
 import { Failure } from '../types.ts';
 import { buildPdfs, checkPdf } from './build.ts';
 import { runEdit } from './edit.ts';
 import { compressPictures, LIGHT_LEVELS, stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
-import { openRenderer, type PdfAssets, type Renderer } from './render.ts';
+import { openRenderer, type PdfAssets, type Renderer, type TextRun } from './render.ts';
+import { layoutText } from './text.ts';
+import { CannotClean, cleanImage, findImageMetadata } from '../metadata.ts';
+import { findPdfMetadata } from './metadata.ts';
+import { isPdf, stripPdf } from './build.ts';
 import type { OutputFile, PdfDone, PdfJob, PdfLimits, PdfResult, PdfSource } from './types.ts';
 
 export interface PdfContext {
@@ -85,11 +90,19 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
     case 'sign':
     case 'numbers':
     case 'watermark':
-    case 'crop': {
+    case 'crop':
+    case 'protect':
+    case 'unlock': {
       const edited = await runEdit(job, limits.pdf);
       const name = renamed(job.source.name, edited.suffix, 'pdf');
       return done([file(name, edited.bytes, PDF)], edited.warnings);
     }
+    case 'inspect':
+      return inspectFile(job.source, limits.pdf, limits.image);
+    case 'clean':
+      return cleanFile(job.source, limits.pdf, limits.image, codecs);
+    case 'text':
+      return toText(job, await openPdf(job.source, limits.pdf), context);
     case 'images':
       return toImages(job, await openPdf(job.source, limits.pdf), codecs, context);
   }
@@ -212,6 +225,58 @@ async function toImages(
   return done(files, [...warnings], files.length, await zip(files));
 }
 
+async function toText(
+  job: Extract<PdfJob, { kind: 'text' }>,
+  opened: Opened,
+  { assets, onProgress }: PdfContext,
+): Promise<PdfDone> {
+  const renderer = await openRenderer(opened.bytes, opened.password, assets, { canvas: false });
+  const pages: TextRun[][] = [];
+  try {
+    for (let page = 0; page < renderer.pages; page++) {
+      pages.push(await renderer.text(page));
+      onProgress((page + 1) / renderer.pages);
+    }
+  } finally {
+    await renderer.close();
+  }
+  const { text, empty, characters } = layoutText(pages, job.format);
+  if (characters === 0) {
+    throw new Failure(
+      'no-text',
+      'This PDF has no text to read. It looks like a scan: its pages are pictures. Reading text from pictures (OCR) is planned but not built yet.',
+    );
+  }
+  const warnings: string[] = [];
+  if (empty.length > 0) {
+    warnings.push(
+      `${empty.length === 1 ? 'Page' : 'Pages'} ${pageList(empty)} ${empty.length === 1 ? 'has' : 'have'} no text. ${empty.length === 1 ? 'It is' : 'They are'} probably scans, so nothing was read from ${empty.length === 1 ? 'it' : 'them'}.`,
+    );
+  }
+  if (job.format === 'md') {
+    warnings.push(
+      'Headings and lists are guessed from letter sizes and bullets. Tables and columns are not rebuilt. Check the result.',
+    );
+  }
+  if (opened.password !== undefined) warnings.push('The text file is not password protected.');
+  // Read it back as the file will be read, and check that something is there.
+  const bytes = new TextEncoder().encode(text);
+  if (new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim() === '') {
+    throw new Failure('check-failed', 'The text file didn’t pass its check. Please report this.');
+  }
+  const extension = job.format === 'md' ? 'md' : 'txt';
+  const type = job.format === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8';
+  return done(
+    [file(renamed(job.source.name, '', extension), new Uint8Array(bytes), type)],
+    warnings,
+  );
+}
+
+function pageList(pages: readonly number[]): string {
+  const shown = pages.slice(0, 8).join(', ');
+  return pages.length > 8 ? `${shown} and ${String(pages.length - 8)} more` : shown;
+}
+
 async function thumbnails(
   job: Extract<PdfJob, { kind: 'thumbnails' }>,
   opened: Opened,
@@ -287,4 +352,67 @@ function size(bytes: number): string {
   return bytes < 1_000_000
     ? `${String(Math.ceil(bytes / 1000))} KB`
     : `${(bytes / 1e6).toFixed(1)} MB`;
+}
+
+/** The two kinds of file this tool reads, told apart by their first bytes. */
+async function head(source: PdfSource, limit: number): Promise<'pdf' | 'image'> {
+  if (source.file.size > limit) {
+    throw new Failure('too-large', `${source.name} is over ${String(limit / 1e6)} MB.`);
+  }
+  const start = new Uint8Array(await source.file.slice(0, 1024).arrayBuffer());
+  if (isPdf(start)) return 'pdf';
+  if (detectFormat(start) !== null) return 'image';
+  throw new Failure('unsupported', `${source.name} isn’t a PDF or a picture Chameleon can read.`);
+}
+
+async function inspectFile(source: PdfSource, pdf: PdfLimits, image: Limits): Promise<PdfDone> {
+  const kind = await head(source, Math.max(pdf.bytes, image.bytes));
+  if (kind === 'pdf') {
+    const opened = await openPdf(source, pdf);
+    return { ...done([], [], opened.doc.getPageCount()), found: findPdfMetadata(opened.doc) };
+  }
+  const bytes = new Uint8Array(await source.file.arrayBuffer());
+  return { ...done([], []), found: await findImageMetadata(bytes) };
+}
+
+async function cleanFile(
+  source: PdfSource,
+  pdf: PdfLimits,
+  image: Limits,
+  codecs: Codecs,
+): Promise<PdfDone> {
+  const kind = await head(source, Math.max(pdf.bytes, image.bytes));
+  if (kind === 'pdf') {
+    const opened = await openPdf(source, pdf);
+    const bytes = await stripPdf(opened);
+    const warnings =
+      opened.password === undefined ? [] : ['The new PDF is not password protected.'];
+    return done([file(renamed(source.name, '-clean', 'pdf'), bytes, PDF)], warnings);
+  }
+  const original = new Uint8Array(await source.file.arrayBuffer());
+  try {
+    const { bytes, kept } = cleanImage(original);
+    // Read it back: what was found before must be gone, and the pixels must still decode.
+    const left = await findImageMetadata(bytes);
+    if (left.length > 0) {
+      throw new Failure(
+        'check-failed',
+        'Some details were still there after cleaning, so the file was thrown away. Please report this.',
+      );
+    }
+    const kind2 = detectFormat(bytes);
+    if (kind2 === null)
+      throw new Failure(
+        'check-failed',
+        'The cleaned picture could not be read again, so it was thrown away.',
+      );
+    await codecs.decode(kind2, bytes);
+    const extension = /\.([a-z0-9]+)$/i.exec(source.name)?.[1] ?? 'jpg';
+    const format = detectFormat(bytes);
+    const type = format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg';
+    return done([file(renamed(source.name, '-clean', extension), bytes, type)], kept);
+  } catch (error) {
+    if (error instanceof CannotClean) throw new Failure('unsupported', error.message);
+    throw error;
+  }
 }

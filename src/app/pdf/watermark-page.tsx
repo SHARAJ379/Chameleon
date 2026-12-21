@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Failure } from '@/engine/types.ts';
+import { MetadataChoice } from './metadata-choice.tsx';
 import { RunBar } from './results.tsx';
 import { SinglePdfTool } from './single.tsx';
 import { source } from './use-files.ts';
@@ -32,6 +33,7 @@ export function WatermarkPage() {
   const [layout, setLayout] = useState<'single' | 'tiled'>('single');
   const [range, setRange] = useState('');
   const [size, setSize] = useState(64);
+  const [keepMetadata, setKeepMetadata] = useState(false);
 
   return (
     <SinglePdfTool
@@ -180,6 +182,14 @@ export function WatermarkPage() {
             A watermark is drawn on top of the page. It can be removed again by anyone with a PDF
             editor, so it is a label, not protection.
           </p>
+          <MetadataChoice
+            file={file}
+            keep={keepMetadata}
+            onChange={(keep) => {
+              job.reset();
+              setKeepMetadata(keep);
+            }}
+          />
           <RunBar
             job={job}
             label="Add the watermark"
@@ -195,6 +205,7 @@ export function WatermarkPage() {
                 layout,
                 range,
                 size,
+                keepMetadata,
               });
             }}
           />

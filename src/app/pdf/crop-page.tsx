@@ -3,6 +3,7 @@ import type { Box } from '@/engine/pdf/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { CropTool } from '../presets/crop-tool.tsx';
 import { PagePicker } from './page-picker.tsx';
+import { MetadataChoice } from './metadata-choice.tsx';
 import { RunBar } from './results.tsx';
 import { SinglePdfTool } from './single.tsx';
 import { source, type PdfFile } from './use-files.ts';
@@ -29,6 +30,7 @@ function Cropper({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job
   const [page, setPage] = useState(0);
   const [all, setAll] = useState<Box>(WHOLE);
   const [own, setOwn] = useState<Record<number, Box>>({});
+  const [keepMetadata, setKeepMetadata] = useState(false);
   const { preview, problem } = usePreview(file, page);
 
   const box = every ? all : (own[page] ?? WHOLE);
@@ -123,6 +125,14 @@ function Cropper({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job
         The cut hides the rest of each page, and the file keeps it. Don’t use this to hide private
         details: anyone with a PDF editor can bring the hidden part back.
       </p>
+      <MetadataChoice
+        file={file}
+        keep={keepMetadata}
+        onChange={(keep) => {
+          job.reset();
+          setKeepMetadata(keep);
+        }}
+      />
       <RunBar
         job={job}
         label="Crop"
@@ -131,6 +141,7 @@ function Cropper({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job
           void job.start({
             kind: 'crop',
             source: source(file),
+            keepMetadata,
             boxes: every
               ? [{ page: null, box: all }]
               : Object.entries(own).map(([index, value]) => ({ page: Number(index), box: value })),

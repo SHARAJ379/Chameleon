@@ -147,9 +147,23 @@ export function stripExtras(doc: PDFDocument): void {
   for (const node of [doc.catalog, ...doc.getPages().map((page) => page.node)]) {
     for (const key of ['Metadata', 'PieceInfo', 'Thumb']) node.delete(name(key));
   }
+  // Pictures and fonts can carry a metadata stream of their own.
+  for (const [, object] of context.enumerateIndirectObjects()) {
+    const dict = object instanceof PDFStream ? object.dict : object;
+    if (dict instanceof PDFDict) dict.delete(name('Metadata'));
+  }
+  collectGarbage(doc);
+}
 
+/**
+ * Drops every object that nothing points to. That includes what a loaded file leaves behind: its
+ * old cross-reference stream, its packed-object streams and the lock's own dictionary, which would
+ * otherwise be saved again and make the new file ask for a password.
+ */
+export function collectGarbage(doc: PDFDocument): void {
+  const { context } = doc;
   const used = new Set<PDFRef>();
-  const queue: (PDFObject | undefined)[] = [context.trailerInfo.Root];
+  const queue: (PDFObject | undefined)[] = [context.trailerInfo.Root, context.trailerInfo.Info];
   while (queue.length > 0) {
     const object = queue.pop();
     if (object instanceof PDFRef) {

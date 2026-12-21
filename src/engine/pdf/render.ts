@@ -40,11 +40,23 @@ class FilterFactory {
   destroy = () => undefined;
 }
 
+export interface TextRun {
+  text: string;
+  /** From the left edge of the page, in points. */
+  x: number;
+  /** From the bottom edge of the page, in points. */
+  y: number;
+  /** Letter height, in points. */
+  size: number;
+}
+
 export interface Renderer {
   pages: number;
   /** Page size in points, as it is shown. */
   size: (page: number) => Promise<{ width: number; height: number }>;
   render: (page: number, scale: number) => Promise<OffscreenCanvas>;
+  /** The pieces of text on a page, with where each sits. Reading text needs no canvas. */
+  text: (page: number) => Promise<TextRun[]>;
   close: () => Promise<void>;
 }
 
@@ -52,8 +64,9 @@ export async function openRenderer(
   bytes: Uint8Array,
   password: string | undefined,
   assets: PdfAssets,
+  { canvas = true }: { canvas?: boolean } = {},
 ): Promise<Renderer> {
-  if (typeof OffscreenCanvas === 'undefined') {
+  if (canvas && typeof OffscreenCanvas === 'undefined') {
     throw new Failure(
       'unsupported',
       'This browser is too old to draw PDF pages. Update Safari, or use another browser.',
@@ -105,6 +118,23 @@ export async function openRenderer(
       }).promise;
       page.cleanup();
       return canvas;
+    },
+    text: async (index) => {
+      const page = await doc.getPage(index + 1);
+      const { items } = await page.getTextContent();
+      page.cleanup();
+      const runs: TextRun[] = [];
+      for (const item of items) {
+        if (!('str' in item) || item.str.trim() === '') continue;
+        const [a, b, , , x, y] = item.transform as number[];
+        runs.push({
+          text: item.str,
+          x: x ?? 0,
+          y: y ?? 0,
+          size: Math.hypot(a ?? 0, b ?? 0) || item.height,
+        });
+      }
+      return runs;
     },
     close: () => task.destroy(),
   };

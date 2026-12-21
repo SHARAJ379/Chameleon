@@ -4,6 +4,7 @@ import { inspect } from '../image/inspect.ts';
 import { flattenOnWhite, hasTransparency } from '../image/raster.ts';
 import type { Limits } from '../registry.ts';
 import { Failure } from '../types.ts';
+import { stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
 import type { ImageLayout, PageRef, PdfLimits, PdfSource } from './types.ts';
 
@@ -87,9 +88,12 @@ export function isPdf(head: Uint8Array): boolean {
 }
 
 /** Opens a finished file again. One that fails this is never offered for download. */
-export async function checkPdf(bytes: Uint8Array, pages: number): Promise<void> {
-  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
-  if (doc.getPageCount() !== pages) {
+export async function checkPdf(bytes: Uint8Array, pages: number, password?: string): Promise<void> {
+  const doc = await PDFDocument.load(bytes, {
+    updateMetadata: false,
+    ...(password === undefined ? {} : { password }),
+  }).catch(() => null);
+  if (doc?.getPageCount() !== pages) {
     throw new Failure(
       'check-failed',
       'The new PDF didn’t pass its check, so it was thrown away. Please report this.',
@@ -173,4 +177,12 @@ export function parseRanges(text: string, pages: number): number[][] {
     }
     return Array.from({ length: last - first + 1 }, (_, i) => first - 1 + i);
   });
+}
+
+/** The PDF again with no document information and no XMP. Pages, text and links are untouched. */
+export async function stripPdf(opened: Opened): Promise<Uint8Array<ArrayBuffer>> {
+  stripExtras(opened.doc);
+  const bytes = new Uint8Array(await opened.doc.save());
+  await checkPdf(bytes, opened.doc.getPageCount());
+  return bytes;
 }

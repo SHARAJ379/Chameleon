@@ -43,6 +43,7 @@ export type ErrorCode =
   | 'target-unreachable'
   | 'out-of-memory'
   | 'check-failed'
+  | 'no-text'
   | 'crashed';
 
 export interface ConversionError {

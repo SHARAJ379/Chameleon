@@ -161,7 +161,9 @@ test('saves every page as a picture and makes a PDF gray', async ({ page }) => {
   expect(Object.keys(zip)).toEqual(['text-page-1.jpg', 'text-page-2.jpg', 'text-page-3.jpg']);
   expect(requests).toEqual([]);
 
-  await page.getByRole('link', { name: 'Grayscale PDF' }).click();
+  // Another tool opens from the menu, and its page is fetched from the app's own saved files.
+  await page.getByRole('button', { name: /All tools/ }).click();
+  await page.getByRole('link', { name: /^Grayscale PDF/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Grayscale PDF' })).toBeVisible();
   await add(page, pdf('photo.pdf'));
   requests = await ready(page, 'Make it gray');
