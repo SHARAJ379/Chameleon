@@ -187,14 +187,36 @@ docs/          Architecture notes and images
 
 ## 🗺️ Roadmap
 
-| Phase | What                  | Status                         |
-| ----- | --------------------- | ------------------------------ |
-| 0     | Foundations           | Done                           |
-| 1     | Image converter       | Done                           |
-| 2     | PDF tools             | Done                           |
-| 3     | Exam and form presets | Done                           |
-| 4     | Documents and OCR     | Planned, open for contributors |
-| 5     | Audio and video       | Planned, open for contributors |
+| Phase | What                                                                                  | Status                         |
+| ----- | ------------------------------------------------------------------------------------- | ------------------------------ |
+| 0     | Foundations                                                                           | Done                           |
+| 1     | Image converter                                                                       | Done                           |
+| 2     | PDF tools                                                                             | Done                           |
+| 3     | Exam and form presets                                                                 | Done                           |
+| 4a-A  | Sign PDF, signature maker, page numbers, watermark, crop                              | Built, in review ([#13][pr13]) |
+| 4a-B  | Protect and unlock, PDF to text and Markdown, metadata cleaner, categorized tool menu | Planned                        |
+| 4a-C  | Scan to PDF                                                                           | Planned                        |
+| 4     | Documents and OCR                                                                     | Planned, open for contributors |
+| 5     | Audio and video                                                                       | Planned, open for contributors |
+
+[pr13]: https://github.com/SHARAJ379/Chameleon/pull/13
+
+### Wanted, with what "done" means
+
+These are open for contributors. Each issue lists its acceptance criteria.
+
+- [OCR for PDFs and images](https://github.com/SHARAJ379/Chameleon/issues/14): make scans searchable, on the device
+- [Fill in PDF forms](https://github.com/SHARAJ379/Chameleon/issues/15)
+- [Compare two PDFs](https://github.com/SHARAJ379/Chameleon/issues/16) (good first issue)
+- [Repair a damaged PDF](https://github.com/SHARAJ379/Chameleon/issues/17) (good first issue)
+- [Redact a PDF](https://github.com/SHARAJ379/Chameleon/issues/18): it has to really remove the content. Drawing a black box over text does not redact it, because the text is still in the file
+- [Office formats, best effort](https://github.com/SHARAJ379/Chameleon/issues/19): approximate, and labeled that way
+
+### Intentionally not planned
+
+- **AI summarize and translate.** Doing it well needs either a server, which would mean your documents leave your device, or a very large model running in your browser. Chameleon's promise is that files never leave your device, so it will not send them to an AI service.
+- **PDF/A conversion.** PDF/A is a promise that a file meets a strict standard. A browser tool can't check that promise against a trusted validator, and a file that wrongly claims PDF/A is worse than no file.
+- **Full PDF editing.** Chameleon changes whole pages, labels and signatures. It is not a word processor for PDFs.
 
 [Open issues](https://github.com/SHARAJ379/Chameleon/issues) list the known limitations, with what "done" means for each.
 
