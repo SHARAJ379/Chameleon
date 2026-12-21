@@ -145,9 +145,13 @@ describe('watermark', () => {
       range: '',
       size: 80,
     });
-    expect(
-      doc.context.enumerateIndirectObjects().some(([, o]) => /Image/.test(String(o.toString?.()))),
-    ).toBe(true);
+    const images = doc.context
+      .enumerateIndirectObjects()
+      .filter(
+        ([, o]) =>
+          o instanceof PDFRawStream && o.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'),
+      );
+    expect(images.length).toBeGreaterThan(0);
   });
 
   test('says so when the text can’t be drawn', async () => {

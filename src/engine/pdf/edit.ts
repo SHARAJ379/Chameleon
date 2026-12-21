@@ -1,8 +1,8 @@
 import {
   degrees,
-  PDFDocument,
   rgb,
   StandardFonts,
+  type PDFDocument,
   type PDFFont,
   type PDFPage,
 } from '@cantoo/pdf-lib';
@@ -138,7 +138,7 @@ async function latinFont(doc: PDFDocument, text: string): Promise<PDFFont> {
   const font = await doc.embedFont(StandardFonts.Helvetica);
   // The font swaps letters it doesn't have for "?", so check before drawing.
   const known = new Set(font.getCharacterSet());
-  if ([...text].some((letter) => !known.has(letter.codePointAt(0) ?? 0))) {
+  if (Array.from(text).some((letter) => !known.has(letter.codePointAt(0) ?? 0))) {
     throw new Failure(
       'unsupported',
       'This text has letters the built-in font can’t draw. Use Latin letters and digits, or an image watermark.',
