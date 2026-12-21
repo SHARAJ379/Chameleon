@@ -5,6 +5,14 @@ import { Layout } from './layout.tsx';
 import { NotFoundPage } from './not-found-page.tsx';
 import { LOADERS } from './tool-loaders.ts';
 
+function Loading() {
+  return (
+    <p role="status" className="p-8 text-lg">
+      Loading…
+    </p>
+  );
+}
+
 /** Each tool is its own chunk, fetched when it is opened. The home page stays light. */
 const toolRoutes: RouteObject[] = Object.entries(LOADERS).map(([path, load]) => ({
   path,
@@ -15,6 +23,8 @@ export const router = createBrowserRouter([
   {
     Component: Layout,
     ErrorBoundary: CrashPage,
+    // Shown while the page for a tool's address is fetched on a first visit.
+    HydrateFallback: Loading,
     children: [
       { index: true, Component: HomePage },
       ...toolRoutes,
