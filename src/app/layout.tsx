@@ -67,6 +67,11 @@ const TOOLS = [
   ['/pdf-to-images', 'PDF to images'],
   ['/images-to-pdf', 'Images to PDF'],
   ['/grayscale', 'Grayscale PDF'],
+  ['/sign', 'Sign PDF'],
+  ['/signature', 'Signature maker'],
+  ['/page-numbers', 'Page numbers'],
+  ['/watermark', 'Watermark'],
+  ['/crop-pdf', 'Crop PDF'],
 ] as const;
 
 function Tools() {

@@ -80,6 +80,18 @@ Most online converters send your file to a server, convert it there and send it 
 - [x] Passport photo sheets to print
 - [ ] More presets, including ID proofs
 
+### ✍️ Phase 4a: More PDF tools (in progress)
+
+- [x] Sign a PDF: draw, type or upload a signature, clean to a clear background, place it on any page
+- [x] Signature maker, with a PNG sized for an exam signature preset
+- [x] Page numbers: position, format, start number and page range
+- [x] Watermark: text or picture, strength, turn, one or repeated, page range
+- [x] Crop a PDF, on every page or page by page
+- [ ] Protect and unlock, PDF to text and Markdown, metadata cleaner, tool menu (next)
+- [ ] Scan to PDF (after that)
+
+**Good to know.** A signature here is a picture on the page, not a certified digital signature. Watermarks and crops are drawn or hidden, not removed: anyone with a PDF editor can undo them. Typed signatures and watermark text use fonts built into the device or the PDF, so watermark text is Latin letters only.
+
 ### 📝 Phase 4: Documents and OCR (planned, open for contributors)
 
 - [ ] Word to HTML, text and PDF (approximate, and labeled that way)

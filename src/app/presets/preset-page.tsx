@@ -65,7 +65,7 @@ function describe({ formats, formatUnstated, pixels, sizeKB }: Preset): string {
   return `${parts.join(', ')}.`;
 }
 
-function Make({ preset, file, crop }: { preset: Preset; file: File; crop: Rect }) {
+export function Make({ preset, file, crop }: { preset: Preset; file: File; crop: Rect }) {
   // A result belongs to the crop it was made from, so moving the box clears it.
   const [made, setMade] = useState<{ crop: Rect; result: MakeResult } | null>(null);
   const [busy, setBusy] = useState(false);

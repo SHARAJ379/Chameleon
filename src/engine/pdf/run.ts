@@ -6,6 +6,7 @@ import type { Modules } from '../image/wasm.ts';
 import type { Limits } from '../registry.ts';
 import { Failure } from '../types.ts';
 import { buildPdfs, checkPdf } from './build.ts';
+import { runEdit } from './edit.ts';
 import { compressPictures, LIGHT_LEVELS, stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
 import { openRenderer, type PdfAssets, type Renderer } from './render.ts';
@@ -55,7 +56,7 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
       return done([], [], doc.getPageCount());
     }
     case 'thumbnails':
-      return thumbnails(await openPdf(job.source, limits.pdf), context);
+      return thumbnails(job, await openPdf(job.source, limits.pdf), context);
     case 'build': {
       const built = await buildPdfs(
         job.sources,
@@ -80,6 +81,14 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
       const bytes = await redraw(opened, 150, 80, true, codecs, context);
       const name = renamed(job.source.name, '-gray', 'pdf');
       return done([file(name, bytes, PDF)], redrawn(opened));
+    }
+    case 'sign':
+    case 'numbers':
+    case 'watermark':
+    case 'crop': {
+      const edited = await runEdit(job, limits.pdf);
+      const name = renamed(job.source.name, edited.suffix, 'pdf');
+      return done([file(name, edited.bytes, PDF)], edited.warnings);
     }
     case 'images':
       return toImages(job, await openPdf(job.source, limits.pdf), codecs, context);
@@ -203,10 +212,16 @@ async function toImages(
   return done(files, [...warnings], files.length, await zip(files));
 }
 
-async function thumbnails(opened: Opened, context: PdfContext): Promise<PdfDone> {
+async function thumbnails(
+  job: Extract<PdfJob, { kind: 'thumbnails' }>,
+  opened: Opened,
+  context: PdfContext,
+): Promise<PdfDone> {
+  const side = Math.min(job.side ?? THUMBNAIL_SIDE, 1600);
   await eachPage(opened, context, async (renderer, index) => {
+    if (job.only !== undefined && job.only !== index) return;
     const { width, height } = await renderer.size(index);
-    const canvas = await renderer.render(index, THUMBNAIL_SIDE / Math.max(width, height));
+    const canvas = await renderer.render(index, side / Math.max(width, height));
     context.onThumbnail(index, await canvas.convertToBlob({ type: 'image/png' }));
   });
   return done([], [], opened.doc.getPageCount());
