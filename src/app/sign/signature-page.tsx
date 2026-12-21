@@ -6,6 +6,7 @@ import { Button } from '@/ui/primitives/button.tsx';
 import { ToolPage } from '../pdf/tool-page.tsx';
 import { Make } from '../presets/preset-page.tsx';
 import { ratiosFor } from '../presets/crop.ts';
+import { preparePresets } from '../presets/runner.ts';
 import { SignatureMaker, type Signature } from './signature-maker.tsx';
 import { askSignature } from './signature-worker.ts';
 import { useEffect } from 'react';
@@ -16,6 +17,10 @@ const SIGNATURE_PRESETS = PRESETS.filter(
 
 export function SignatureMakerPage() {
   const [signature, setSignature] = useState<Signature | null>(null);
+  // The exam step needs the picture converter, so it is loaded now rather than in the middle of the work.
+  useEffect(() => {
+    void preparePresets().catch(() => undefined);
+  }, []);
   return (
     <ToolPage
       title="Signature maker"
@@ -40,9 +45,10 @@ export function SignatureMakerPage() {
 function shapeOf(preset: Preset): number {
   const { min, max } = ratiosFor(preset);
   const wanted = preset.cropRatio ?? (Number.isFinite(max) ? (min + max) / 2 : 3);
+  if (!Number.isFinite(max)) return Math.max(min, wanted);
   // A little inside the limits, so rounding the pixels can't leave them.
   const inner = (max - min) * 0.02;
-  return Math.min(Number.isFinite(max) ? max - inner : Infinity, Math.max(min + inner, wanted));
+  return Math.min(max - inner, Math.max(min + inner, wanted));
 }
 
 function ForExam({ signature }: { signature: Signature }) {

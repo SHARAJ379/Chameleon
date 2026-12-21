@@ -1,7 +1,7 @@
 import { Eraser, ImageUp, Pencil, Type } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Button } from '@/ui/primitives/button.tsx';
-import { askSignature } from './signature-worker.ts';
+import { askSignature, prepareSignature } from './signature-worker.ts';
 
 export interface Signature {
   png: Blob;
@@ -41,6 +41,7 @@ export function SignatureMaker({
   const [way, setWay] = useState<Way>('draw');
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(prepareSignature, []);
 
   const use = async (image: Blob) => {
     setBusy(true);
@@ -159,7 +160,11 @@ function Draw({ busy, onDone }: { busy: boolean; onDone: (blob: Blob) => void })
         data-testid="signature-pad"
         className="leaf-sm focus-ring w-full max-w-2xl touch-none border-2 border-border bg-white"
         onPointerDown={(event) => {
-          event.currentTarget.setPointerCapture(event.pointerId);
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          } catch {
+            // Without capture, a stroke that leaves the pad simply stops.
+          }
           const at = point(event);
           last.current = at;
           line(at, at);
