@@ -1,0 +1,13 @@
+{
+  // Cloudflare Workers config: static assets only, no Worker script.
+  "name": "chameleon",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // `npm run build` writes the site here. public/_headers is copied into it.
+    "directory": "./dist",
+    // Unknown paths such as /presets/ibps-photo get index.html (client-side routes).
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}
