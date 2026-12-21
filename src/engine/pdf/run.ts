@@ -9,7 +9,8 @@ import { buildPdfs, checkPdf } from './build.ts';
 import { runEdit } from './edit.ts';
 import { compressPictures, LIGHT_LEVELS, stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
-import { openRenderer, type PdfAssets, type Renderer } from './render.ts';
+import { openRenderer, type PdfAssets, type Renderer, type TextRun } from './render.ts';
+import { layoutText } from './text.ts';
 import type { OutputFile, PdfDone, PdfJob, PdfLimits, PdfResult, PdfSource } from './types.ts';
 
 export interface PdfContext {
@@ -92,6 +93,8 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
       const name = renamed(job.source.name, edited.suffix, 'pdf');
       return done([file(name, edited.bytes, PDF)], edited.warnings);
     }
+    case 'text':
+      return toText(job, await openPdf(job.source, limits.pdf), context);
     case 'images':
       return toImages(job, await openPdf(job.source, limits.pdf), codecs, context);
   }
@@ -212,6 +215,58 @@ async function toImages(
     );
   });
   return done(files, [...warnings], files.length, await zip(files));
+}
+
+async function toText(
+  job: Extract<PdfJob, { kind: 'text' }>,
+  opened: Opened,
+  { assets, onProgress }: PdfContext,
+): Promise<PdfDone> {
+  const renderer = await openRenderer(opened.bytes, opened.password, assets, { canvas: false });
+  const pages: TextRun[][] = [];
+  try {
+    for (let page = 0; page < renderer.pages; page++) {
+      pages.push(await renderer.text(page));
+      onProgress((page + 1) / renderer.pages);
+    }
+  } finally {
+    await renderer.close();
+  }
+  const { text, empty, characters } = layoutText(pages, job.format);
+  if (characters === 0) {
+    throw new Failure(
+      'no-text',
+      'This PDF has no text to read. It looks like a scan: its pages are pictures. Reading text from pictures (OCR) is planned but not built yet.',
+    );
+  }
+  const warnings: string[] = [];
+  if (empty.length > 0) {
+    warnings.push(
+      `${empty.length === 1 ? 'Page' : 'Pages'} ${pageList(empty)} ${empty.length === 1 ? 'has' : 'have'} no text. ${empty.length === 1 ? 'It is' : 'They are'} probably scans, so nothing was read from ${empty.length === 1 ? 'it' : 'them'}.`,
+    );
+  }
+  if (job.format === 'md') {
+    warnings.push(
+      'Headings and lists are guessed from letter sizes and bullets. Tables and columns are not rebuilt. Check the result.',
+    );
+  }
+  if (opened.password !== undefined) warnings.push('The text file is not password protected.');
+  // Read it back as the file will be read, and check that something is there.
+  const bytes = new TextEncoder().encode(text);
+  if (new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim() === '') {
+    throw new Failure('check-failed', 'The text file didn’t pass its check. Please report this.');
+  }
+  const extension = job.format === 'md' ? 'md' : 'txt';
+  const type = job.format === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8';
+  return done(
+    [file(renamed(job.source.name, '', extension), new Uint8Array(bytes), type)],
+    warnings,
+  );
+}
+
+function pageList(pages: readonly number[]): string {
+  const shown = pages.slice(0, 8).join(', ');
+  return pages.length > 8 ? `${shown} and ${String(pages.length - 8)} more` : shown;
 }
 
 async function thumbnails(

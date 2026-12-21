@@ -46,6 +46,7 @@ export type PdfJob =
     }
   | { kind: 'grayscale'; source: PdfSource }
   | { kind: 'images'; source: PdfSource; format: 'jpg' | 'png'; dpi: number }
+  | { kind: 'text'; source: PdfSource; format: 'txt' | 'md' }
   | EditJob;
 
 /** Where something sits on a page: fractions of the page, measured from the top left. */

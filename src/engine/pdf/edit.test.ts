@@ -1,5 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, degrees } from '@cantoo/pdf-lib';
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFRawStream,
+  StandardFonts,
+  degrees,
+} from '@cantoo/pdf-lib';
 import { unzlibSync } from 'fflate';
 import { describe, expect, test } from 'vitest';
 import { Codecs } from '../image/codecs.ts';
@@ -410,5 +418,52 @@ describe('metadata on export', () => {
     expect(doc.getModificationDate()?.toISOString()).toBe('2021-02-03T04:05:06.000Z');
     expect(text).not.toContain('pdf-lib');
     expect(text).toContain('xmpmeta');
+  });
+});
+
+describe('PDF to text', () => {
+  const read = (name: string, format: 'txt' | 'md') =>
+    runPdfJob({ kind: 'text', source: sourceOf(fixture(name), name), format }, context);
+
+  test('reads the text of every page', async () => {
+    const result = await read('text.pdf', 'txt');
+    if (!result.ok) throw new Error(result.message);
+    const text = await result.files[0]?.blob.text();
+    expect(result.files[0]?.name).toBe('text.txt');
+    for (const page of ['Page 1', 'Page 2', 'Page 3']) expect(text).toContain(page);
+  });
+
+  test('says plainly that a scan has no text, and points to OCR', async () => {
+    const result = await read('scanned.pdf', 'txt');
+    expect(result).toMatchObject({ ok: false, code: 'no-text' });
+    if (!result.ok) {
+      expect(result.message).toContain('no text');
+      expect(result.message).toContain('OCR');
+    }
+  });
+
+  test('Markdown marks the big lines as headings and bullets as lists, and says it is a guess', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([400, 600]);
+    const put = (text: string, y: number, size: number) => {
+      page.drawText(text, { x: 40, y, size, font });
+    };
+    put('Annual report', 540, 30);
+    put('Overview', 490, 20);
+    put('This year went well and the numbers show it clearly.', 460, 11);
+    put('Sales grew in every region and costs stayed flat.', 446, 11);
+    put('- first point', 400, 11);
+    put('- second point', 386, 11);
+    const source = sourceOf(new Uint8Array(await doc.save()), 'report.pdf');
+    const result = await runPdfJob({ kind: 'text', source, format: 'md' }, context);
+    if (!result.ok) throw new Error(result.message);
+    const text = (await result.files[0]?.blob.text()) ?? '';
+    expect(text).toContain('# Annual report');
+    expect(text).toContain('## Overview');
+    expect(text).toContain('This year went well and the numbers show it clearly. Sales grew');
+    expect(text).toContain('- first point');
+    expect(result.warnings.join(' ')).toContain('guessed');
+    expect(result.files[0]?.name).toBe('report.md');
   });
 });
