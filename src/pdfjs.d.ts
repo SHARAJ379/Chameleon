@@ -10,3 +10,8 @@ declare module 'virtual:pdf-assets' {
   const url: string;
   export default url;
 }
+
+/** The small build of exifr, which reads EXIF, GPS and XMP and nothing else. */
+declare module 'exifr/dist/lite.esm.mjs' {
+  export * from 'exifr';
+}

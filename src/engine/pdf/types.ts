@@ -1,3 +1,4 @@
+import type { Found } from '../metadata.ts';
 import type { ConversionError } from '../types.ts';
 
 export interface PdfSource {
@@ -47,6 +48,10 @@ export type PdfJob =
   | { kind: 'grayscale'; source: PdfSource }
   | { kind: 'images'; source: PdfSource; format: 'jpg' | 'png'; dpi: number }
   | { kind: 'text'; source: PdfSource; format: 'txt' | 'md' }
+  /** Lists what a PDF or picture gives away. */
+  | { kind: 'inspect'; source: PdfSource }
+  /** The same file without those details. */
+  | { kind: 'clean'; source: PdfSource }
   | EditJob;
 
 /** Where something sits on a page: fractions of the page, measured from the top left. */
@@ -127,6 +132,8 @@ export interface PdfDone {
   warnings: string[];
   /** Page count, for `info`. */
   pages: number;
+  /** What `inspect` found. */
+  found?: Found[];
 }
 
 export type PdfResult = PdfDone | ConversionError;

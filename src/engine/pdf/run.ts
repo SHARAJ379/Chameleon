@@ -3,6 +3,7 @@ import { zipSync, type Zippable } from 'fflate';
 import { Codecs } from '../image/codecs.ts';
 import { adjust, type Raster } from '../image/raster.ts';
 import type { Modules } from '../image/wasm.ts';
+import { detectFormat } from '../image/inspect.ts';
 import type { Limits } from '../registry.ts';
 import { Failure } from '../types.ts';
 import { buildPdfs, checkPdf } from './build.ts';
@@ -11,6 +12,9 @@ import { compressPictures, LIGHT_LEVELS, stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
 import { openRenderer, type PdfAssets, type Renderer, type TextRun } from './render.ts';
 import { layoutText } from './text.ts';
+import { CannotClean, cleanImage, findImageMetadata } from '../metadata.ts';
+import { findPdfMetadata } from './metadata.ts';
+import { isPdf, stripPdf } from './build.ts';
 import type { OutputFile, PdfDone, PdfJob, PdfLimits, PdfResult, PdfSource } from './types.ts';
 
 export interface PdfContext {
@@ -93,6 +97,10 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
       const name = renamed(job.source.name, edited.suffix, 'pdf');
       return done([file(name, edited.bytes, PDF)], edited.warnings);
     }
+    case 'inspect':
+      return inspectFile(job.source, limits.pdf, limits.image);
+    case 'clean':
+      return cleanFile(job.source, limits.pdf, limits.image, codecs);
     case 'text':
       return toText(job, await openPdf(job.source, limits.pdf), context);
     case 'images':
@@ -344,4 +352,67 @@ function size(bytes: number): string {
   return bytes < 1_000_000
     ? `${String(Math.ceil(bytes / 1000))} KB`
     : `${(bytes / 1e6).toFixed(1)} MB`;
+}
+
+/** The two kinds of file this tool reads, told apart by their first bytes. */
+async function head(source: PdfSource, limit: number): Promise<'pdf' | 'image'> {
+  if (source.file.size > limit) {
+    throw new Failure('too-large', `${source.name} is over ${String(limit / 1e6)} MB.`);
+  }
+  const start = new Uint8Array(await source.file.slice(0, 1024).arrayBuffer());
+  if (isPdf(start)) return 'pdf';
+  if (detectFormat(start) !== null) return 'image';
+  throw new Failure('unsupported', `${source.name} isn’t a PDF or a picture Chameleon can read.`);
+}
+
+async function inspectFile(source: PdfSource, pdf: PdfLimits, image: Limits): Promise<PdfDone> {
+  const kind = await head(source, Math.max(pdf.bytes, image.bytes));
+  if (kind === 'pdf') {
+    const opened = await openPdf(source, pdf);
+    return { ...done([], [], opened.doc.getPageCount()), found: findPdfMetadata(opened.doc) };
+  }
+  const bytes = new Uint8Array(await source.file.arrayBuffer());
+  return { ...done([], []), found: await findImageMetadata(bytes) };
+}
+
+async function cleanFile(
+  source: PdfSource,
+  pdf: PdfLimits,
+  image: Limits,
+  codecs: Codecs,
+): Promise<PdfDone> {
+  const kind = await head(source, Math.max(pdf.bytes, image.bytes));
+  if (kind === 'pdf') {
+    const opened = await openPdf(source, pdf);
+    const bytes = await stripPdf(opened);
+    const warnings =
+      opened.password === undefined ? [] : ['The new PDF is not password protected.'];
+    return done([file(renamed(source.name, '-clean', 'pdf'), bytes, PDF)], warnings);
+  }
+  const original = new Uint8Array(await source.file.arrayBuffer());
+  try {
+    const { bytes, kept } = cleanImage(original);
+    // Read it back: what was found before must be gone, and the pixels must still decode.
+    const left = await findImageMetadata(bytes);
+    if (left.length > 0) {
+      throw new Failure(
+        'check-failed',
+        'Some details were still there after cleaning, so the file was thrown away. Please report this.',
+      );
+    }
+    const kind2 = detectFormat(bytes);
+    if (kind2 === null)
+      throw new Failure(
+        'check-failed',
+        'The cleaned picture could not be read again, so it was thrown away.',
+      );
+    await codecs.decode(kind2, bytes);
+    const extension = /\.([a-z0-9]+)$/i.exec(source.name)?.[1] ?? 'jpg';
+    const format = detectFormat(bytes);
+    const type = format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg';
+    return done([file(renamed(source.name, '-clean', extension), bytes, type)], kept);
+  } catch (error) {
+    if (error instanceof CannotClean) throw new Failure('unsupported', error.message);
+    throw error;
+  }
 }

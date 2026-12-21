@@ -4,6 +4,7 @@ import { inspect } from '../image/inspect.ts';
 import { flattenOnWhite, hasTransparency } from '../image/raster.ts';
 import type { Limits } from '../registry.ts';
 import { Failure } from '../types.ts';
+import { stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
 import type { ImageLayout, PageRef, PdfLimits, PdfSource } from './types.ts';
 
@@ -176,4 +177,12 @@ export function parseRanges(text: string, pages: number): number[][] {
     }
     return Array.from({ length: last - first + 1 }, (_, i) => first - 1 + i);
   });
+}
+
+/** The PDF again with no document information and no XMP. Pages, text and links are untouched. */
+export async function stripPdf(opened: Opened): Promise<Uint8Array<ArrayBuffer>> {
+  stripExtras(opened.doc);
+  const bytes = new Uint8Array(await opened.doc.save());
+  await checkPdf(bytes, opened.doc.getPageCount());
+  return bytes;
 }
