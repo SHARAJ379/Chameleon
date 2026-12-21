@@ -10,7 +10,10 @@ export const test = base.extend<Fixtures>({
     async ({ page }, use) => {
       const problems: string[] = [];
       page.on('console', (message) => {
-        if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+        if (!['error', 'warning'].includes(message.type())) return;
+        // WebKit's own note about a chunk fetched ahead of a page that is then opened a moment later.
+        if (/was preloaded using link preload but not used/.test(message.text())) return;
+        problems.push(message.text());
       });
       page.on('pageerror', (error) => problems.push(error.message));
       await use(problems);

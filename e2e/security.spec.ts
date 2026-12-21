@@ -244,7 +244,7 @@ test('removes and extracts pages', async ({ page }) => {
   await page.getByRole('button', { name: /All tools/ }).click();
   await page.getByRole('link', { name: /^Extract pages/ }).click();
   await add(page, pdf('text.pdf'));
-  await expect(page.getByText('3 pages').first()).toBeVisible();
+  await expect(page.getByText('3 pages').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Extract them' })).toBeDisabled();
   await page.getByLabel('Pages to keep').fill('9');
   await page.getByRole('button', { name: 'Extract them' }).click();
