@@ -87,9 +87,12 @@ export function isPdf(head: Uint8Array): boolean {
 }
 
 /** Opens a finished file again. One that fails this is never offered for download. */
-export async function checkPdf(bytes: Uint8Array, pages: number): Promise<void> {
-  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
-  if (doc.getPageCount() !== pages) {
+export async function checkPdf(bytes: Uint8Array, pages: number, password?: string): Promise<void> {
+  const doc = await PDFDocument.load(bytes, {
+    updateMetadata: false,
+    ...(password === undefined ? {} : { password }),
+  }).catch(() => null);
+  if (doc?.getPageCount() !== pages) {
     throw new Failure(
       'check-failed',
       'The new PDF didn’t pass its check, so it was thrown away. Please report this.',

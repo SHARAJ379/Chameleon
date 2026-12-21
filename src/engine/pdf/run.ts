@@ -85,7 +85,9 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
     case 'sign':
     case 'numbers':
     case 'watermark':
-    case 'crop': {
+    case 'crop':
+    case 'protect':
+    case 'unlock': {
       const edited = await runEdit(job, limits.pdf);
       const name = renamed(job.source.name, edited.suffix, 'pdf');
       return done([file(name, edited.bytes, PDF)], edited.warnings);

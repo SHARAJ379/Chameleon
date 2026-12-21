@@ -1,15 +1,19 @@
 import {
   degrees,
+  PDFDocument,
   rgb,
   StandardFonts,
-  type PDFDocument,
   type PDFFont,
   type PDFPage,
 } from '@cantoo/pdf-lib';
 import { Failure } from '../types.ts';
 import { checkPdf, parseRanges } from './build.ts';
+import { collectGarbage, stripExtras } from './compress.ts';
 import { openPdf } from './open.ts';
 import type { Box, EditJob, PdfLimits } from './types.ts';
+
+/** Said in the screen and checked in the tests. */
+export const ENCRYPTION = 'AES-256 (PDF 2.0, security handler revision 6)';
 
 const MARGIN = 28;
 const TILE_GAP = 1.6;
@@ -24,7 +28,8 @@ export async function runEdit(job: EditJob, limits: PdfLimits): Promise<Edited> 
   const opened = await openPdf(job.source, limits);
   const { doc } = opened;
   const warnings: string[] = [];
-  if (opened.password !== undefined && opened.password !== '') {
+  const wasLocked = opened.password !== undefined && opened.password !== '';
+  if (job.kind !== 'protect' && wasLocked) {
     warnings.push('The new PDF is not password protected.');
   }
   let suffix: string;
@@ -48,9 +53,34 @@ export async function runEdit(job: EditJob, limits: PdfLimits): Promise<Edited> 
       crop(doc, job);
       suffix = '-cropped';
       break;
+    case 'unlock':
+      if (job.source.password === undefined || job.source.password === '') {
+        throw new Failure('unsupported', 'Type the password first. Chameleon never guesses one.');
+      }
+      if (await opensWithoutPassword(opened.bytes)) {
+        throw new Failure(
+          'unsupported',
+          'This PDF doesn’t ask for a password to open, so there is nothing to unlock.',
+        );
+      }
+      suffix = '-unlocked';
+      break;
+    case 'protect':
+      if (job.password === '') throw new Failure('unsupported', 'Choose a password first.');
+      suffix = '-protected';
+      warnings.push(
+        `Locked with ${ENCRYPTION}. If you forget the password, nobody can open the file, not even Chameleon.`,
+        'Printing and copying limits are requests. Some programs ignore them. The password is what protects the file.',
+        'Any digital signature this PDF had is no longer valid.',
+      );
+      break;
   }
+  // A file that was opened with a password also carries its old lock and index objects.
+  if (job.keepMetadata === true) collectGarbage(doc);
+  else stripExtras(doc);
+  if (job.kind === 'protect') encrypt(doc, job);
   const bytes = new Uint8Array(await doc.save());
-  await checkPdf(bytes, doc.getPageCount());
+  await checkPdf(bytes, doc.getPageCount(), job.kind === 'protect' ? job.password : undefined);
   return { bytes, suffix, warnings };
 }
 
@@ -278,4 +308,32 @@ function crop(doc: PDFDocument, job: Extract<EditJob, { kind: 'crop' }>): void {
     if (chosen) apply(index, chosen.box);
   }
   for (const { page } of job.boxes) if (page !== null) pageAt(doc, page);
+}
+
+function encrypt(doc: PDFDocument, job: Extract<EditJob, { kind: 'protect' }>): void {
+  const owner =
+    job.ownerPassword === ''
+      ? Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
+          b.toString(16).padStart(2, '0'),
+        ).join('')
+      : job.ownerPassword;
+  doc.encrypt({
+    userPassword: job.password,
+    ownerPassword: owner,
+    algorithm: 'AES-256',
+    permissions: {
+      printing: job.allowPrinting ? 'highResolution' : false,
+      copying: job.allowCopying,
+    },
+  });
+}
+
+/** A file that opens with no password has nothing to unlock. */
+async function opensWithoutPassword(bytes: Uint8Array): Promise<boolean> {
+  try {
+    await PDFDocument.load(bytes, { updateMetadata: false });
+    return true;
+  } catch {
+    return false;
+  }
 }

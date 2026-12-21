@@ -64,6 +64,7 @@ export type EditJob =
   | {
       kind: 'sign';
       source: PdfSource;
+      keepMetadata?: boolean;
       /** PNG bytes of the signature, with a transparent background. */
       png: Uint8Array<ArrayBuffer>;
       /** From 0. */
@@ -72,6 +73,7 @@ export type EditJob =
   | {
       kind: 'numbers';
       source: PdfSource;
+      keepMetadata?: boolean;
       position: Corner;
       format: 'n' | 'n-of-total' | 'page-n' | 'page-n-of-total';
       start: number;
@@ -82,6 +84,7 @@ export type EditJob =
   | {
       kind: 'watermark';
       source: PdfSource;
+      keepMetadata?: boolean;
       content: { text: string } | { png: Uint8Array<ArrayBuffer> };
       opacity: number;
       /** Degrees, counter-clockwise. */
@@ -93,9 +96,22 @@ export type EditJob =
   | {
       kind: 'crop';
       source: PdfSource;
+      keepMetadata?: boolean;
       /** Page index, from 0, or null for every page. */
       boxes: { page: number | null; box: Box }[];
-    };
+    }
+  | {
+      kind: 'protect';
+      source: PdfSource;
+      /** Asked for to open the file. */
+      password: string;
+      /** For changing the permissions again. Left empty, a random one nobody knows is used. */
+      ownerPassword: string;
+      allowPrinting: boolean;
+      allowCopying: boolean;
+      keepMetadata?: boolean;
+    }
+  | { kind: 'unlock'; source: PdfSource; keepMetadata?: boolean };
 
 export interface OutputFile {
   name: string;
