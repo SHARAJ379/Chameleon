@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Box } from '@/engine/pdf/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { PagePicker } from '../pdf/page-picker.tsx';
+import { MetadataChoice } from '../pdf/metadata-choice.tsx';
 import { RunBar } from '../pdf/results.tsx';
 import { SinglePdfTool } from '../pdf/single.tsx';
 import { source, type PdfFile } from '../pdf/use-files.ts';
@@ -61,6 +62,7 @@ function Placer({
   job: Job;
 }) {
   const [page, setPage] = useState(0);
+  const [keepMetadata, setKeepMetadata] = useState(false);
   const [placements, setPlacements] = useState<Record<number, Box>>({});
   const { preview, problem } = usePreview(file, page);
   const aspect = signature.width / signature.height;
@@ -166,6 +168,14 @@ function Placer({
           ? 'No page has a signature yet.'
           : `The signature will go on ${String(count)} ${count === 1 ? 'page' : 'pages'}.`}
       </p>
+      <MetadataChoice
+        file={file}
+        keep={keepMetadata}
+        onChange={(keep) => {
+          job.reset();
+          setKeepMetadata(keep);
+        }}
+      />
       <RunBar
         job={job}
         label="Sign the PDF"
@@ -177,6 +187,7 @@ function Placer({
               kind: 'sign',
               source: source(file),
               png,
+              keepMetadata,
               placements: Object.entries(placements).map(([index, box]) => ({
                 page: Number(index),
                 box,

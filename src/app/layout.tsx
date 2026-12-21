@@ -1,11 +1,12 @@
 import { Moon, Sun } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { useAppearance } from '@/ui/appearance.ts';
 import { Mark } from '@/ui/mascot/mark.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
 import { REPO_URL } from './links.ts';
 import { useOffline } from './offline.ts';
+import { ToolMenu } from './tool-menu.tsx';
 
 export function Layout() {
   const main = useRef<HTMLElement>(null);
@@ -27,7 +28,7 @@ export function Layout() {
         Skip to content
       </a>
       <Header />
-      <Tools />
+      <ToolMenu />
       <main id="main" ref={main} tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
@@ -55,41 +56,6 @@ function Header() {
         <ThemeToggle />
       </div>
     </header>
-  );
-}
-
-const TOOLS = [
-  ['/', 'Images'],
-  ['/presets', 'Exam presets'],
-  ['/merge', 'Merge PDF'],
-  ['/organize', 'Organize & split'],
-  ['/compress', 'Compress PDF'],
-  ['/pdf-to-images', 'PDF to images'],
-  ['/images-to-pdf', 'Images to PDF'],
-  ['/grayscale', 'Grayscale PDF'],
-  ['/sign', 'Sign PDF'],
-  ['/signature', 'Signature maker'],
-  ['/page-numbers', 'Page numbers'],
-  ['/watermark', 'Watermark'],
-  ['/crop-pdf', 'Crop PDF'],
-] as const;
-
-function Tools() {
-  return (
-    <nav aria-label="Tools">
-      <ul className="flex flex-wrap gap-2">
-        {TOOLS.map(([to, label]) => (
-          <li key={to}>
-            <NavLink
-              to={to}
-              className="leaf-sm focus-ring block border-2 border-border px-3 py-2 text-sm font-semibold hover:bg-muted aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-            >
-              {label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }
 

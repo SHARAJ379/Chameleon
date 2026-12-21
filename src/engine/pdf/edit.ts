@@ -8,12 +8,10 @@ import {
 } from '@cantoo/pdf-lib';
 import { Failure } from '../types.ts';
 import { checkPdf, parseRanges } from './build.ts';
+import { ENCRYPTION } from './encryption.ts';
 import { collectGarbage, stripExtras } from './compress.ts';
 import { openPdf } from './open.ts';
 import type { Box, EditJob, PdfLimits } from './types.ts';
-
-/** Said in the screen and checked in the tests. */
-export const ENCRYPTION = 'AES-256 (PDF 2.0, security handler revision 6)';
 
 const MARGIN = 28;
 const TILE_GAP = 1.6;
