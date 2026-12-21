@@ -243,6 +243,8 @@ test('removes and extracts pages', async ({ page }) => {
 
   await page.getByRole('button', { name: /All tools/ }).click();
   await page.getByRole('link', { name: /^Extract pages/ }).click();
+  // The old page stays until the new one has loaded, so wait before using its file box.
+  await expect(page.getByRole('heading', { level: 1, name: 'Extract pages' })).toBeVisible();
   await add(page, pdf('text.pdf'));
   await expect(page.getByText('3 pages').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Extract them' })).toBeDisabled();
