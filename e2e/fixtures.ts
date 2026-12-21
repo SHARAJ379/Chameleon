@@ -12,7 +12,7 @@ export const test = base.extend<Fixtures>({
       page.on('console', (message) => {
         if (!['error', 'warning'].includes(message.type())) return;
         // WebKit's own note about a chunk fetched ahead of a page that is then opened a moment later.
-        if (/was preloaded using link preload but not used/.test(message.text())) return;
+        if (message.text().includes('was preloaded using link preload but not used')) return;
         problems.push(message.text());
       });
       page.on('pageerror', (error) => problems.push(error.message));
