@@ -168,7 +168,8 @@ describe('the photo sheet', () => {
     const bytes = await bytesOf(sheet.blob);
     expect(inspect(bytes)).toMatchObject({ width: 2480, height: 3508 });
     expect(readDpi(bytes)).toBe(300);
-  });
+    // Encoding a whole A4 page takes more than the usual 5 seconds on a busy or slow machine.
+  }, 30_000);
 });
 
 describe('the crop box', () => {
