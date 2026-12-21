@@ -12,6 +12,7 @@
     "build",
     "scripts",
     "e2e",
+    "e2e-live",
     "src/**/*.test.ts",
     "src/**/*.test-helpers.ts",
     "src/pdfjs.d.ts"

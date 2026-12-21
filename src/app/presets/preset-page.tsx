@@ -3,13 +3,14 @@ import { Link, useParams } from 'react-router';
 import type { Size } from '@/engine/image/raster.ts';
 import type { MakeResult, Rect } from '@/engine/preset/types.ts';
 import { PRESETS } from '@/presets/index.ts';
+import { outsidePixels } from '@/presets/validate.ts';
 import type { Preset } from '@/presets/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { startRun } from '../activity.ts';
 import { LIMITS } from '../converter/store.ts';
 import { NotFoundPage } from '../not-found-page.tsx';
 import { ToolPage } from '../pdf/tool-page.tsx';
-import { CycleNote, ReportLink, Result, Verified } from './common.tsx';
+import { CycleNote, ReportLink, Result, Verified, Warnings } from './common.tsx';
 import { ratiosFor } from './crop.ts';
 import { FileFlow } from './file-flow.tsx';
 import { PictureInput } from './picture-input.tsx';
@@ -88,6 +89,9 @@ function Make({ preset, file, crop }: { preset: Preset; file: File; crop: Rect }
   };
 
   const offer = result?.ok === false ? result.suggestion : undefined;
+  const offRule =
+    result?.ok === true &&
+    result.checks.some(({ label, status }) => label === 'Dimensions' && status !== 'pass');
   return (
     <>
       <Button className="self-start" disabled={busy} onClick={() => void make(null)}>
@@ -97,13 +101,65 @@ function Make({ preset, file, crop }: { preset: Preset; file: File; crop: Rect }
         <div role="alert" className="flex flex-col gap-3">
           <p className="font-semibold">{result.message}</p>
           {offer !== undefined && (
-            <Button className="self-start" variant="ghost" onClick={() => void make(offer)}>
-              Use {offer.width}×{offer.height} pixels instead
-            </Button>
+            <Offer
+              key={`${String(offer.width)}x${String(offer.height)}`}
+              size={offer}
+              changesRule={outsidePixels(preset, offer)}
+              onUse={() => void make(offer)}
+            />
           )}
         </div>
       )}
+      {offRule && <Warnings warnings={[OFF_RULE]} />}
       {result?.ok === true && <Result made={result} checkYourself={preset.checkYourself} />}
+    </>
+  );
+}
+
+const OFF_RULE =
+  'These are not the pixel dimensions this preset asks for. The portal may reject the file.';
+
+/** Other dimensions that could reach the file size. Leaving the preset's own takes a tick first. */
+function Offer({
+  size,
+  changesRule,
+  onUse,
+}: {
+  size: Size;
+  changesRule: boolean;
+  onUse: () => void;
+}) {
+  const [agreed, setAgreed] = useState(false);
+  return (
+    <>
+      {changesRule && (
+        <>
+          <Warnings
+            warnings={[
+              'Using larger or smaller pixels changes the dimensions this preset asks for. The portal may reject the file.',
+            ]}
+          />
+          <label className="flex gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="focus-ring size-5 shrink-0"
+              checked={agreed}
+              onChange={(event) => {
+                setAgreed(event.target.checked);
+              }}
+            />
+            I understand, and want to change the dimensions.
+          </label>
+        </>
+      )}
+      <Button
+        className="self-start"
+        variant="ghost"
+        disabled={changesRule && !agreed}
+        onClick={onUse}
+      >
+        Use {size.width}×{size.height} pixels instead
+      </Button>
     </>
   );
 }

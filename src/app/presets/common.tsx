@@ -91,14 +91,22 @@ export function Warnings({ warnings }: { warnings: readonly string[] }) {
   ));
 }
 
+function headline(ok: boolean, resized: boolean): string {
+  if (!ok) return 'Does not meet the requirements';
+  return resized ? 'Dimensions differ from the preset' : 'Meets the checked requirements';
+}
+
 export function Result({ made, checkYourself }: { made: Made; checkYourself: readonly string[] }) {
   const url = useUrl(made.blob);
   const ok = passes(made.checks);
+  const resized = made.checks.some(
+    ({ label, status }) => label === 'Dimensions' && status !== 'pass',
+  );
   const isPicture = made.blob.type.startsWith('image/');
   return (
     <section aria-label="Result" className="leaf-sm flex flex-col gap-4 border border-border p-4">
       <p role="status" className="font-display text-2xl font-bold">
-        {ok ? 'Meets the checked requirements' : 'Does not meet the requirements'}
+        {headline(ok, resized)}
       </p>
       <ul aria-label="Checklist" className="flex flex-col gap-2">
         {made.checks.map(({ label, status, actual, wanted }) => {
@@ -138,9 +146,10 @@ export function Result({ made, checkYourself }: { made: Made; checkYourself: rea
           {isPicture && (
             <img src={url} alt="The new file" className="max-h-72 max-w-full self-start border" />
           )}
-          <Button asChild variant={ok ? 'default' : 'ghost'} className="self-start">
+          <Button asChild variant={ok && !resized ? 'default' : 'ghost'} className="self-start">
             <a href={url} download={made.name}>
-              <Download aria-hidden="true" /> {ok ? 'Download' : 'Download anyway'} {made.name}
+              <Download aria-hidden="true" /> {ok && !resized ? 'Download' : 'Download anyway'}{' '}
+              {made.name}
             </a>
           </Button>
           <p className="text-sm text-muted-foreground">{formatBytes(made.blob.size)}</p>

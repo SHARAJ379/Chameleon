@@ -66,6 +66,8 @@ test('finds a preset, and shows its source and date', async ({ page }) => {
   await expect(items).toHaveCount(7);
 
   await page.getByRole('link', { name: 'NEET UG 2026 signature' }).click();
+  // The note is on both pages, so wait for the new one before reading it.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('NEET UG 2026 signature');
   await expect(page.getByText(NOTE)).toBeVisible();
   await expect(page.getByText('Last verified 20 Dec 2026')).toBeVisible();
   const report = page.getByRole('link', { name: 'Report outdated preset' });
@@ -98,8 +100,22 @@ test('offers larger pixels when the size can’t be reached, and waits to be ask
   await makeFile(page);
   await expect(page.getByRole('alert')).toContainText('can’t reach 10 KB');
   await expect(result(page)).toBeHidden();
-  await page.getByRole('button', { name: /^Use \d+×\d+ pixels instead$/ }).click();
+  const use = page.getByRole('button', { name: /^Use \d+×\d+ pixels instead$/ });
+  await expect(page.getByRole('alert')).toContainText('The portal may reject the file.');
+  // Until the box is ticked there is no way to a file.
+  await expect(use).toBeDisabled();
+  await expect(page.getByRole('link', { name: /^Download/ })).toHaveCount(0);
+  await page.getByRole('checkbox', { name: /I understand/ }).check();
+  await use.click();
   await expect(result(page)).toContainText('Dimensions: Differs from preferred.');
+  await expect(result(page).getByRole('status')).toHaveText('Dimensions differ from the preset');
+  await expect(page.getByText('not the pixel dimensions this preset asks for')).toBeVisible();
+  await expect(result(page).getByRole('link', { name: /^Download anyway/ })).toBeVisible();
+
+  // A new attempt goes back to the preset's own dimensions, unticked.
+  await page.getByRole('button', { name: 'Make the file' }).click();
+  await expect(page.getByRole('alert')).toContainText('At 140×60 pixels');
+  await expect(use).toBeDisabled();
   expect(requests).toEqual([]);
 });
 

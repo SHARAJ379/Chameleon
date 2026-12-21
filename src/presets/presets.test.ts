@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import SIZES from '../app/presets/print-sizes.json' with { type: 'json' };
 import { dateSchema, presetSchema, sourceSchema } from './schema.ts';
 import type { Preset } from './types.ts';
-import { byteRange, passes, validate, type Facts } from './validate.ts';
+import { byteRange, outsidePixels, passes, validate, type Facts } from './validate.ts';
 
 const files = readdirSync('src/presets').filter((name) => name.endsWith('.json'));
 const read = (name: string) => JSON.parse(readFileSync(`src/presets/${name}`, 'utf8')) as Preset;
@@ -56,6 +56,26 @@ describe.each(files)('%s', (name) => {
       expect(passes(checks)).toBe(preset.pixels.rule === 'preferred');
       expect(checks[1]?.status).toBe(preset.pixels.rule === 'preferred' ? 'warn' : 'fail');
     }
+  });
+});
+
+describe('dimensions the preset does not ask for', () => {
+  const size = (width: number, height: number) => ({ width, height });
+
+  it('are any others, for fixed sizes', () => {
+    const preset = read('ibps-signature.json');
+    expect(outsidePixels(preset, size(140, 60))).toBe(false);
+    expect(outsidePixels(preset, size(210, 90))).toBe(true);
+  });
+
+  it('are only those outside the range, where there is one', () => {
+    const preset = read('upsc-signature.json');
+    expect(outsidePixels(preset, size(500, 400))).toBe(false);
+    expect(outsidePixels(preset, size(501, 400))).toBe(true);
+  });
+
+  it('do not exist where there is no pixel rule', () => {
+    expect(outsidePixels({}, size(5, 5))).toBe(false);
   });
 });
 
