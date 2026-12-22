@@ -102,10 +102,10 @@ test('with reduced motion nothing moves, and the controls still work', async ({ 
 });
 
 test('a button is fully visible as soon as it can be used', async ({ page }) => {
+  await page.goto('/');
+  await addTwoFiles(page);
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion });
-    await page.goto('/');
-    await addTwoFiles(page);
     const opacity = await page.getByRole('button', { name: 'Clear all' }).evaluate((element) => {
       const button = element as HTMLButtonElement;
       button.disabled = true;
