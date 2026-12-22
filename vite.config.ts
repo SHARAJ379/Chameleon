@@ -5,7 +5,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { pdfAssets } from './build/pdf-assets.ts';
+import { fontPreload } from './build/font-preload.ts';
 import { previewHeaders } from './build/cloudflare-headers.ts';
+import { seo } from './build/seo.ts';
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -34,6 +36,8 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    fontPreload(),
+    seo(fromRoot('./src/presets')),
     previewHeaders(fromRoot('./public/_headers')),
     thirdPartyLicenses,
     pdfAssets(fromRoot('./node_modules/pdfjs-dist')),
@@ -43,6 +47,8 @@ export default defineConfig({
       injectRegister: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,txt,wasm,zip}'],
+        // Only search engines and link previews use these. Offline, index.html serves every address.
+        globIgnores: ['social-preview.png', 'robots.txt', '!(index).html', 'presets/*.html'],
         // The AVIF encoder is 3.5 MB, over the default. Every codec is saved, to work offline.
         maximumFileSizeToCacheInBytes: 5_000_000,
         cleanupOutdatedCaches: true,

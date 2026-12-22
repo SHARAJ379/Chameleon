@@ -145,15 +145,17 @@ test.describe('the tool menu', () => {
   test('is closed on the home page, has the five categories, and searches', async ({ page }) => {
     await page.goto('/');
     const open = page.getByRole('button', { name: /All tools/ });
+    // The home page lists the tools too, further down.
+    const menu = page.getByRole('navigation', { name: 'Tools' });
     await expect(open).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('heading', { name: 'Organize', exact: true })).toHaveCount(0);
+    await expect(menu.getByRole('heading', { name: 'Organize', exact: true })).toHaveCount(0);
 
     await open.tap();
     for (const name of ['Organize', 'Optimize', 'Convert', 'Edit', 'Security']) {
-      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expect(menu.getByRole('heading', { name, exact: true })).toBeVisible();
     }
     for (const name of ['Remove pages', 'Extract pages', 'Organize pages']) {
-      await expect(page.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
+      await expect(menu.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
     }
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -161,14 +163,14 @@ test.describe('the tool menu', () => {
     expect(overflow).toBe(0);
 
     await page.getByRole('searchbox', { name: 'Search the tools' }).fill('password');
-    await expect(page.getByRole('link', { name: /^Protect PDF/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /^Unlock PDF/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /^Merge PDF/ })).toHaveCount(0);
+    await expect(menu.getByRole('link', { name: /^Protect PDF/ })).toBeVisible();
+    await expect(menu.getByRole('link', { name: /^Unlock PDF/ })).toBeVisible();
+    await expect(menu.getByRole('link', { name: /^Merge PDF/ })).toHaveCount(0);
     await page.getByRole('searchbox', { name: 'Search the tools' }).fill('zzzzqq');
     await expect(page.getByText('No tool matches')).toBeVisible();
 
     await page.getByRole('searchbox', { name: 'Search the tools' }).fill('protect');
-    await page.getByRole('link', { name: /^Protect PDF/ }).tap();
+    await menu.getByRole('link', { name: /^Protect PDF/ }).tap();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Protect a PDF');
     await expect(open).toHaveAttribute('aria-expanded', 'false');
   });
@@ -199,7 +201,10 @@ test('every tool in the menu opens its page', async ({ page }) => {
   for (const name of names) {
     // Moves inside the app, as a person would, so that nothing is cut off while it loads.
     if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
-    await page.getByRole('link', { name: new RegExp(`^${name}`) }).click();
+    await page
+      .getByRole('navigation', { name: 'Tools' })
+      .getByRole('link', { name: new RegExp(`^${name}`) })
+      .click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: /no page at this address/ })).toHaveCount(0);
   }
@@ -212,6 +217,7 @@ for (const path of [
   '/remove-pages',
   '/extract-pages',
   '/metadata',
+  '/privacy',
 ]) {
   test(`${path} has no accessibility violations`, async ({ page }) => {
     await page.goto(path);

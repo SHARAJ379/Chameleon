@@ -35,6 +35,10 @@ export const router = createBrowserRouter([
           Component: (await import('./presets/preset-page.tsx')).PresetPage,
         }),
       },
+      {
+        path: 'privacy',
+        lazy: async () => ({ Component: (await import('./privacy-page.tsx')).PrivacyPage }),
+      },
       { path: '*', Component: NotFoundPage },
     ],
   },

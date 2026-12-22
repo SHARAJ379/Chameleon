@@ -7,7 +7,7 @@ test('shows the home page', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Chameleon: the private file converter');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Change any file into anything.' }),
+    page.getByRole('heading', { level: 1, name: 'Convert your files without uploading them.' }),
   ).toBeVisible();
 });
 
@@ -73,7 +73,7 @@ test('the first Tab stop skips to the content', async ({ page }) => {
 for (const width of [360, 768, 1440]) {
   test(`fits a ${String(width)}px wide screen without sideways scrolling`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ['/', '/no/such/page']) {
+    for (const path of ['/', '/privacy', '/no/such/page']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const overflow = await page.evaluate(

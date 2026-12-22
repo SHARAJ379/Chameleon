@@ -4,11 +4,7 @@ import { Button } from '@/ui/primitives/button.tsx';
 
 export function NotFoundPage() {
   useEffect(() => {
-    const previous = document.title;
     document.title = 'Page not found | Chameleon';
-    return () => {
-      document.title = previous;
-    };
   }, []);
 
   return (
