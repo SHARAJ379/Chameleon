@@ -1,5 +1,5 @@
 /** Draws the icons, the README mascot and the social card from the app's own components. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import react from '@vitejs/plugin-react';
 import { createElement } from 'react';
@@ -33,6 +33,8 @@ await shoot('public/icons/icon-512.png', 512, 512, icon({ corners: '36% 9%', siz
 await shoot('public/icons/maskable-512.png', 512, 512, icon({ corners: '0', size: '60%' }));
 await shoot('public/icons/apple-touch-icon.png', 180, 180, icon({ corners: '0', size: '72%' }));
 await shoot('.github/social-preview.png', 1280, 640, socialCard());
+// The copy the site serves for link previews.
+copyFileSync('.github/social-preview.png', 'public/social-preview.png');
 await browser.close();
 await vite.close();
 
@@ -107,5 +109,5 @@ function socialCard(): string {
     )
     .join('')}
   <h1>Chameleon</h1>
-  <p>Change any file into anything. Your files never leave your device.</p>`;
+  <p>Convert your files without uploading them.</p>`;
 }
