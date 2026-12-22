@@ -101,6 +101,22 @@ test('with reduced motion nothing moves, and the controls still work', async ({ 
   await expect(page.getByText('2 of 2 converted')).toBeVisible({ timeout: 30_000 });
 });
 
+test('a button is fully visible as soon as it can be used', async ({ page }) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/');
+    await addTwoFiles(page);
+    const opacity = await page.getByRole('button', { name: 'Clear all' }).evaluate((element) => {
+      const button = element as HTMLButtonElement;
+      button.disabled = true;
+      const off = getComputedStyle(button).opacity;
+      button.disabled = false;
+      return { off, on: getComputedStyle(button).opacity };
+    });
+    expect(opacity, reducedMotion).toEqual({ off: '0.5', on: '1' });
+  }
+});
+
 test('press and ripple stay smooth on a CPU slowed six times', async ({
   page,
   browserName,
