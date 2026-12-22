@@ -209,13 +209,11 @@ docs/          Architecture notes and images
 | 1     | Image converter                                                                       | Done                           |
 | 2     | PDF tools                                                                             | Done                           |
 | 3     | Exam and form presets                                                                 | Done                           |
-| 4a-A  | Sign PDF, signature maker, page numbers, watermark, crop                              | Built, in review ([#13][pr13]) |
-| 4a-B  | Protect and unlock, PDF to text and Markdown, metadata cleaner, categorized tool menu | Planned                        |
+| 4a-A  | Sign PDF, signature maker, page numbers, watermark, crop                              | Done                           |
+| 4a-B  | Protect and unlock, PDF to text and Markdown, metadata cleaner, categorized tool menu | Done                           |
 | 4a-C  | Scan to PDF                                                                           | Planned                        |
 | 4     | Documents and OCR                                                                     | Planned, open for contributors |
 | 5     | Audio and video                                                                       | Planned, open for contributors |
-
-[pr13]: https://github.com/SHARAJ379/Chameleon/pull/13
 
 ### Wanted, with what "done" means
 
