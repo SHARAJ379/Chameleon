@@ -1,9 +1,9 @@
-import { Moon, Sun } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import { useAppearance } from '@/ui/appearance.ts';
+import { Announcer } from '@/ui/announce.tsx';
 import { Mark } from '@/ui/mascot/mark.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
+import { ThemeSwitch } from '@/ui/primitives/theme-switch.tsx';
 import { REPO_URL } from './links.ts';
 import { useOffline } from './offline.ts';
 import { ToolMenu } from './tool-menu.tsx';
@@ -34,6 +34,7 @@ export function Layout() {
       </main>
       <Footer />
       <UpdatePrompt />
+      <Announcer />
     </div>
   );
 }
@@ -53,20 +54,9 @@ function Header() {
             </span>
           </a>
         </Button>
-        <ThemeToggle />
+        <ThemeSwitch />
       </div>
     </header>
-  );
-}
-
-function ThemeToggle() {
-  const theme = useAppearance((state) => state.theme);
-  const toggleTheme = useAppearance((state) => state.toggleTheme);
-  const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
-  return (
-    <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={label} title={label}>
-      {theme === 'dark' ? <Sun /> : <Moon />}
-    </Button>
   );
 }
 

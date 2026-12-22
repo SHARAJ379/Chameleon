@@ -49,7 +49,7 @@ export function MetadataChoice({
       <label className="flex gap-3">
         <input
           type="checkbox"
-          className="focus-ring mt-0.5 size-6 shrink-0 accent-skin-ink"
+          className="check focus-ring mt-0.5"
           checked={!keep}
           onChange={(event) => {
             onChange(!event.target.checked);

@@ -1,0 +1,418 @@
+/*
+ * Motion for buttons and controls. Rules used everywhere here:
+ *  - only transform, translate, scale and opacity move; colors come from the format color;
+ *  - press 80ms in, then a spring back (--spring) of about 320ms; hover 160ms on --ease;
+ *  - under reduced motion nothing moves, and states change by a short fade (see the end of the file).
+ */
+@layer components {
+  :root {
+    /* A spring with one small overshoot, written as a curve so no script is needed. */
+    --spring: linear(
+      0,
+      0.22 5%,
+      0.62 11%,
+      0.9 17%,
+      1.04 24%,
+      1.07 29%,
+      1.03 38%,
+      0.995 49%,
+      1.002 64%,
+      1
+    );
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    position: relative;
+    isolation: isolate;
+    translate: 0 0;
+    scale: 1;
+    transition:
+      translate 160ms var(--ease),
+      scale 340ms var(--spring),
+      background-color 160ms var(--ease),
+      opacity 160ms var(--ease);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  /* The glow sits behind the button and only fades in, so it costs no layout or paint of the button. */
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--skin) 60%, transparent),
+      0 8px 22px -6px var(--skin);
+    opacity: 0;
+    transition: opacity 160ms var(--ease);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled, [aria-busy='true']) {
+      translate: 0 -1px;
+    }
+    .btn:hover:not(:disabled, [aria-busy='true'])::before {
+      opacity: 0.85;
+    }
+  }
+  .btn:active:not(:disabled, [aria-busy='true']) {
+    scale: 0.96;
+    translate: 0 0;
+    transition-duration: 80ms, 80ms, 160ms, 160ms;
+    transition-timing-function: var(--ease);
+  }
+  .btn-primary {
+    background: var(--skin);
+    color: var(--on-skin);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+  .btn-secondary {
+    border: 2px solid var(--skin-ink);
+    color: var(--skin-ink);
+    background: transparent;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--skin) 22%, transparent);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--muted);
+  }
+  .btn-ghost::before {
+    box-shadow: 0 6px 18px -8px var(--skin-ink);
+  }
+  .btn-ink {
+    background: var(--on-skin);
+    color: var(--skin);
+  }
+  .btn-destructive {
+    --destructive: oklch(0.52 0.19 25);
+    background: var(--destructive);
+    color: white;
+  }
+  :root[data-theme='dark'] .btn-destructive {
+    --destructive: oklch(0.7 0.17 25);
+    color: #1a0a08;
+  }
+  .btn-destructive::before {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--destructive) 60%, transparent),
+      0 8px 22px -6px var(--destructive);
+  }
+
+  /* Label, spinner and check share one grid cell, so the button never changes size. */
+  .btn-body {
+    display: inline-grid;
+    place-items: center;
+  }
+  .btn-body > * {
+    grid-area: 1 / 1;
+  }
+  .btn-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: opacity 180ms var(--ease);
+  }
+  .btn-state {
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    transition: opacity 180ms var(--ease);
+    pointer-events: none;
+  }
+  .btn[aria-busy='true'] .btn-label,
+  .btn[data-success='true'] .btn-label {
+    opacity: 0;
+  }
+  .btn[aria-busy='true'] .btn-spinner-slot,
+  .btn[data-success='true'] .btn-check-slot {
+    opacity: 1;
+  }
+  .btn-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2.5px solid color-mix(in oklab, currentColor 28%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: btn-spin 700ms linear infinite;
+  }
+  .btn-check {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 0;
+  }
+  .btn[data-success='true'] .btn-check path {
+    animation: btn-draw 320ms var(--ease) both;
+  }
+
+  /* The ripple lives in its own clipped layer, so the glow and the focus ring are never cut off. */
+  .btn-ripples {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .btn-ripple {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--skin-ink) 55%, transparent);
+    animation: btn-ripple 450ms var(--ease) forwards;
+  }
+  .btn-primary .btn-ripple {
+    background: color-mix(in oklab, white 55%, transparent);
+  }
+  .btn-ink .btn-ripple {
+    background: color-mix(in oklab, var(--skin) 55%, transparent);
+  }
+
+  /* ---------- Chips ---------- */
+  .format-chip {
+    transition:
+      border-radius 300ms var(--ease),
+      translate 160ms var(--ease),
+      scale 340ms var(--spring);
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    .format-chip:hover:not(:has(:disabled)) {
+      translate: 0 -2px;
+    }
+  }
+  .format-chip:active:not(:has(:disabled)) {
+    scale: 0.95;
+    transition-duration: 300ms, 80ms, 80ms;
+  }
+
+  /* ---------- Checkbox, as a small toggle with a drawn tick ---------- */
+  .check {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid var(--skin-ink);
+    border-radius: 0.5rem 0.15rem;
+    background: transparent;
+    cursor: pointer;
+    transition:
+      scale 340ms var(--spring),
+      background-color 160ms var(--ease);
+  }
+  .check::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 1px;
+    width: 6px;
+    height: 12px;
+    border: solid var(--on-skin);
+    border-width: 0 3px 3px 0;
+    rotate: 45deg;
+    scale: 0;
+    transition: scale 260ms var(--spring);
+  }
+  .check:checked {
+    background: var(--skin);
+  }
+  .check:checked::after {
+    scale: 1;
+  }
+  .check:active:not(:disabled) {
+    scale: 0.88;
+    transition-duration: 80ms, 160ms;
+  }
+  .check:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* ---------- Slider: the fill follows --pct, the thumb squishes while held ---------- */
+  .slider {
+    appearance: none;
+    height: 2.75rem;
+    width: 100%;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--skin-ink) var(--pct, 50%),
+      var(--muted) var(--pct, 50%)
+    );
+  }
+  .slider::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--muted);
+  }
+  .slider::-moz-range-progress {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--skin-ink);
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-top: -0.625rem;
+    border: 3px solid var(--background);
+    border-radius: 1rem 0.3rem;
+    background: var(--skin);
+    box-shadow:
+      0 0 0 2px var(--skin-ink),
+      0 3px 8px -2px rgb(0 0 0 / 0.35);
+    transition: scale 340ms var(--spring);
+  }
+  .slider::-moz-range-thumb {
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 3px solid var(--background);
+    border-radius: 1rem 0.3rem;
+    background: var(--skin);
+    box-shadow:
+      0 0 0 2px var(--skin-ink),
+      0 3px 8px -2px rgb(0 0 0 / 0.35);
+    transition: scale 340ms var(--spring);
+  }
+  .slider:active::-webkit-slider-thumb {
+    scale: 1.15;
+  }
+  .slider:active::-moz-range-thumb {
+    scale: 1.15;
+  }
+  .slider:focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  /* ---------- Select and fields ---------- */
+  .field {
+    transition: border-color 160ms var(--ease);
+  }
+  .field:hover {
+    border-color: var(--skin-ink);
+  }
+  select.field {
+    appearance: none;
+    padding-right: 2.25rem;
+    cursor: pointer;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:
+      calc(100% - 1.15rem) 55%,
+      calc(100% - 0.8rem) 55%;
+    background-size: 0.4rem 0.4rem;
+    background-repeat: no-repeat;
+  }
+
+  /* ---------- Theme switch: the sun's core grows into a moon as a dark disc slides in ---------- */
+  .theme-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    overflow: visible;
+  }
+  .theme-icon .core,
+  .theme-icon .cut,
+  .theme-icon .rays {
+    transition:
+      transform 480ms var(--spring),
+      opacity 240ms var(--ease);
+  }
+  .theme-icon .rays {
+    transform-origin: 12px 12px;
+  }
+  .theme-icon .cut {
+    transform: translate(10px, -10px);
+  }
+  .theme-icon[data-dark='true'] .core {
+    transform: scale(1.35);
+    transform-origin: 12px 12px;
+  }
+  .theme-icon[data-dark='true'] .cut {
+    transform: translate(0, 0);
+  }
+  .theme-icon[data-dark='true'] .rays {
+    transform: rotate(45deg) scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes btn-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes btn-ripple {
+  from {
+    transform: scale(0);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(14);
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: no movement, no ripple. States still show, by a short fade (opacity is the only
+   property left to transition). The spinner becomes a still ring, the check simply appears. */
+@media (prefers-reduced-motion: reduce) {
+  .btn-ripples {
+    display: none;
+  }
+  .btn,
+  .btn:hover,
+  .btn:active,
+  .format-chip,
+  .check,
+  .slider::-webkit-slider-thumb,
+  .slider::-moz-range-thumb {
+    translate: none !important;
+    scale: none !important;
+  }
+  .btn-label,
+  .btn-state {
+    transition: opacity 120ms linear !important;
+  }
+  .btn::before {
+    transition: opacity 120ms linear !important;
+  }
+  .btn-spinner {
+    border-color: currentColor;
+    border-top-color: color-mix(in oklab, currentColor 30%, transparent);
+  }
+  .theme-icon .core,
+  .theme-icon .cut,
+  .theme-icon .rays {
+    transition: opacity 120ms linear !important;
+  }
+}
