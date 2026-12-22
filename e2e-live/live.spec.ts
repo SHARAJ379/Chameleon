@@ -61,6 +61,42 @@ test('adds no outside script, and contacts no other server', async ({ page, base
   expect(outside).toEqual([]);
 });
 
+test('sets no cookies, on any file or after a conversion', async ({ page, context, request }) => {
+  const setters: string[] = [];
+  context.on('response', async (response) => {
+    if ((await response.headerValue('set-cookie').catch(() => null)) !== null) {
+      setters.push(response.url());
+    }
+  });
+  await page.goto('/');
+  await waitUntilSavedOffline(page);
+  await add(page, 'src/engine/fixtures/scene.jpg');
+  await run(page, 'Convert 1 file to WebP');
+  await expect(page.getByText('1 of 1 converted')).toBeVisible({ timeout: 60_000 });
+
+  // The store of the whole browser context: every site, and cookies that scripts can't read.
+  expect(await context.cookies()).toEqual([]);
+  expect(await page.evaluate(() => document.cookie)).toBe('');
+
+  // Asked for one by one too, since some browsers don't show what the service worker fetches.
+  const paths = new Set([
+    ...['/', '/privacy', '/merge', '/presets/ibps-photo', '/no/such/page', '/sw.js'],
+    ...['/manifest.webmanifest', '/robots.txt', '/sitemap.xml', '/social-preview.png'],
+    ...(await precached(page)),
+  ]);
+  await Promise.all(
+    [...paths].map(async (path) => {
+      const response = await request.get(path);
+      if (response.headersArray().some(({ name }) => name.toLowerCase() === 'set-cookie')) {
+        setters.push(path);
+      }
+    }),
+  );
+  console.log(`Checked ${String(paths.size)} addresses for Set-Cookie`);
+  expect(paths.size).toBeGreaterThan(50);
+  expect(setters).toEqual([]);
+});
+
 test('can be installed (Chromium)', async ({ browserName, baseURL }, testInfo) => {
   test.skip(browserName !== 'chromium', 'Only Chromium can be asked. Check the others by hand.');
   // A normal profile: a private window never counts as installable.
