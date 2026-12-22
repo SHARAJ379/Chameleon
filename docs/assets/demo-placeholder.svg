@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-label="A demo will go here once the image converter is ready">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-label="A demo recording will go here">
   <path d="M110 0H1180a20 20 0 0 1 20 20V410a110 110 0 0 1-110 110H20a20 20 0 0 1-20-20V110A110 110 0 0 1 110 0Z" fill="#10231b"/>
   <path d="M600 150v96m-40-40 40 40 40-40" fill="none" stroke="#5bd47d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M500 250v22a20 20 0 0 0 20 20h160a20 20 0 0 0 20-20v-22" fill="none" stroke="#5bd47d" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="600" y="372" text-anchor="middle" font-family="system-ui, sans-serif" font-size="34" font-weight="700" fill="#f1f6ec">Demo coming with the image converter</text>
+  <text x="600" y="372" text-anchor="middle" font-family="system-ui, sans-serif" font-size="34" font-weight="700" fill="#f1f6ec">Demo coming soon</text>
 </svg>

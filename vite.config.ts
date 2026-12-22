@@ -60,7 +60,7 @@ export default defineConfig({
         name: 'Chameleon: the private file converter',
         short_name: 'Chameleon',
         description:
-          'Free, open-source file converter that runs 100% in your browser. No signup, no uploads, no tracking.',
+          'Free, open-source image and PDF tools that run 100% in your browser. No signup, no uploads, no tracking.',
         categories: ['utilities', 'productivity'],
         background_color: '#10231b',
         theme_color: '#10231b',

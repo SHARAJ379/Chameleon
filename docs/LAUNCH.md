@@ -10,7 +10,7 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 
 > Before you upload your photo to a random "resize for exam form" site: where does it go?
 >
-> Chameleon resizes it on your own phone. Nothing is uploaded. Test it: open it once, switch on airplane mode, and it still works.
+> Chameleon resizes it on your own phone. Nothing is uploaded. Test it: open it once, wait for "Works offline", switch on airplane mode, and it still works.
 >
 > Presets for JEE Main, NEET, CUET, SSC, UPSC and IBPS forms, each with its official source and the date it was checked. Always confirm with the official notification. Not affiliated with any exam body.
 >
@@ -37,7 +37,7 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 >
 > - Wait for "Works offline", clear the DevTools Network tab, then convert something: nothing is sent to a server.
 > - Turn on airplane mode and reload: it still works.
-> - The Content-Security-Policy is `connect-src 'self'`, so the browser blocks connections to other servers.
+> - The Content-Security-Policy is `connect-src 'self'`, so the browser blocks the app from connecting to other servers.
 >
 > It does images (including HEIC), common PDF tasks, and presets for some Indian exams and forms, each linked to its official source with a date. Stack: React, TypeScript, WebAssembly codecs in Web Workers, pdf.js.
 >
@@ -50,9 +50,9 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 
 ## r/opensource
 
-**Title:** Chameleon: an MIT-licensed file converter that runs entirely in your browser
+**Title:** Chameleon: convert your images and PDFs without uploading them (MIT)
 
-> Images and PDFs are converted on your device by WebAssembly in Web Workers. There's no backend. The security policy blocks outside connections, tests fail if the app contacts another server, and it works offline after one visit.
+> Images and PDFs are converted on your device by WebAssembly in Web Workers. No server receives them. The security policy blocks the app from connecting to other servers, tests fail if it does, and it works offline after one visit.
 >
 > MIT licensed. The HEIC decoder (libheif-js) is LGPL-3.0 and can be swapped for your own build.
 >
@@ -65,6 +65,8 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 
 ## LinkedIn or X
 
-> Turn on airplane mode. My file converter still works, because your files never leave your device.
+> Convert your files without uploading them.
+>
+> Turn on airplane mode and Chameleon still works, because your files never leave your device.
 >
 > Chameleon: free, open source, images, PDFs and exam-form photos, all in the browser. LIVE_URL
