@@ -4,7 +4,7 @@
 
 # Chameleon: the private file converter
 
-**Change any file into anything. Your files never leave your device.**
+**Convert your files without uploading them.**
 
 [![CI](https://github.com/SHARAJ379/Chameleon/actions/workflows/ci.yml/badge.svg)](https://github.com/SHARAJ379/Chameleon/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-5bd47d?labelColor=10231b)](LICENSE)
@@ -29,21 +29,21 @@
 
 Most online converters send your file to a server, convert it there and send it back. Chameleon brings the converter to your file instead.
 
-|                   | Typical upload-based converter | Chameleon                          |
-| ----------------- | ------------------------------ | ---------------------------------- |
-| **Signup**        | Often, for larger files        | Never                              |
-| **Uploads**       | Your file goes to their server | None. There is no server           |
-| **Ads**           | Common                         | None                               |
-| **Tracking**      | Common                         | None                               |
-| **File limits**   | Often capped unless you pay    | Set by your device, shown up front |
-| **Works offline** | No                             | Yes, after the first visit         |
+|                   | Typical upload-based converter | Chameleon                       |
+| ----------------- | ------------------------------ | ------------------------------- |
+| **Signup**        | Often, for larger files        | Never                           |
+| **Uploads**       | Your file goes to their server | None. Files stay on your device |
+| **Ads**           | Common                         | None                            |
+| **Tracking**      | Common                         | No analytics or trackers        |
+| **File limits**   | Often capped unless you pay    | 100 MB a file, free             |
+| **Works offline** | Usually not                    | Yes, after the first visit      |
 
 ## ✨ Features
 
 ### 🧱 Phase 0: Foundations
 
 - [x] Installable app that works fully offline after one visit
-- [x] Strict security policy that blocks connections to any other server
+- [x] Strict security policy that blocks the app from connecting to any other server
 - [x] Light and dark themes, and a color that shifts with the format you pick
 - [x] Accessibility checks (WCAG AA) on Chromium, Firefox and WebKit
 
@@ -109,11 +109,11 @@ Most online converters send your file to a server, convert it there and send it 
 
 ## 🔒 How privacy works
 
-Chameleon is a set of plain files: a page, some code and some fonts. Your browser downloads them once, and from then on **the converting happens on your own device**. There is no upload button because there is nowhere to upload to.
+Chameleon is a set of plain files: a page, some code and some fonts. Your browser downloads them once, and from then on **the converting happens on your own device**. No server receives or processes your files.
 
 Two things back that up:
 
-- **The browser enforces it.** A [Content-Security-Policy](public/_headers) tells your browser to refuse connections to any other server, even if a bug or a bad dependency tried to make one.
+- **The browser enforces it.** A [Content-Security-Policy](public/_headers) tells your browser to refuse connections from the app to any other server, even if a bug or a bad dependency tried to make one.
 - **Tests check it.** Every change runs [tests](e2e/privacy.spec.ts) that fail if the app contacts another server, or if it stops working with the server switched off.
 
 **Verify it yourself:**
@@ -209,13 +209,11 @@ docs/          Architecture notes and images
 | 1     | Image converter                                                                       | Done                           |
 | 2     | PDF tools                                                                             | Done                           |
 | 3     | Exam and form presets                                                                 | Done                           |
-| 4a-A  | Sign PDF, signature maker, page numbers, watermark, crop                              | Built, in review ([#13][pr13]) |
-| 4a-B  | Protect and unlock, PDF to text and Markdown, metadata cleaner, categorized tool menu | Planned                        |
+| 4a-A  | Sign PDF, signature maker, page numbers, watermark, crop                              | Done                           |
+| 4a-B  | Protect and unlock, PDF to text and Markdown, metadata cleaner, categorized tool menu | Done                           |
 | 4a-C  | Scan to PDF                                                                           | Planned                        |
 | 4     | Documents and OCR                                                                     | Planned, open for contributors |
 | 5     | Audio and video                                                                       | Planned, open for contributors |
-
-[pr13]: https://github.com/SHARAJ379/Chameleon/pull/13
 
 ### Wanted, with what "done" means
 

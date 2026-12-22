@@ -15,16 +15,16 @@ test('offers a new version, and switches only when asked', async ({ page }, test
     await page.goto(server.resolvedUrls?.local[0] ?? '');
     await waitUntilSavedOffline(page);
 
-    // Publish a version with another title. The revision is how the service worker spots changes.
-    await edit(join(outDir, 'index.html'), /<title>.*<\/title>/, '<title>Version 2</title>');
+    // Publish a version with a mark on it. The revision is how the service worker spots changes.
+    await edit(join(outDir, 'index.html'), /<html /, '<html data-version="2" ');
     await edit(join(outDir, 'sw.js'), /(url:"index\.html",revision:")[^"]+/, '$1version-2');
 
     await page.reload();
     await expect(page.getByText('A new version is ready.')).toBeVisible();
-    await expect(page).not.toHaveTitle('Version 2');
+    await expect(page.locator('html')).not.toHaveAttribute('data-version', '2');
 
     await page.getByRole('button', { name: 'Reload' }).click();
-    await expect(page).toHaveTitle('Version 2');
+    await expect(page.locator('html')).toHaveAttribute('data-version', '2');
     await expect(page.getByText('A new version is ready.')).toBeHidden();
   } finally {
     await server.close();

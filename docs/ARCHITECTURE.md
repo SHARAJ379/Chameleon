@@ -80,6 +80,12 @@ Workbox saves every built file on the first visit. The "Works offline" badge app
 
 Updates wait for the user to choose "Reload". Reloading automatically could throw away files someone is working on.
 
+## Page tags
+
+`build/seo.ts` fills in the title, description, canonical address and sharing tags in `index.html`, and writes a copy of it for every other address, along with `sitemap.xml`. Search engines and link previews then get the right tags without running a script. The home page's questions and its structured data both come from `src/app/home/faq.ts`. The copies are left out of the offline save, where `index.html` serves every address. If the site moves, change `SITE_URL` in `src/app/site.ts` and the address in `public/robots.txt`.
+
+`src/app/privacy-page.tsx` describes what is stored, requested and logged. Update it in the same change as anything that alters those.
+
 ## Look
 
 - **Skin.** Each output format has a color, set by `data-skin` on `<html>`. `--skin-now` changes at once, and `--skin` eases towards it.

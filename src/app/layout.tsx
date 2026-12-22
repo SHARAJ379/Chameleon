@@ -1,23 +1,34 @@
-import { useEffect, useRef } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Link, NavigationType, Outlet, useLocation, useNavigationType } from 'react-router';
 import { Announcer } from '@/ui/announce.tsx';
 import { Mark } from '@/ui/mascot/mark.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
 import { ThemeSwitch } from '@/ui/primitives/theme-switch.tsx';
 import { REPO_URL } from './links.ts';
 import { useOffline } from './offline.ts';
+import { titleFor } from './site.ts';
 import { ToolMenu } from './tool-menu.tsx';
 
 export function Layout() {
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   const lastPath = useRef(pathname);
+  const navigation = useNavigationType();
+
+  // Before the page's own effects, so that a page with a more exact title has the last word.
+  useLayoutEffect(() => {
+    document.title = titleFor(pathname);
+  }, [pathname]);
 
   // Client-side navigation doesn't move focus by itself, so screen readers would miss the new page.
   useEffect(() => {
-    if (lastPath.current !== pathname) main.current?.focus();
+    if (lastPath.current !== pathname) {
+      main.current?.focus({ preventScroll: true });
+      // A new page starts at its top. Going back returns to where you were.
+      if (navigation !== NavigationType.Pop) window.scrollTo(0, 0);
+    }
     lastPath.current = pathname;
-  }, [pathname]);
+  }, [pathname, navigation]);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-360 flex-col px-4 sm:px-8 lg:px-12">
@@ -68,6 +79,9 @@ function Footer() {
         so it works offline.
       </p>
       <p className="flex shrink-0 flex-wrap gap-x-6 gap-y-2">
+        <Link className="footer-link focus-ring" to="/privacy">
+          Privacy
+        </Link>
         <a className="footer-link focus-ring" href={`${REPO_URL}/blob/main/LICENSE`}>
           MIT license
         </a>

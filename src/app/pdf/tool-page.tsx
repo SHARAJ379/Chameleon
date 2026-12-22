@@ -12,11 +12,7 @@ export function ToolPage({
   children: ReactNode;
 }) {
   useEffect(() => {
-    const previous = document.title;
     document.title = `${title} | Chameleon`;
-    return () => {
-      document.title = previous;
-    };
   }, [title]);
 
   return (
