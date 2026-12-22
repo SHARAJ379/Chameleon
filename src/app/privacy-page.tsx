@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react';
 import { REPO_URL } from './links.ts';
 
-/** Keep this true: it describes storage, requests and hosting as they are. */
+/** Keep this true: it describes storage, requests and hosting as they are. Change the date too. */
 export function PrivacyPage() {
   return (
     <div className="max-w-[70ch] pt-6">
       <h1 className="text-4xl leading-none sm:text-6xl">Privacy</h1>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Last updated: <time dateTime="2026-12-22">22 December 2026</time>
+      </p>
       <p className="mt-4 text-lg">
         Your files are opened, changed and saved on your own device. They aren’t sent to us or to
-        anyone else.
+        anyone else. Chameleon is an open-source project by Sharaj R Shetty.
       </p>
 
       <Part title="What this site doesn’t do">
@@ -37,7 +40,10 @@ export function PrivacyPage() {
           stay in memory, and are gone when you close or reload the page. Files you download are
           saved wherever your browser puts downloads.
         </p>
-        <p>To remove both, clear this site’s data in your browser’s settings.</p>
+        <p>
+          To remove the app copy and your theme choice, clear this site’s data in your browser’s
+          settings.
+        </p>
       </Part>
 
       <Part title="What the host can see">
