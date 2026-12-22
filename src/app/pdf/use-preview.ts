@@ -1,3 +1,4 @@
+import type { Size } from '@/engine/image/raster.ts';
 import { useEffect, useState } from 'react';
 import { runPdf } from './runner.ts';
 import { source, type PdfFile } from './use-files.ts';
@@ -11,6 +12,10 @@ export interface Preview {
 
 /** A large picture of one page, from 0, for placing things on it. */
 export function usePreview(file: PdfFile, page: number, side = 900) {
+  // Known before the picture is, so that its place can be kept. A4 if the PDF doesn’t say.
+  const { width, height } = file.sizes[page] ?? { width: 595, height: 842 };
+  const scale = side / Math.max(width, height);
+  const expected: Size = { width: width * scale, height: height * scale };
   const [preview, setPreview] = useState<Preview | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -41,5 +46,5 @@ export function usePreview(file: PdfFile, page: number, side = 900) {
       if (made !== null) URL.revokeObjectURL(made);
     };
   }, [file, page, side]);
-  return { preview, problem };
+  return { preview, problem, expected };
 }

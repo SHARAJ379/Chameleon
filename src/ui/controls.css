@@ -30,8 +30,7 @@
     transition:
       translate 160ms var(--ease),
       scale 340ms var(--spring),
-      background-color 160ms var(--ease),
-      opacity 160ms var(--ease);
+      background-color 160ms var(--ease);
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
@@ -398,6 +397,10 @@
   .slider::-moz-range-thumb {
     translate: none !important;
     scale: none !important;
+  }
+  .btn {
+    /* A button is fully there as soon as it can be used. */
+    transition: none !important;
   }
   .btn-label,
   .btn-state {

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { PDFDocument, PDFName } from '@cantoo/pdf-lib';
+import { PDFDocument, PDFName, degrees } from '@cantoo/pdf-lib';
 import { describe, expect, test } from 'vitest';
 import { loadAllModules } from '../image/modules.test-helpers.ts';
 import { limitsFor } from '../registry.ts';
@@ -56,6 +56,19 @@ describe('opening', () => {
     ['scanned.pdf', 1],
   ])('%s has %i pages', async (name, pages) => {
     expect(ok(await run({ kind: 'info', source: source(name) })).pages).toBe(pages);
+  });
+
+  test('says how large each page looks and what the file hides, before anything is drawn', async () => {
+    const { sizes, found } = ok(await run({ kind: 'info', source: source('text.pdf') }));
+    expect(sizes).toHaveLength(3);
+    expect(sizes?.[0]?.height).toBeGreaterThan(sizes?.[0]?.width ?? Infinity);
+    expect(found?.map(({ value }) => value)).toContain('SecretAuthor');
+
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 500]).setRotation(degrees(90));
+    const turned = new File([new Uint8Array(await doc.save())], 'turned.pdf');
+    const info = ok(await run({ kind: 'info', source: { file: turned, name: 'turned.pdf' } }));
+    expect(info.sizes).toEqual([{ width: 500, height: 300 }]);
   });
 
   test('asks for a password, rejects a wrong one and accepts the right one', async () => {

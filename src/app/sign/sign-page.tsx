@@ -8,7 +8,7 @@ import { SinglePdfTool } from '../pdf/single.tsx';
 import { source, type PdfFile } from '../pdf/use-files.ts';
 import { useJob, type Job } from '../pdf/use-job.ts';
 import { usePreview } from '../pdf/use-preview.ts';
-import { CropTool } from '../presets/crop-tool.tsx';
+import { CropTool, CropToolPlaceholder, fit } from '../presets/crop-tool.tsx';
 import { SignatureMaker, type Signature } from './signature-maker.tsx';
 
 export function SignPage() {
@@ -64,7 +64,7 @@ function Placer({
   const [page, setPage] = useState(0);
   const [keepMetadata, setKeepMetadata] = useState(false);
   const [placements, setPlacements] = useState<Record<number, Box>>({});
-  const { preview, problem } = usePreview(file, page);
+  const { preview, problem, expected } = usePreview(file, page);
   const aspect = signature.width / signature.height;
   // The box is kept as fractions of the page, so it holds when the preview is redrawn.
   const here = placements[page];
@@ -96,7 +96,9 @@ function Placer({
           {problem}
         </p>
       )}
-      {preview === null && problem === null && <p role="status">Drawing the page…</p>}
+      {preview === null && problem === null && here !== undefined && (
+        <CropToolPlaceholder image={expected} />
+      )}
       {preview !== null && crop !== null && here !== undefined && (
         <CropTool
           src={preview.url}
@@ -114,15 +116,20 @@ function Placer({
           }}
         />
       )}
-      {preview !== null && here === undefined && (
+      {problem === null && here === undefined && (
         <div className="flex flex-col gap-3">
-          <img
-            src={preview.url}
-            alt={`Page ${String(page + 1)}`}
-            className="max-h-[50vh] max-w-full self-start border border-border"
-          />
+          <div className="bg-muted outline outline-border" style={fit(expected, '50vh')}>
+            {preview === null ? (
+              <p role="status" className="grid size-full place-items-center">
+                Drawing the page…
+              </p>
+            ) : (
+              <img src={preview.url} alt={`Page ${String(page + 1)}`} className="block size-full" />
+            )}
+          </div>
           <Button
             className="self-start"
+            disabled={preview === null}
             onClick={() => {
               place(starting(aspect, shape));
             }}

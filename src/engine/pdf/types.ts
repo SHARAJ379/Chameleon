@@ -1,3 +1,4 @@
+import type { Size } from '../image/raster.ts';
 import type { Found } from '../metadata.ts';
 import type { ConversionError } from '../types.ts';
 
@@ -132,7 +133,9 @@ export interface PdfDone {
   warnings: string[];
   /** Page count, for `info`. */
   pages: number;
-  /** What `inspect` found. */
+  /** Each page's size as it is shown, in points, for `info`. */
+  sizes?: Size[];
+  /** The hidden details, for `inspect` and `info`. */
   found?: Found[];
 }
 
