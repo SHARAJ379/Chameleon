@@ -7,7 +7,7 @@ import { detectFormat } from '../image/inspect.ts';
 import type { Limits } from '../registry.ts';
 import { Failure } from '../types.ts';
 import { buildPdfs, checkPdf } from './build.ts';
-import { runEdit } from './edit.ts';
+import { runEdit, frameOf } from './edit.ts';
 import { compressPictures, LIGHT_LEVELS, stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
 import { openRenderer, type PdfAssets, type Renderer, type TextRun } from './render.ts';
@@ -58,7 +58,7 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
   switch (job.kind) {
     case 'info': {
       const { doc } = await openPdf(job.source, limits.pdf);
-      return done([], [], doc.getPageCount());
+      return { ...done([], [], doc.getPageCount()), ...describe(doc) };
     }
     case 'thumbnails':
       return thumbnails(job, await openPdf(job.source, limits.pdf), context);
@@ -363,6 +363,28 @@ async function head(source: PdfSource, limit: number): Promise<'pdf' | 'image'> 
   if (isPdf(start)) return 'pdf';
   if (detectFormat(start) !== null) return 'image';
   throw new Failure('unsupported', `${source.name} isn’t a PDF or a picture Chameleon can read.`);
+}
+
+/** What a page needs to lay itself out before anything is drawn. A PDF too odd to describe still opens. */
+function describe(doc: PDFDocument): Pick<PdfDone, 'sizes' | 'found'> {
+  const attempt = <T>(read: () => T, otherwise: T): T => {
+    try {
+      return read();
+    } catch {
+      return otherwise;
+    }
+  };
+  return {
+    sizes: attempt(
+      () =>
+        doc.getPages().map((page) => {
+          const { width, height } = frameOf(page);
+          return { width, height };
+        }),
+      [],
+    ),
+    found: attempt(() => findPdfMetadata(doc), []),
+  };
 }
 
 async function inspectFile(source: PdfSource, pdf: PdfLimits, image: Limits): Promise<PdfDone> {

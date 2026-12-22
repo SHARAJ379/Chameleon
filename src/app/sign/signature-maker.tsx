@@ -102,12 +102,19 @@ export function SignatureMaker({
           <p role="status" className="font-semibold">
             Your signature is ready. The background is clear.
           </p>
-          <div className={`leaf-sm w-fit max-w-full border-2 border-border p-3 ${CHECKERS}`}>
+          {/* Sized from the shape, 28px being the edge and padding, so it's right before the picture loads. */}
+          <div
+            className={`leaf-sm border-2 border-border p-3 ${CHECKERS}`}
+            style={{
+              width: `min(100%, ${String(signature.width)}px + 28px, 8rem * ${String(signature.width / signature.height)} + 28px)`,
+            }}
+          >
             <img
               src={signature.url}
               alt="Your signature, with a clear background"
               data-testid="signature-preview"
-              className="block max-h-32 max-w-full"
+              className="block w-full"
+              style={{ aspectRatio: signature.width / signature.height }}
             />
           </div>
         </div>

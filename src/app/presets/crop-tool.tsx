@@ -1,4 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import type { Size } from '@/engine/image/raster.ts';
 import type { Rect } from '@/engine/preset/types.ts';
 import { move, resize, scale, type Corner, type Ratios } from './crop.ts';
@@ -16,6 +22,40 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
 };
+
+/** As large as fits, up to its own size. Worked out from the shape, so it never waits for the picture. */
+export function fit({ width, height }: Size, tallest: string): CSSProperties {
+  const ratio = width / height;
+  return {
+    aspectRatio: ratio,
+    width: `min(100%, ${String(width)}px, ${tallest} * ${String(ratio)})`,
+  };
+}
+
+const TALLEST = '60vh';
+
+function Help() {
+  return (
+    <p id="crop-help" className="text-sm text-muted-foreground">
+      Drag the box to place it, drag a corner or pinch to resize. With the keyboard: arrows move,
+      plus and minus resize, and arrows on a corner stretch it.
+    </p>
+  );
+}
+
+/** Keeps the crop tool's place while its picture is drawn, so nothing below it moves. */
+export function CropToolPlaceholder({ image }: { image: Size }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="px-6 py-6">
+        <div className="mx-auto grid place-items-center bg-muted" style={fit(image, TALLEST)}>
+          <p role="status">Drawing the page…</p>
+        </div>
+      </div>
+      <Help />
+    </div>
+  );
+}
 
 interface Props {
   src: string;
@@ -118,7 +158,8 @@ export function CropTool({ src, image, crop, ratios, onChange, place, label }: P
       <div className="px-6 py-6">
         <div
           ref={frame}
-          className="relative mx-auto w-fit touch-none select-none"
+          className="relative mx-auto touch-none select-none"
+          style={fit(image, TALLEST)}
           onPointerDown={(event) => {
             down(event, null);
           }}
@@ -127,7 +168,7 @@ export function CropTool({ src, image, crop, ratios, onChange, place, label }: P
             src={src}
             alt={place === undefined ? 'Your picture' : 'Page preview'}
             draggable={false}
-            className="block max-h-[60vh] max-w-full"
+            className="block size-full"
           />
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {place === undefined ? (
@@ -174,10 +215,7 @@ export function CropTool({ src, image, crop, ratios, onChange, place, label }: P
           </div>
         </div>
       </div>
-      <p id="crop-help" className="text-sm text-muted-foreground">
-        Drag the box to place it, drag a corner or pinch to resize. With the keyboard: arrows move,
-        plus and minus resize, and arrows on a corner stretch it.
-      </p>
+      <Help />
     </div>
   );
 }

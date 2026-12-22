@@ -84,6 +84,52 @@ test('crops a PDF from the keyboard, without a request', async ({ page }) => {
   expect(requests).toEqual([]);
 });
 
+/** Notes every place the checkbox and the last button have been, from the moment they appear. */
+async function followControls(page: Page, button: string): Promise<() => Promise<string[]>> {
+  await page.evaluate((name) => {
+    // Chromium and Firefox scroll to hide a jump like this. Safari hasn't, so don't count on it.
+    document.documentElement.style.overflowAnchor = 'none';
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    const top = (element?: Element | null) =>
+      element ? String(Math.round(element.getBoundingClientRect().top + scrollY)) : null;
+    const look = () => {
+      const run = [...document.querySelectorAll('button')].find((b) => b.textContent === name);
+      const check = top(document.querySelector('fieldset input[type=checkbox]'));
+      const at = `checkbox ${String(check)}, button ${String(top(run))}`;
+      if (check !== null && seen.at(-1) !== at) seen.push(at);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, button);
+  return () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+}
+
+for (const width of [390, 1280]) {
+  test(`nothing moves under a tap while a page is drawn, at ${String(width)}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/crop-pdf');
+    test.skip(!(await canDraw(page)), 'This browser can’t draw off screen');
+    // Fonts and offline saving settle first, so that only the drawing is measured.
+    await waitUntilSavedOffline(page);
+    const crop = await followControls(page, 'Crop');
+    await add(page, text);
+    await expect(page.getByTestId('crop-box')).toBeVisible({ timeout: 30_000 });
+    expect(await crop()).toHaveLength(1);
+
+    await page.goto('/sign');
+    await add(page, text);
+    await page.getByRole('button', { name: 'Type' }).click();
+    await page.getByLabel('Your name').fill('Asha Rao');
+    const sign = await followControls(page, 'Sign the PDF');
+    await page.getByRole('button', { name: 'Use this signature' }).click();
+    await expect(page.getByRole('img', { name: 'Page 1' })).toBeVisible({ timeout: 30_000 });
+    expect(await sign()).toHaveLength(1);
+  });
+}
+
 test.describe('with a touch screen', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 

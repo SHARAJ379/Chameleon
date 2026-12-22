@@ -99,7 +99,7 @@ interface Frame {
   upright: number;
 }
 
-function frameOf(page: PDFPage): Frame {
+export function frameOf(page: PDFPage): Frame {
   const { x, y, width, height } = page.getCropBox();
   const turn = ((page.getRotation().angle % 360) + 360) % 360;
   const sideways = turn % 180 !== 0;

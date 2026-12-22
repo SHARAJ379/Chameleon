@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { isPdf } from '@/engine/pdf/build.ts';
+import type { Size } from '@/engine/image/raster.ts';
+import type { Found } from '@/engine/metadata.ts';
 import type { PdfSource } from '@/engine/pdf/types.ts';
 import { preparePdf, runPdf } from './runner.ts';
 
@@ -7,6 +9,10 @@ export type PdfFile = PdfSource & {
   id: string;
   isPdf: boolean;
   pages: number;
+  /** Each page's size as shown, in points. */
+  sizes: readonly Size[];
+  /** The hidden details it carries. */
+  found: readonly Found[];
 } & (
     | { status: 'checking' }
     | { status: 'ready' }
@@ -45,8 +51,10 @@ export function useFiles({ single = false }: { single?: boolean } = {}) {
     const result = await task.result;
     tasks.current.delete(task.cancel);
     if (result === null) return;
-    if (result.ok) set({ ...file, status: 'ready', pages: result.pages });
-    else {
+    if (result.ok) {
+      const { pages, sizes = [], found = [] } = result;
+      set({ ...file, status: 'ready', pages, sizes, found });
+    } else {
       const status = result.code === 'locked' ? 'locked' : 'error';
       set({ ...file, status, message: result.message });
     }
@@ -57,7 +65,15 @@ export function useFiles({ single = false }: { single?: boolean } = {}) {
       (single ? added.slice(0, 1) : added).map(async (file): Promise<PdfFile> => {
         const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
         const pdf = isPdf(head);
-        const base = { id: String(++nextId), file, name: file.name, isPdf: pdf, pages: 1 };
+        const base = {
+          id: String(++nextId),
+          file,
+          name: file.name,
+          isPdf: pdf,
+          pages: 1,
+          sizes: [],
+          found: [],
+        };
         return { ...base, status: pdf ? 'checking' : 'ready' };
       }),
     );

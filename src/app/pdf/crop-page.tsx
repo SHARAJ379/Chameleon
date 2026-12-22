@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Box } from '@/engine/pdf/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
-import { CropTool } from '../presets/crop-tool.tsx';
+import { CropTool, CropToolPlaceholder } from '../presets/crop-tool.tsx';
 import { PagePicker } from './page-picker.tsx';
 import { MetadataChoice } from './metadata-choice.tsx';
 import { RunBar } from './results.tsx';
@@ -31,7 +31,7 @@ function Cropper({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job
   const [all, setAll] = useState<Box>(WHOLE);
   const [own, setOwn] = useState<Record<number, Box>>({});
   const [keepMetadata, setKeepMetadata] = useState(false);
-  const { preview, problem } = usePreview(file, page);
+  const { preview, problem, expected } = usePreview(file, page);
 
   const box = every ? all : (own[page] ?? WHOLE);
   const crop = useMemo(
@@ -84,7 +84,7 @@ function Cropper({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job
           {problem}
         </p>
       )}
-      {preview === null && problem === null && <p role="status">Drawing the page…</p>}
+      {preview === null && problem === null && <CropToolPlaceholder image={expected} />}
       {preview !== null && crop !== null && (
         <CropTool
           src={preview.url}
