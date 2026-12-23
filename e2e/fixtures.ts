@@ -13,6 +13,8 @@ export const test = base.extend<Fixtures>({
         if (!['error', 'warning'].includes(message.type())) return;
         // WebKit's own note about a chunk fetched ahead of a page that is then opened a moment later.
         if (message.text().includes('was preloaded using link preload but not used')) return;
+        // Said on every page by tests that ask to go without the offline copy.
+        if (message.text() === 'Service Worker registration blocked by Playwright') return;
         problems.push(message.text());
       });
       page.on('pageerror', (error) => problems.push(error.message));
@@ -22,6 +24,12 @@ export const test = base.extend<Fixtures>({
     { auto: true },
   ],
 });
+
+/** For tests that open an address that doesn't exist, which browsers report in the console. */
+export function forget404(consoleProblems: string[]): void {
+  expect(consoleProblems.filter((text) => !text.includes('404'))).toEqual([]);
+  consoleProblems.length = 0;
+}
 
 /** Waits for the badge that says the app is saved. The footer mentions working offline too. */
 export async function waitUntilSavedOffline(page: Page): Promise<void> {

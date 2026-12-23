@@ -3,6 +3,7 @@ import { CrashPage } from './crash-page.tsx';
 import { HomePage } from './home-page.tsx';
 import { Layout } from './layout.tsx';
 import { NotFoundPage } from './not-found-page.tsx';
+import { part } from './part.ts';
 import { LOADERS } from './tool-loaders.ts';
 
 function Loading() {
@@ -16,7 +17,7 @@ function Loading() {
 /** Each tool is its own chunk, fetched when it is opened. The home page stays light. */
 const toolRoutes: RouteObject[] = Object.entries(LOADERS).map(([path, load]) => ({
   path,
-  lazy: async () => ({ Component: await load() }),
+  lazy: async () => ({ Component: await part(load()) }),
 }));
 
 export const router = createBrowserRouter([
@@ -32,12 +33,12 @@ export const router = createBrowserRouter([
       {
         path: 'presets/:id',
         lazy: async () => ({
-          Component: (await import('./presets/preset-page.tsx')).PresetPage,
+          Component: (await part(import('./presets/preset-page.tsx'))).PresetPage,
         }),
       },
       {
         path: 'privacy',
-        lazy: async () => ({ Component: (await import('./privacy-page.tsx')).PrivacyPage }),
+        lazy: async () => ({ Component: (await part(import('./privacy-page.tsx'))).PrivacyPage }),
       },
       { path: '*', Component: NotFoundPage },
     ],

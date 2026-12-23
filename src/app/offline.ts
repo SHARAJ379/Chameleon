@@ -10,7 +10,12 @@ interface Offline {
   update: () => void;
 }
 
+/** Set by public/recover.js once there is something here that a reload could lose. */
+const inUse = () => document.documentElement.dataset['inUse'] !== undefined;
+
 export const useOffline = create<Offline>()((set) => {
+  let asked = false;
+  let switched = false;
   const activateUpdate = registerSW({
     onRegisteredSW: (_, registration) => {
       if (registration?.active) set({ ready: true });
@@ -21,12 +26,20 @@ export const useOffline = create<Offline>()((set) => {
     onNeedRefresh: () => {
       set({ updateWaiting: true });
     },
+    // Every open tab switches when one of them updates. A tab with work in it keeps its page, and
+    // its Reload button, until the person there is ready.
+    onNeedReload: () => {
+      switched = true;
+      if (asked || !inUse()) location.reload();
+    },
   });
   return {
     ready: false,
     updateWaiting: false,
     update: () => {
-      void activateUpdate();
+      asked = true;
+      if (switched) location.reload();
+      else void activateUpdate();
     },
   };
 });

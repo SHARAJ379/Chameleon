@@ -8,6 +8,7 @@ if (baseURL === undefined || baseURL === '') {
 
 export default defineConfig({
   testDir: 'e2e-live',
+  globalSetup: './e2e-live/wait-until-live.ts',
   reporter: 'list',
   timeout: 120_000,
   use: { baseURL },

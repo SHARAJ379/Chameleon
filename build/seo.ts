@@ -107,9 +107,22 @@ function structuredData(): string {
   return `<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`;
 }
 
+/** What the host sends, with status 404, for an address that doesn't exist. */
+const NOT_FOUND_TAGS = `<title>Page not found | Chameleon</title>
+    <meta name="robots" content="noindex" />`;
+
 const START = '<!-- page tags -->';
 const END = '<!-- /page tags -->';
 const wrap = (page: Page) => `${START}\n    ${headTags(page)}\n    ${END}`;
+
+function notFound(before: string, after: string): string {
+  const message =
+    '<noscript>\n      <h1>There’s no page at this address.</h1>\n      <p><a href="/">Go to the home page</a></p>\n    </noscript>';
+  const page = before + NOT_FOUND_TAGS + after;
+  const html = page.replace(/<noscript>[^]*<\/noscript>/, message);
+  if (html === page) throw new Error('index.html has no <noscript>');
+  return html;
+}
 
 /**
  * Fills in the tags in index.html, and writes a copy of it for every other address, so that each has
@@ -140,6 +153,7 @@ export function seo(presetsFolder: string): Plugin {
           const source = before + wrap(page) + after;
           this.emitFile({ type: 'asset', fileName: `${page.path}.html`, source });
         }
+        this.emitFile({ type: 'asset', fileName: '404.html', source: notFound(before, after) });
         const urls = all.map(({ path }) => `  <url><loc>${SITE_URL}/${path}</loc></url>`);
         this.emitFile({
           type: 'asset',

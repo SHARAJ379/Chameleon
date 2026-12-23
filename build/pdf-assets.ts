@@ -17,8 +17,10 @@ export function pdfAssets(root: string): Plugin {
     const files: Zippable = {};
     for (const folder of FOLDERS) {
       const directory = join(root, folder);
-      for (const name of readdirSync(directory).filter((each) => WANTED.test(each))) {
-        // A fixed date keeps the file, and so its name, the same from build to build.
+      for (const name of readdirSync(directory)
+        .filter((each) => WANTED.test(each))
+        .sort()) {
+        // A fixed date and order keep the file, and so its name, the same on every computer.
         files[name] = [readFileSync(join(directory, name)), { mtime: '2000-01-01T00:00:00' }];
       }
     }

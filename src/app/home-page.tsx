@@ -3,8 +3,9 @@ import { DropPanel } from './converter/drop-panel.tsx';
 import { PrivacyPanel } from './privacy-panel.tsx';
 import { Workbench } from './converter/workbench.tsx';
 import { OfflineBadge } from './offline-badge.tsx';
+import { part } from './part.ts';
 
-const More = lazy(() => import('./home/more.tsx').then((m) => ({ default: m.More })));
+const More = lazy(() => part(import('./home/more.tsx')).then((m) => ({ default: m.More })));
 
 export function HomePage() {
   return (

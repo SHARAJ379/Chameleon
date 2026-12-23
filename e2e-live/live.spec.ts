@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { chromium, type Page } from '@playwright/test';
 import { headersFor, parseHeaders } from '../build/cloudflare-headers.ts';
+import { checkAddresses, checkMissing, PARTS } from '../e2e/addresses.ts';
 import { expect, test, waitUntilSavedOffline } from '../e2e/fixtures.ts';
 
 const rules = parseHeaders(readFileSync('public/_headers', 'utf8'));
@@ -42,6 +43,21 @@ test('sends the headers that were tested locally', async ({ page, request }, tes
     }
     if (path.endsWith('.wasm')) expect.soft(sent['content-type'], path).toBe('application/wasm');
     if (path === '/sw.js') expect.soft(sent['cache-control'] ?? '').not.toContain('immutable');
+  }
+});
+
+test('missing pages and files are real 404s that aren’t cached', async ({ request }) => {
+  await checkMissing(request);
+});
+
+test.describe('without the offline copy', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const [index, addresses] of PARTS.entries()) {
+    test(`every address opens directly, on refresh and with a slash, part ${String(index + 1)}`, async ({
+      page,
+    }) => {
+      await checkAddresses(page, addresses);
+    });
   }
 });
 

@@ -63,6 +63,10 @@ describe('the production policy in public/_headers', () => {
     expect(directives.get('base-uri')).toEqual(["'none'"]);
   });
 
+  it('never lets a missing file be kept, since Cloudflare sends these with a 404 too', () => {
+    expect(headersFor(rules, '/assets/missing.js').has('cache-control')).toBe(false);
+  });
+
   it('fits the 2,000 character limit Cloudflare puts on each line', () => {
     for (const { headers } of rules) {
       for (const [name, value] of headers) expect(name.length + value.length).toBeLessThan(1990);
