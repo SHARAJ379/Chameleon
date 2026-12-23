@@ -10,6 +10,7 @@ import { previewHeaders } from './build/cloudflare-headers.ts';
 import { previewRoutes } from './build/cloudflare-routes.ts';
 import { withIntegrity } from './build/integrity.ts';
 import { seo } from './build/seo.ts';
+import { version } from './build/version.ts';
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -43,6 +44,7 @@ export default defineConfig({
     previewHeaders(fromRoot('./public/_headers')),
     previewRoutes(),
     thirdPartyLicenses,
+    version(),
     pdfAssets(fromRoot('./node_modules/pdfjs-dist')),
     VitePWA({
       // Ask before updating: reloading on its own would throw away files someone is working on.
