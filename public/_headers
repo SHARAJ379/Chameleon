@@ -11,5 +11,5 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
 
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+# No long caching for /assets/*: Cloudflare would apply it to 404s there too, so a file missing for a
+# moment could stay missing for a year. Repeat visits use the offline copy, which asks for nothing.
