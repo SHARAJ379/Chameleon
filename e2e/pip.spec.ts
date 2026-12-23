@@ -158,8 +158,11 @@ test('a file that is taken away again changes nothing', async ({ page }) => {
   await page.goto('/');
   await expect(drawing(page)).toBeVisible();
   await page.clock.pauseAt(60_000);
-  await drag(page, 'dragover', 200, 300);
-  await expect(panel(page)).toHaveAttribute('data-skin');
+  // Browsers keep sending this for as long as a file is held, so one that comes too early is no loss.
+  await expect(async () => {
+    await drag(page, 'dragover', 200, 300);
+    await expect(panel(page)).toHaveAttribute('data-skin', /./, { timeout: 500 });
+  }).toPass();
   // Nothing more is heard of it, as when it's carried out of the window.
   await page.clock.runFor(1600);
   await expect(panel(page)).not.toHaveAttribute('data-skin');

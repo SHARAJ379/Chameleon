@@ -175,8 +175,13 @@ test('takes dropped files', async ({ page }) => {
     return transfer;
   }, bytes);
   const panel = page.getByRole('region', { name: /Drop pictures here|hungry/ });
-  await panel.dispatchEvent('dragover', { dataTransfer: data });
-  await expect(page.getByRole('heading', { name: 'Let go. It’s hungry.' })).toBeVisible();
+  // Browsers keep sending this while a file is held. The first can come before the page listens.
+  await expect(async () => {
+    await panel.dispatchEvent('dragover', { dataTransfer: data });
+    await expect(page.getByRole('heading', { name: 'Let go. It’s hungry.' })).toBeVisible({
+      timeout: 500,
+    });
+  }).toPass();
   await panel.dispatchEvent('drop', { dataTransfer: data, clientX: 200, clientY: 200 });
   await expect(card(page, 'dropped.png')).toBeVisible();
 });
