@@ -25,6 +25,13 @@ export const test = base.extend<Fixtures>({
   ],
 });
 
+/** Opens pages from now on as if this theme had been chosen with the switch. */
+export async function chooseTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
+  await page.addInitScript((chosen) => {
+    localStorage.setItem('theme', chosen);
+  }, theme);
+}
+
 /** For tests that open an address that doesn't exist, which browsers report in the console. */
 export function forget404(consoleProblems: string[]): void {
   expect(consoleProblems.filter((text) => !text.includes('404'))).toEqual([]);

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, forget404, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, forget404, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const FORMATS = ['WebP', 'JPG', 'PNG', 'AVIF'];
 
@@ -32,19 +32,23 @@ test('picking a format recolors the page, by mouse and by keyboard', async ({ pa
   expect(seen.size).toBe(3);
 });
 
-test('remembers the theme, and otherwise follows the system', async ({ page }) => {
+test('is light until dark is chosen, whatever the system prefers, and remembers it', async ({
+  page,
+}) => {
   const html = page.locator('html');
+  const bar = page.locator('meta[name="theme-color"]');
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
-  await expect(html).toHaveAttribute('data-theme', 'dark');
-
-  await page.emulateMedia({ colorScheme: 'light' });
   await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(bar).toHaveAttribute('content', '#f1f6ec');
 
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(bar).toHaveAttribute('content', '#0c1914');
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(bar).toHaveAttribute('content', '#0c1914');
 });
 
 test('explains an unknown address and leads back home', async ({ page, consoleProblems }) => {
@@ -89,12 +93,13 @@ for (const width of [360, 768, 1440]) {
   });
 }
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`meets WCAG AA in the ${colorScheme} theme, in every format color`, async ({ page }) => {
+for (const theme of ['light', 'dark'] as const) {
+  test(`meets WCAG AA in the ${theme} theme, in every format color`, async ({ page }) => {
     // Four full scans, after waiting for the app to be saved.
     test.slow();
     // Reduced motion turns transitions off, so axe measures final colors.
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await chooseTheme(page, theme);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     // The badge only appears once the app is saved; wait so that axe checks it too.
     await waitUntilSavedOffline(page);

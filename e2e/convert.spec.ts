@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { preview } from 'vite';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const INPUTS = ['jpg', 'png', 'webp', 'avif', 'gif', 'bmp', 'heic'];
 const fixture = (name: string) => `src/engine/fixtures/${name}`;
@@ -179,9 +179,10 @@ for (const width of [360, 768, 1440]) {
   });
 }
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`results meet WCAG AA in the ${colorScheme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+for (const theme of ['light', 'dark'] as const) {
+  test(`results meet WCAG AA in the ${theme} theme`, async ({ page }) => {
+    await chooseTheme(page, theme);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await addFiles(page, 'cutout.png', 'cmyk.jpg');
     await page.getByText('JPG', { exact: true }).click();

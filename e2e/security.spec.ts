@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import type { Page } from '@playwright/test';
 import { preview } from 'vite';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const pdf = (name: string) => `src/engine/fixtures/pdf/${name}`;
 const picture = (name: string) => `src/engine/fixtures/${name}`;
@@ -228,8 +228,8 @@ for (const path of [
 }
 
 test('the open tool menu has no accessibility violations, in both themes', async ({ page }) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
+  for (const theme of ['light', 'dark'] as const) {
+    await chooseTheme(page, theme);
     await page.goto('/');
     await page.getByRole('button', { name: /All tools/ }).click();
     const { violations } = await new AxeBuilder({ page }).analyze();

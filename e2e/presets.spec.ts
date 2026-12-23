@@ -3,7 +3,7 @@ import { PDFDocument } from '@cantoo/pdf-lib';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { preview } from 'vite';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const PHOTO = 'src/engine/fixtures/detailed.jpg';
 const NOTE = 'Requirements change every cycle. Always confirm with the official notification.';
@@ -274,10 +274,11 @@ test('presets work with the server switched off', async ({ page }) => {
   await expect(result(page)).toContainText('Meets the checked requirements');
 });
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`preset pages fit a phone and meet WCAG AA, ${colorScheme}`, async ({ page }) => {
+for (const theme of ['light', 'dark'] as const) {
+  test(`preset pages fit a phone and meet WCAG AA, ${theme}`, async ({ page }) => {
     test.slow();
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await chooseTheme(page, theme);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 360, height: 800 });
     for (const path of ['/presets', '/presets/ibps-photo', '/passport']) {
       await page.goto(path);

@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { preview } from 'vite';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const pdf = (name: string) => `src/engine/fixtures/pdf/${name}`;
 
@@ -210,10 +210,11 @@ test('PDF tools work with the server switched off', async ({ page }) => {
   await run(page, 'Make pictures');
 });
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`PDF pages fit a phone and meet WCAG AA, ${colorScheme}`, async ({ page }) => {
+for (const theme of ['light', 'dark'] as const) {
+  test(`PDF pages fit a phone and meet WCAG AA, ${theme}`, async ({ page }) => {
     test.slow();
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await chooseTheme(page, theme);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 360, height: 800 });
     for (const path of ['/merge', '/organize', '/compress', '/pdf-to-images', '/grayscale']) {
       await page.goto(path);
