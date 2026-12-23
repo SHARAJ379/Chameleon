@@ -39,7 +39,7 @@ Expected failures, such as a corrupt file, are returned as a `ConversionError`. 
 
 ## Security headers
 
-`public/_headers` is the single source. Cloudflare Pages serves it in production, and `build/cloudflare-headers.ts` applies the same file to `npm run preview`. The browser tests run against that preview, so they test the real policy.
+`public/_headers` is the single source. Cloudflare serves it in production, and `build/cloudflare-headers.ts` applies the same file to `npm run preview`. The browser tests run against that preview, so they test the real policy.
 
 | Rule                                                         | Why                                                                                                              |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
@@ -78,7 +78,18 @@ Expected failures, such as a corrupt file, are returned as a `ConversionError`. 
 
 Workbox saves every built file on the first visit. The "Works offline" badge appears only once that has finished.
 
-Updates wait for the user to choose "Reload". Reloading automatically could throw away files someone is working on.
+Updates wait for the user to choose "Reload". Reloading automatically could throw away files someone is working on. When one tab updates, the others follow only if nothing is open in them.
+
+The list of files to save includes a hash of each one's content (`build/integrity.ts`). The browser refuses a file that doesn't match, and then saves nothing, so a copy never mixes two versions. The one from before stays in use until the new one is whole.
+
+## Missing files
+
+For a few seconds after a deploy, some of Cloudflare's servers have the new version and some the old one, so a page can ask for a script that isn't there.
+
+- **Missing means 404.** Every page has its own HTML file, so `wrangler.jsonc` answers anything else with `404.html` and status 404. `build/cloudflare-routes.ts` makes `npm run preview` do the same.
+- **A 404 is never kept.** Cloudflare applies `_headers` rules to 404s too, so `/assets/*` has no long caching.
+- **`public/recover.js` recovers.** It loads before everything else and doesn't need the app. If a script or stylesheet is missing, it checks that the server has a whole version again and reloads, once. The browser itself says whether a page load was a reload, so nothing is stored. If it can't reload, it shows a message with a button.
+- **It never reloads by itself once a page is in use:** after any typing, changed setting, opened file or drawing. The open page also stays as it is (`src/app/part.ts`). A tool that takes input another way must set `data-in-use` on `<html>`.
 
 ## Page tags
 
