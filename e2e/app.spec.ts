@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { expect, forget404, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const FORMATS = ['WebP', 'JPG', 'PNG', 'AVIF'];
 
@@ -47,7 +47,7 @@ test('remembers the theme, and otherwise follows the system', async ({ page }) =
   await expect(html).toHaveAttribute('data-theme', 'dark');
 });
 
-test('explains an unknown address and leads back home', async ({ page }) => {
+test('explains an unknown address and leads back home', async ({ page, consoleProblems }) => {
   await page.goto('/no/such/page');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'There’s no page at this address.',
@@ -58,6 +58,7 @@ test('explains an unknown address and leads back home', async ({ page }) => {
   await expect(page).toHaveURL('/');
   await expect(page).toHaveTitle('Chameleon: the private file converter');
   await expect(page.getByRole('main')).toBeFocused();
+  forget404(consoleProblems);
 });
 
 test('the first Tab stop skips to the content', async ({ page }) => {
@@ -71,7 +72,10 @@ test('the first Tab stop skips to the content', async ({ page }) => {
 });
 
 for (const width of [360, 768, 1440]) {
-  test(`fits a ${String(width)}px wide screen without sideways scrolling`, async ({ page }) => {
+  test(`fits a ${String(width)}px wide screen without sideways scrolling`, async ({
+    page,
+    consoleProblems,
+  }) => {
     await page.setViewportSize({ width, height: 800 });
     for (const path of ['/', '/privacy', '/no/such/page']) {
       await page.goto(path);
@@ -81,6 +85,7 @@ for (const width of [360, 768, 1440]) {
       );
       expect(overflow, path).toBe(0);
     }
+    forget404(consoleProblems);
   });
 }
 
