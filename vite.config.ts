@@ -7,6 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { pdfAssets } from './build/pdf-assets.ts';
 import { fontPreload } from './build/font-preload.ts';
 import { previewHeaders } from './build/cloudflare-headers.ts';
+import { previewRoutes } from './build/cloudflare-routes.ts';
+import { withIntegrity } from './build/integrity.ts';
 import { seo } from './build/seo.ts';
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -39,12 +41,15 @@ export default defineConfig({
     fontPreload(),
     seo(fromRoot('./src/presets')),
     previewHeaders(fromRoot('./public/_headers')),
+    previewRoutes(),
     thirdPartyLicenses,
     pdfAssets(fromRoot('./node_modules/pdfjs-dist')),
     VitePWA({
       // Ask before updating: reloading on its own would throw away files someone is working on.
       registerType: 'prompt',
       injectRegister: false,
+      // The patterns below already find the icons.
+      includeManifestIcons: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,txt,wasm,zip}'],
         // Only search engines and link previews use these. Offline, index.html serves every address.
@@ -52,6 +57,7 @@ export default defineConfig({
         // The AVIF encoder is 3.5 MB, over the default. Every codec is saved, to work offline.
         maximumFileSizeToCacheInBytes: 5_000_000,
         cleanupOutdatedCaches: true,
+        manifestTransforms: [withIntegrity(fromRoot('./dist'))],
         // Lets the first visit use the offline copy too, without a reload.
         clientsClaim: true,
       },
