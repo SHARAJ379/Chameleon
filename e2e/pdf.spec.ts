@@ -55,14 +55,17 @@ test('merges PDFs and pictures in the chosen order, without a request', async ({
 
   // Move the picture to the front from the keyboard.
   await page.getByRole('button', { name: 'Move scene.heic', exact: true }).focus();
-  await page.keyboard.press('Space');
-  await page.waitForTimeout(200);
-  await page.keyboard.press('ArrowUp');
-  await page.waitForTimeout(200);
-  await page.keyboard.press('Space');
-  await expect(page.getByRole('list').last().getByRole('listitem').first()).toHaveAccessibleName(
-    'scene.heic',
-  );
+  // As fast as the keys can be pressed: nothing may depend on how far the page has scrolled.
+  const rows = page.locator('main ol > li');
+  const names = () => rows.evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')));
+  for (const key of ['Space', 'ArrowDown', 'Escape']) await page.keyboard.press(key);
+  await expect.poll(names).toEqual(['text.pdf', 'scene.heic', 'restricted.pdf']);
+  for (const key of ['Space', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'Space']) {
+    await page.keyboard.press(key);
+  }
+  await expect.poll(names).toEqual(['scene.heic', 'text.pdf', 'restricted.pdf']);
+  await expect(page.getByRole('button', { name: 'Move scene.heic', exact: true })).toBeFocused();
+  await expect(page.getByText('scene.heic dropped, 1 of 3')).toBeAttached();
 
   await run(page, 'Make the PDF');
   const merged = await download(page, 'merged.pdf');
