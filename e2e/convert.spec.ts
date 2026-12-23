@@ -3,7 +3,14 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { preview } from 'vite';
-import { chooseTheme, expect, test, tightIcons, waitUntilSavedOffline } from './fixtures.ts';
+import {
+  chooseTheme,
+  expect,
+  splitUnits,
+  test,
+  tightIcons,
+  waitUntilSavedOffline,
+} from './fixtures.ts';
 
 const INPUTS = ['jpg', 'png', 'webp', 'avif', 'gif', 'bmp', 'heic'];
 const fixture = (name: string) => `src/engine/fixtures/${name}`;
@@ -210,6 +217,7 @@ for (const width of [360, 768, 1440]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await addFiles(page, 'scene.heic', 'cutout.png', 'cmyk.jpg');
+    if (width < 768) await page.getByRole('button', { name: /^File size and settings/ }).click();
     await page.getByLabel('Resize').selectOption('pixels');
     await page.getByLabel('Width').fill('50');
     await page.getByText('JPG', { exact: true }).click();
@@ -220,6 +228,7 @@ for (const width of [360, 768, 1440]) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
+    expect(await splitUnits(page)).toEqual([]);
     expect(consoleProblems).toEqual([]);
     await testInfo.attach(`${String(width)}px`, {
       // Hiding the caret would add a stylesheet, which the security policy blocks.

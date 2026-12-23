@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 interface Fixtures {
   /** Console warnings and errors so far. Any left at the end fail the test. */
@@ -55,6 +55,73 @@ export function tightIcons(page: Page): Promise<string[]> {
       return gap < 6 ? [`${text.textContent?.trim() ?? ''}: ${gap.toFixed(1)}px`] : [];
     }),
   );
+}
+
+/** Scroll positions at which something is on top of this button, on its way through the screen. */
+export function coveredAt(button: Locator): Promise<number[]> {
+  return button.evaluate((element) => {
+    const covered: number[] = [];
+    for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 8) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      const points = [left + 12, (left + right) / 2, right - 12].flatMap((x) => [
+        [x, top + 6] as const,
+        [x, bottom - 6] as const,
+      ]);
+      const onScreen = points.filter(([, at]) => at >= 0 && at < innerHeight);
+      const free = onScreen.every(([x, at]) => element.contains(document.elementFromPoint(x, at)));
+      if (!free) covered.push(y);
+    }
+    return covered;
+  });
+}
+
+/**
+ * Numbers with their unit, dimensions and ranges that a line could break in, whatever the width. Each
+ * is laid out once more in no width at all, where a browser takes every break that it may.
+ */
+export function splitUnits(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const number = String.raw`\d[\d.,]*`;
+    const joined = String.raw`[\s\u2060]*[×–-][\s\u2060]*${number}`;
+    const unit = String.raw`\s?(?:%|(?:[KMG]?B|bytes?|million|pixels?|px|mm|cm|inch(?:es)?|dpi|pages?)\b)`;
+    const measure = new RegExp(`${number}(?:(?:${joined})+(?:${unit})*|(?:${unit})+)`, 'g');
+
+    // Each block with its whole text, which can come in many pieces, and whether each letter wraps.
+    const blocks = new Map<Element, { text: string; wraps: boolean[] }>();
+    const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = nodes.nextNode(); node !== null; node = nodes.nextNode()) {
+      const parent = node.parentElement;
+      if (parent === null || parent.getClientRects().length === 0) continue;
+      let element: Element = parent;
+      while (getComputedStyle(element).display === 'inline' && element.parentElement !== null) {
+        element = element.parentElement;
+      }
+      const block = blocks.get(element) ?? { text: '', wraps: [] };
+      blocks.set(element, block);
+      const wraps = !['nowrap', 'pre'].includes(getComputedStyle(parent).whiteSpace);
+      const text = node.textContent ?? '';
+      block.text += text;
+      block.wraps.push(...Array<boolean>(text.length).fill(wraps));
+    }
+
+    const probe = document.createElement('div');
+    Object.assign(probe.style, { position: 'absolute', width: '0', visibility: 'hidden' });
+    document.body.append(probe);
+    const range = document.createRange();
+    const split: string[] = [];
+    for (const { text, wraps } of blocks.values()) {
+      for (const { 0: found, index } of text.matchAll(measure)) {
+        if (!wraps.slice(index, index + found.length).includes(true)) continue;
+        probe.textContent = found;
+        range.selectNodeContents(probe);
+        const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)));
+        if (lines.size > 1) split.push(found);
+      }
+    }
+    probe.remove();
+    return split;
+  });
 }
 
 /** Waits for the badge that says the app is saved. The footer mentions working offline too. */

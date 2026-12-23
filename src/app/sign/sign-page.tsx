@@ -9,6 +9,7 @@ import { source, type PdfFile } from '../pdf/use-files.ts';
 import { useJob, type Job } from '../pdf/use-job.ts';
 import { usePreview } from '../pdf/use-preview.ts';
 import { CropTool, CropToolPlaceholder, fit } from '../presets/crop-tool.tsx';
+import { unbroken } from '../units.ts';
 import { SignatureMaker, type Signature } from './signature-maker.tsx';
 
 export function SignPage() {
@@ -173,7 +174,9 @@ function Placer({
       <p className="text-sm">
         {count === 0
           ? 'No page has a signature yet.'
-          : `The signature will go on ${String(count)} ${count === 1 ? 'page' : 'pages'}.`}
+          : unbroken(
+              `The signature will go on ${String(count)} ${count === 1 ? 'page' : 'pages'}.`,
+            )}
       </p>
       <MetadataChoice
         file={file}

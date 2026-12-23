@@ -3,7 +3,7 @@ import { memo, useState } from 'react';
 import { INPUT_LABELS, OUTPUTS } from '@/engine/registry.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { CompareDialog } from './compare-dialog.tsx';
-import { formatBytes } from './names.ts';
+import { formatBytes, formatDimensions, unbroken } from '../units.ts';
 import { useConverter, type Item } from './store.ts';
 
 /** Drawn again only when its own file changes, however many others there are. */
@@ -28,7 +28,7 @@ export const FileCard = memo(function FileCard({ item }: { item: Item }) {
               <b className="text-foreground">
                 {OUTPUTS[done.result.format].label}, {formatBytes(done.result.blob.size)}
               </b>
-              {`, ${change(file.size, done.result.blob.size)}, ${String(done.result.width)} × ${String(done.result.height)}`}
+              {`, ${change(file.size, done.result.blob.size)}, ${formatDimensions(done.result.width, done.result.height)}`}
             </>
           )}
         </p>
@@ -45,13 +45,13 @@ export const FileCard = memo(function FileCard({ item }: { item: Item }) {
         {item.status === 'failed' && (
           <p role="alert" className="mt-1 flex gap-2 text-sm font-semibold">
             <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-            {item.message}
+            {unbroken(item.message)}
           </p>
         )}
         {done?.result.warnings.map((warning) => (
           <p key={warning} className="mt-1 flex gap-2 text-sm">
             <TriangleAlert className="size-4 shrink-0 translate-y-0.5" aria-hidden="true" />
-            {warning}
+            {unbroken(warning)}
           </p>
         ))}
 

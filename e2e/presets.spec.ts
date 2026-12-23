@@ -3,7 +3,7 @@ import { PDFDocument } from '@cantoo/pdf-lib';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { preview } from 'vite';
-import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, splitUnits, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const PHOTO = 'src/engine/fixtures/detailed.jpg';
 const NOTE = 'Requirements change every cycle. Always confirm with the official notification.';
@@ -85,6 +85,7 @@ test('makes an IBPS photo and checks the real file, without a request', async ({
   await expect(checks).toContainText('Dimensions: Pass. 200×230');
   await expect(checks).toContainText('File size: Pass.');
   await expect(checks).toContainText('Color: Pass. colour');
+  expect(await splitUnits(page)).toEqual([]);
   const bytes = await download(page);
   expect(bytes.length).toBeGreaterThanOrEqual(20 * 1024);
   expect(bytes.length).toBeLessThanOrEqual(50_000);
@@ -99,6 +100,7 @@ test('offers larger pixels when the size can’t be reached, and waits to be ask
   await add(page, PHOTO);
   await makeFile(page);
   await expect(page.getByRole('alert')).toContainText('can’t reach 10 KB');
+  expect(await splitUnits(page)).toEqual([]);
   await expect(result(page)).toBeHidden();
   const use = page.getByRole('button', { name: /^Use \d+×\d+ pixels instead$/ });
   await expect(page.getByRole('alert')).toContainText('The portal may reject the file.');
@@ -108,6 +110,7 @@ test('offers larger pixels when the size can’t be reached, and waits to be ask
   await page.getByRole('checkbox', { name: /I understand/ }).check();
   await use.click();
   await expect(result(page)).toContainText('Dimensions: Differs from preferred.');
+  expect(await splitUnits(page)).toEqual([]);
   await expect(result(page).getByRole('status')).toHaveText('Dimensions differ from the preset');
   await expect(page.getByText('not the pixel dimensions this preset asks for')).toBeVisible();
   await expect(result(page).getByRole('link', { name: /^Download anyway/ })).toBeVisible();

@@ -212,6 +212,24 @@ test.describe('when part of the app is missing', () => {
     const [link, box] = [await last.boundingBox(), await message(page).boundingBox()];
     expect(link !== null && box !== null && link.y + link.height <= box.y).toBe(true);
     expect(box?.width).toBe(360);
+
+    // From the settings, Convert is in reach right above it, also on a phone on its side.
+    const row = page.getByRole('button', { name: /^File size and settings/ });
+    await row.click();
+    for (const [width, height] of [
+      [360, 640],
+      [740, 360],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await row.evaluate((element) => {
+        element.scrollIntoView({ block: 'start' });
+      });
+      const convert = await page.getByRole('button', { name: /^Convert 1 file/ }).boundingBox();
+      const below = await message(page).boundingBox();
+      if (convert === null || below === null) throw new Error('no button or no message');
+      expect(convert.y).toBeGreaterThan(0);
+      expect(convert.y + convert.height).toBeLessThanOrEqual(below.y);
+    }
   });
 });
 

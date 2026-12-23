@@ -1,83 +1,71 @@
 import { Archive } from 'lucide-react';
-import { useState } from 'react';
-import { OUTPUTS } from '@/engine/registry.ts';
-import { useAppearance } from '@/ui/appearance.ts';
+import { useRef, useState } from 'react';
 import { useFlash } from '@/ui/announce.tsx';
 import { cn } from '@/lib/cn.ts';
 import { Button } from '@/ui/primitives/button.tsx';
+import { UpdateMessage } from '../update-message.tsx';
+import { ConvertBar } from './convert-bar.tsx';
 import { FileCard } from './file-card.tsx';
 import { Options } from './options.tsx';
 import { PipResult } from './pip-stage.tsx';
+import { glideTo } from './glide.ts';
 import { isWorthTrying, whyStuck } from './retry.ts';
 import { useConverter } from './store.ts';
+
+/** What a file needs below it to grow into, once it is done and gets its buttons. */
+const ROOM = 144;
 
 /** Options and files, once there is something to convert. */
 export function Workbench() {
   const items = useConverter((state) => state.items);
   const busy = useConverter((state) => state.busy);
-  const loading = useConverter((state) => state.loading > 0);
-  const convert = useConverter((state) => state.convert);
-  const cancel = useConverter((state) => state.cancel);
   const clear = useConverter((state) => state.clear);
-  const format = useAppearance((state) => state.skin);
+  const settings = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   if (items.length === 0) return null;
-
-  const done = items.filter((item) => item.status === 'done').length;
-  const left = items.filter(isWorthTrying).length;
   const stuck = busy ? null : whyStuck(items);
 
+  // From the settings to the first file that will change. The page only moves when the button is
+  // pressed, never when a file is done, because by then the person may be reading elsewhere.
+  const showNext = () => {
+    const next = list.current?.children[items.findIndex(isWorthTrying)];
+    if (next !== undefined) glideTo(next, ROOM);
+  };
+
   return (
-    <section aria-labelledby="files-heading" className="mt-10 flex flex-col gap-6">
-      <h2 id="files-heading" className="text-3xl sm:text-4xl">
+    <section aria-labelledby="files-heading" className="mt-10">
+      <h2 id="files-heading" className="mb-4 text-3xl sm:text-4xl">
         Your files
       </h2>
-      <Options />
-      <div className="flex flex-wrap items-center gap-3">
-        {busy ? (
-          <Button
-            onClick={() => {
-              cancel();
-            }}
-          >
-            Cancel all
-          </Button>
-        ) : (
-          <Button
-            disabled={left === 0}
-            loading={loading && left > 0}
-            aria-describedby={stuck === null ? undefined : 'stuck'}
-            onClick={() => void convert()}
-          >
-            {left === 0
-              ? stuck === null
-                ? 'All converted'
-                : 'Nothing left to convert'
-              : loading
-                ? 'Getting ready'
-                : `Convert ${String(left)} ${left === 1 ? 'file' : 'files'} to ${OUTPUTS[format].label}`}
-          </Button>
-        )}
-        {done > 1 && <ZipButton />}
-        <Button variant="ghost" onClick={clear}>
-          Clear all
-        </Button>
-        <div role="status" className="max-w-[60ch] text-sm">
-          <p className="text-muted-foreground">
-            {done} of {items.length} converted
-          </p>
+      <div ref={settings}>
+        <Options />
+        <ConvertBar settings={settings} onConvert={showNext} />
+      </div>
+      <div className="after-convert-bar mb-6">
+        <div role="status">
           {stuck !== null && (
-            <p id="stuck" className="font-semibold">
+            <p id="stuck" className="max-w-[60ch] pb-3 text-sm font-semibold">
               {stuck}
             </p>
           )}
         </div>
-        <PipResult />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="ghost" onClick={clear}>
+            Clear all
+          </Button>
+          {items.filter((item) => item.status === 'done').length > 1 && <ZipButton />}
+          <PipResult />
+        </div>
       </div>
-      <ul className={cn('grid gap-3', items.length > 1 && 'lg:grid-cols-2')}>
+      <ul ref={list} className={cn('grid gap-3', items.length > 1 && 'lg:grid-cols-2')}>
         {items.map((item) => (
           <FileCard key={item.id} item={item} />
         ))}
       </ul>
+      {/* In the page, because at the bottom edge of the screen it would cover the Convert button. */}
+      <div role="status" className="mt-6 flex empty:mt-0">
+        <UpdateMessage note="Reloading clears these files." />
+      </div>
     </section>
   );
 }

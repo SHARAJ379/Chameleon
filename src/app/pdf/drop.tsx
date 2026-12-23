@@ -1,6 +1,7 @@
 import { FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/ui/primitives/button.tsx';
+import { unbroken } from '../units.ts';
 import { PDF_LIMITS } from './runner.ts';
 
 interface DropProps {
@@ -64,8 +65,10 @@ export function Drop({ title, accept, multiple, note, onFiles }: DropProps) {
         }}
       />
       <p>
-        {note ??
-          `PDFs up to ${String(PDF_LIMITS.bytes / 1e6)} MB and ${String(PDF_LIMITS.pages)} pages.`}
+        {unbroken(
+          note ??
+            `PDFs up to ${String(PDF_LIMITS.bytes / 1e6)} MB and ${String(PDF_LIMITS.pages)} pages.`,
+        )}
       </p>
     </div>
   );

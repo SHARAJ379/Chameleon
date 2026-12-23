@@ -24,7 +24,7 @@ export function CompareDialog({ name, before, after, onClose }: CompareDialogPro
       ref={dialog}
       aria-label={`Compare ${name}`}
       onClose={onClose}
-      className="leaf-sm m-auto w-[min(64rem,calc(100vw-2rem))] border border-border bg-background p-4 text-foreground backdrop:bg-black/70 sm:p-6"
+      className="leaf-sm m-auto w-[min(64rem,calc(100vw-2rem-env(safe-area-inset-left)-env(safe-area-inset-right)))] border border-border bg-background p-4 text-foreground backdrop:bg-black/70 sm:p-6"
     >
       <div className="mb-3 flex items-center justify-between gap-4">
         <h2 className="min-w-0 truncate text-2xl">{name}</h2>

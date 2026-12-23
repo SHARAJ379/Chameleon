@@ -4,10 +4,11 @@ import { Announcer } from '@/ui/announce.tsx';
 import { Mark } from '@/ui/mascot/mark.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
 import { ThemeSwitch } from '@/ui/primitives/theme-switch.tsx';
+import { useConverter } from './converter/store.ts';
 import { REPO_URL } from './links.ts';
-import { useOffline } from './offline.ts';
 import { titleFor } from './site.ts';
 import { ToolMenu } from './tool-menu.tsx';
+import { UpdateMessage } from './update-message.tsx';
 
 export function Layout() {
   const main = useRef<HTMLElement>(null);
@@ -31,10 +32,10 @@ export function Layout() {
   }, [pathname, navigation]);
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-360 flex-col px-4 sm:px-8 lg:px-12">
+    <div className="mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-360 flex-col px-4 sm:px-8 lg:px-12">
       <a
         href="#main"
-        className="leaf-sm focus-ring sr-only bg-foreground px-5 py-3 font-semibold text-background focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10"
+        className="leaf-sm focus-ring sr-only bg-foreground px-5 py-3 font-semibold text-background focus:not-sr-only focus:absolute focus:top-3 focus:left-[max(0.75rem,env(safe-area-inset-left))] focus:z-10"
       >
         Skip to content
       </a>
@@ -93,17 +94,13 @@ function Footer() {
   );
 }
 
+/** At the bottom edge, except where Convert is. There, the message is in the page, below the files. */
 function UpdatePrompt() {
-  const updateWaiting = useOffline((state) => state.updateWaiting);
-  const update = useOffline((state) => state.update);
+  const { pathname } = useLocation();
+  const converting = useConverter((state) => state.items.length > 0) && pathname === '/';
   return (
-    <div role="status" className="fixed inset-x-4 bottom-4 z-10 flex justify-center">
-      {updateWaiting && (
-        <p className="leaf-sm flex items-center gap-4 border border-border bg-background py-2 pr-2 pl-5 shadow-lg">
-          A new version is ready.
-          <Button onClick={update}>Reload</Button>
-        </p>
-      )}
+    <div role="status" className="update-toast">
+      {!converting && <UpdateMessage className="shadow-lg" />}
     </div>
   );
 }

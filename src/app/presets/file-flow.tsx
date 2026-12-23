@@ -11,6 +11,7 @@ import { startRun } from '../activity.ts';
 import { LIMITS } from '../converter/store.ts';
 import { Drop } from '../pdf/drop.tsx';
 import { PDF_LIMITS, preparePdf, runPdf } from '../pdf/runner.ts';
+import { unbroken } from '../units.ts';
 import { Result } from './common.tsx';
 import { ask, preparePresets } from './runner.ts';
 
@@ -71,7 +72,7 @@ export function FileFlow({ preset }: { preset: Preset }) {
       {busy && <p role="status">Working…</p>}
       {result?.ok === false && (
         <p role="alert" className="font-semibold">
-          {result.message}
+          {unbroken(result.message)}
         </p>
       )}
       {strong !== undefined && (
