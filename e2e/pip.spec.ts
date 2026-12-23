@@ -1,0 +1,273 @@
+import type { Page } from '@playwright/test';
+import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+
+const SCENE = 'src/engine/fixtures/scene.png';
+const panel = (page: Page) => page.locator('.drop-panel');
+const drawing = (page: Page) => page.getByTestId('pip').locator('svg');
+const small = (page: Page) => page.getByTestId('pip-result').locator('svg');
+
+/** Holds or drops a JPG somewhere on the page. */
+async function drag(page: Page, type: 'dragover' | 'drop', x: number, y: number): Promise<void> {
+  await page.evaluate(
+    ([kind, clientX, clientY]) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(['x'], 'holiday.jpg', { type: 'image/jpeg' }));
+      const target = document.elementFromPoint(clientX, clientY) ?? document.body;
+      target.dispatchEvent(
+        new DragEvent(kind, { bubbles: true, cancelable: true, clientX, clientY, dataTransfer }),
+      );
+    },
+    [type, x, y] as const,
+  );
+}
+
+/** Notes whether the tongue is ever shown. It is gone again in half a second. */
+async function watchForTongue(page: Page): Promise<() => Promise<boolean>> {
+  await page.evaluate(() => {
+    new MutationObserver((changes) => {
+      const added = changes.flatMap((change) => [...change.addedNodes]);
+      if (added.some((node) => (node as Element).className === 'pip-overlay')) {
+        document.body.dataset['tongue'] = 'shown';
+      }
+    }).observe(document.body, { childList: true });
+  });
+  return () => page.evaluate(() => document.body.dataset['tongue'] === 'shown');
+}
+
+/** Text and controls that any drawn part of Pip is on top of. */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    const parts = [...document.querySelectorAll('.pip-stage svg :is(path, circle, rect)')]
+      .filter((part) => part.closest('clipPath') === null)
+      .map((part) => {
+        const box = part.getBoundingClientRect();
+        // Below the edge that Pip holds, only the fingers can be seen.
+        const stage = part.closest('.pip-stage')?.getBoundingClientRect();
+        const { left, right, top } = box;
+        return { left, right, top, bottom: Math.min(box.bottom, stage?.bottom ?? 0) };
+      });
+    const things: [string, DOMRect][] = [];
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = words.nextNode(); node !== null; node = words.nextNode()) {
+      if (node.textContent?.trim() === '') continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const box of range.getClientRects()) things.push([node.textContent ?? '', box]);
+    }
+    for (const control of document.querySelectorAll('a, button, input, select, .format-chip')) {
+      things.push([control.outerHTML.slice(0, 80), control.getBoundingClientRect()]);
+    }
+    return things
+      .filter(([, box]) =>
+        parts.some(
+          (part) =>
+            box.width > 1 &&
+            box.left < part.right &&
+            box.right > part.left &&
+            box.top < part.bottom &&
+            box.bottom > part.top,
+        ),
+      )
+      .map(([name]) => name);
+  });
+
+for (const width of [360, 390, 768, 1024, 1440]) {
+  test(`Pip holds the panel's edge and covers nothing at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const box = await page.locator('.drop-panel').boundingBox();
+    const pip = await page.getByTestId('pip').boundingBox();
+    if (box === null || pip === null) throw new Error('Pip or the panel is missing');
+    // The drawing's edge line is on the panel's real edge.
+    expect(Math.abs(pip.y + (pip.width * 400) / 480 - box.y)).toBeLessThan(1);
+    expect(await covered(page)).toEqual([]);
+    // As far as Pip ever leans while watching: towards the far corner of the panel, and up.
+    for (const [x, y] of [
+      [box.x + 4, box.y + 200],
+      [width - 4, 4],
+    ] as const) {
+      await drag(page, 'dragover', x, y);
+      await expect(drawing(page)).toHaveAttribute('data-busy');
+      expect(await covered(page)).toEqual([]);
+    }
+
+    // The small one holds the first file's edge, and covers nothing with its hands in the air.
+    await page.getByTestId('file-input').setInputFiles([SCENE, 'src/engine/fixtures/cutout.png']);
+    await page.getByRole('button', { name: /^Convert 2 files/ }).click();
+    await expect(small(page)).toHaveAttribute('data-mood', 'success');
+    await expect(page.getByRole('button', { name: 'Download all as ZIP' })).toBeVisible();
+    await expect(small(page)).toBeInViewport({ ratio: 0.9 });
+    expect(await covered(page)).toEqual([]);
+    const card = await page.getByRole('listitem').filter({ hasText: 'scene.webp' }).boundingBox();
+    const held = await page.getByTestId('pip-result').boundingBox();
+    if (card === null || held === null) throw new Error('Pip or the file is missing');
+    expect(Math.abs(held.y + (held.width * 400) / 480 - card.y)).toBeLessThan(1);
+  });
+}
+
+test('both eyes follow a file, and the tongue fetches it from where it was dropped', async ({
+  page,
+}) => {
+  await page.clock.install({ time: 0 });
+  await page.goto('/');
+  await expect(drawing(page)).toBeVisible();
+  await page.clock.pauseAt(60_000);
+  const box = await page.locator('.drop-panel').boundingBox();
+  if (box === null) throw new Error('no panel');
+  const at = { x: Math.round(box.x + 90), y: Math.round(box.y + 60) };
+
+  const pupil = (side: string) =>
+    page.locator(`[data-testid="pip"] [data-part="${side}Pupil"]`).getAttribute('transform');
+  await drag(page, 'dragover', at.x, at.y);
+  await page.clock.runFor(100);
+  expect(await pupil('left')).not.toBe(await pupil('right'));
+  // Pip and the panel wear the file's color for now. What it will be converted to is the same.
+  await expect(panel(page)).toHaveAttribute('data-skin', 'jpg');
+  await expect(page.getByTestId('pip')).toHaveAttribute('data-skin', 'jpg');
+  await expect(page.getByText('Let go. It’s hungry.')).toBeVisible();
+  const format = await page.locator('input[name="format"]:checked').evaluate((input) => {
+    return input.parentElement?.textContent.toLowerCase();
+  });
+  expect(format).toBe('webp');
+
+  await drag(page, 'drop', at.x, at.y);
+  // Time stands still here, so the file was added without waiting for Pip.
+  await expect(page.getByRole('listitem').filter({ hasText: 'holiday.jpg' })).toBeVisible();
+  const file = await page.locator('.pip-file').boundingBox();
+  if (file === null) throw new Error('no file');
+  expect(Math.abs(file.x + file.width / 2 - at.x)).toBeLessThan(2);
+  expect(Math.abs(file.y + file.height / 2 - at.y)).toBeLessThan(2);
+
+  await page.clock.runFor(260);
+  const tip = await page.locator('.pip-tongue > span').boundingBox();
+  if (tip === null) throw new Error('no tongue');
+  expect(Math.hypot(tip.x + tip.width / 2 - at.x, tip.y + tip.height / 2 - at.y)).toBeLessThan(12);
+
+  await page.clock.runFor(400);
+  await expect(page.locator('.pip-overlay')).toHaveCount(0);
+  await expect(panel(page)).not.toHaveAttribute('data-skin');
+  await expect(page.getByTestId('pip')).not.toHaveAttribute('data-skin');
+  await page.clock.runFor(300);
+  await expect(drawing(page)).not.toHaveAttribute('data-busy');
+});
+
+test('a file that is taken away again changes nothing', async ({ page }) => {
+  await page.clock.install({ time: 0 });
+  await page.goto('/');
+  await expect(drawing(page)).toBeVisible();
+  await page.clock.pauseAt(60_000);
+  await drag(page, 'dragover', 200, 300);
+  await expect(panel(page)).toHaveAttribute('data-skin');
+  // Nothing more is heard of it, as when it's carried out of the window.
+  await page.clock.runFor(1600);
+  await expect(panel(page)).not.toHaveAttribute('data-skin');
+  await expect(drawing(page)).not.toHaveAttribute('data-busy');
+  await expect(page.getByRole('heading', { name: 'Drop pictures here.' })).toBeVisible();
+});
+
+test('a picked file is fetched from the button, and Pip shows how it went', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const tongue = await watchForTongue(page);
+  await page.getByTestId('file-input').setInputFiles(SCENE);
+  await expect.poll(tongue).toBe(true);
+  await page.getByRole('button', { name: /^Convert 1 file/ }).click();
+  await expect(small(page)).toHaveAttribute('data-mood', 'success');
+  await expect(page.locator('.pip-overlay')).toHaveCount(0);
+  await expect(small(page)).not.toHaveAttribute('data-mood');
+
+  await page.getByTestId('file-input').setInputFiles('src/engine/fixtures/cmyk.jpg');
+  await page.getByRole('button', { name: /^Convert 1 file/ }).click();
+  await expect(small(page)).toHaveAttribute('data-mood', 'error');
+});
+
+test('Pip does not celebrate a run that was cancelled', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('file-input').setInputFiles(SCENE);
+  await page.getByRole('button', { name: /^Convert 1 file/ }).click();
+  await expect(small(page)).toHaveAttribute('data-mood', 'success');
+  await expect(small(page)).not.toHaveAttribute('data-mood');
+  // One is done already. The others are stopped at once.
+  await page.getByTestId('file-input').setInputFiles(Array<string>(6).fill(SCENE));
+  await expect(page.getByRole('button', { name: /^Convert 6 files/ })).toBeEnabled();
+  // Pressed from inside the page, since files this small are done before a real click gets there.
+  await page.evaluate(async () => {
+    const button = (name: string) =>
+      [...document.querySelectorAll('button')].find((each) => each.textContent.startsWith(name));
+    button('Convert 6')?.click();
+    while (button('Cancel all') === undefined) await new Promise((next) => setTimeout(next));
+    button('Cancel all')?.click();
+  });
+  await expect(page.getByRole('button', { name: /^Convert \d files? to/ })).toBeVisible();
+  await expect(small(page)).not.toHaveAttribute('data-mood');
+});
+
+test('with reduced motion there is no tongue, and poses change without movement', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const tongue = await watchForTongue(page);
+  await page.getByTestId('file-input').setInputFiles(SCENE);
+  const arm = page.locator('[data-testid="pip-result"] [data-part="leftArm"]');
+  const holding = (await arm.getAttribute('d')) ?? '';
+  await page.getByRole('button', { name: /^Convert 1 file/ }).click();
+  await expect(small(page)).toHaveAttribute('data-mood', 'success');
+  await expect(arm).not.toHaveAttribute('d', holding);
+  const raised = await arm.getAttribute('d');
+  await page.waitForTimeout(600);
+  expect(await arm.getAttribute('d')).toBe(raised);
+  expect(await tongue()).toBe(false);
+});
+
+test('catching a file stays smooth on a CPU slowed six times', async ({
+  page,
+  browserName,
+}, info) => {
+  test.skip(browserName !== 'chromium', 'CPU throttling is a Chromium feature');
+  await page.goto('/');
+  await expect(drawing(page)).toBeVisible();
+  // Saving megabytes for offline use at the same time would be measured too.
+  await waitUntilSavedOffline(page);
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  // A file is waved about for a second and dropped, three times.
+  const frames = await page.evaluate(async () => {
+    const all: number[] = [];
+    const data = new DataTransfer();
+    data.items.add(new File(['x'], 'holiday.jpg', { type: 'image/jpeg' }));
+    const send = (kind: string, clientX: number, clientY: number) => {
+      const init = { bubbles: true, cancelable: true, clientX, clientY, dataTransfer: data };
+      document.querySelector('.drop-panel')?.dispatchEvent(new DragEvent(kind, init));
+    };
+    const frame = () => new Promise<number>((done) => requestAnimationFrame(done));
+    for (let round = 0; round < 3; round++) {
+      const start = await frame();
+      let last = start;
+      let dropped = false;
+      while (last - start < 2400) {
+        const share = (last - start) / 1000;
+        if (share < 1) send('dragover', 100 + 600 * share, 300 + 300 * share);
+        else if (!dropped) {
+          dropped = true;
+          send('drop', 700, 600);
+        }
+        const now = await frame();
+        all.push(now - last);
+        last = now;
+      }
+    }
+    return all;
+  });
+  await client.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const sorted = [...frames].sort((a, b) => a - b);
+  const share = (part: number) => sorted[Math.floor((sorted.length - 1) * part)] ?? 0;
+  const report = `6x CPU: ${String(frames.length)} frames, median ${share(0.5).toFixed(1)}ms, p95 ${share(0.95).toFixed(1)}ms, worst ${share(1).toFixed(1)}ms`;
+  console.log(report);
+  info.annotations.push({ type: 'performance', description: report });
+  // As for the other animations: a frame over 100ms would be a visible stall. The longest frame is
+  // the one where the file joins the list, which is the app's own work.
+  expect(share(0.95)).toBeLessThan(100);
+});
