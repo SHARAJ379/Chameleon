@@ -38,6 +38,25 @@ export function forget404(consoleProblems: string[]): void {
   consoleProblems.length = 0;
 }
 
+/** Buttons on the page whose icon is less than 6px from their label. */
+export function tightIcons(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('.btn')].flatMap((button) => {
+      const icon = button.querySelector('svg.lucide')?.getBoundingClientRect();
+      const text = [
+        ...button.childNodes,
+        ...(button.querySelector('.btn-label, a')?.childNodes ?? []),
+      ].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() !== '');
+      if (icon === undefined || icon.width === 0 || text === undefined) return [];
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const label = range.getBoundingClientRect();
+      const gap = Math.max(label.left - icon.right, icon.left - label.right);
+      return gap < 6 ? [`${text.textContent?.trim() ?? ''}: ${gap.toFixed(1)}px`] : [];
+    }),
+  );
+}
+
 /** Waits for the badge that says the app is saved. The footer mentions working offline too. */
 export async function waitUntilSavedOffline(page: Page): Promise<void> {
   // Every codec is saved too, several megabytes in all, which takes a while on a busy machine.
