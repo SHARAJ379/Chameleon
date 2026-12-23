@@ -14,6 +14,7 @@ test('buttons and chips are at least 44px', async ({ page }) => {
     page.getByRole('button', { name: /^Switch to (dark|light) theme$/ }),
     page.getByRole('button', { name: /^Convert 2 files/ }),
     page.getByRole('button', { name: 'Clear all' }),
+    page.getByRole('button', { name: /^File size and settings/ }),
     page.getByText('JPG', { exact: true }),
   ];
   for (const target of targets) {

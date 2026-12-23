@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { preview } from 'vite';
 import { integrityOf } from '../build/integrity.ts';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { coveredAt, expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 /** A copy of the site on a server of its own, which can be changed as if publishing. */
 async function site(outDir: string) {
@@ -75,6 +75,22 @@ test('updating one tab doesn’t reload another that has a file open', async ({
     }
     await busy.getByTestId('file-input').setInputFiles('src/engine/fixtures/scene.jpg');
     await expect(busy.getByText('scene.jpg').first()).toBeVisible();
+    // With a file open the message is in the page, so it's never on top of Convert.
+    const convert = busy.getByRole('button', { name: /^Convert 1 file/ });
+    await expect(convert).toBeEnabled();
+    for (const open of ['false', 'true']) {
+      const row = busy.getByRole('button', { name: /^File size and settings/ });
+      if ((await row.getAttribute('aria-expanded')) !== open) await row.click();
+      for (const [width, height] of [
+        [360, 640],
+        [740, 360],
+        [1280, 720],
+      ] as const) {
+        await busy.setViewportSize({ width, height });
+        expect(await coveredAt(convert), `${String(width)}×${String(height)}`).toEqual([]);
+      }
+    }
+    await expect(offer(busy)).toContainText('Reloading clears these files.');
 
     await page.reload();
     await expect(offer(page)).toBeVisible();

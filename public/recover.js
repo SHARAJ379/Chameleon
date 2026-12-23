@@ -141,7 +141,16 @@
     Object.assign(
       box.style,
       running
-        ? { position: 'fixed', inset: 'auto 0 0', zIndex: '20', borderTop: `3px solid ${ink}` }
+        ? {
+            position: 'fixed',
+            inset: 'auto 0 0',
+            zIndex: '20',
+            borderTop: `3px solid ${ink}`,
+            // Clear of a phone's notch and home indicator.
+            paddingRight: 'max(1.25rem, env(safe-area-inset-right))',
+            paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+            paddingLeft: 'max(1.25rem, env(safe-area-inset-left))',
+          }
         : { maxWidth: '34rem', margin: '15vh auto 0' },
     );
 
@@ -181,8 +190,10 @@
     box.append(title, text, button);
     if (!running) document.getElementById('root')?.setAttribute('hidden', '');
     document.body.append(box);
-    // Room to scroll the end of the page out from under the message.
-    if (running) document.body.style.paddingBottom = `${box.offsetHeight}px`;
+    if (!running) return;
+    // Room to scroll the end of the page out from under the message, and to keep Convert above it.
+    document.body.style.paddingBottom = `${box.offsetHeight}px`;
+    root.style.setProperty('--message-height', `${box.offsetHeight}px`);
   };
 
   // The scripts and styles in the page itself. These events don't bubble, but they can be captured.

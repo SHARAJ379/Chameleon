@@ -34,8 +34,11 @@ interface Converter {
   busy: boolean;
   /** How many loads of codecs are under way. */
   loading: number;
+  /** Whether the settings were opened or folded. Null until then. Never saved on the device. */
+  settingsOpen: boolean | null;
   addFiles: (files: Iterable<File>) => void;
   change: (settings: Partial<Settings>) => void;
+  showSettings: (open: boolean) => void;
   remove: (id: string) => void;
   clear: () => void;
   convert: () => Promise<void>;
@@ -118,6 +121,7 @@ export const useConverter = create<Converter>()((set, get) => {
     settings: DEFAULTS,
     busy: false,
     loading: 0,
+    settingsOpen: null,
 
     addFiles: (files) => {
       const added: Item[] = [...files].map((file) => ({
@@ -147,6 +151,10 @@ export const useConverter = create<Converter>()((set, get) => {
         settings: { ...settings, ...change },
         items: items.map(reset),
       }));
+    },
+
+    showSettings: (open) => {
+      set({ settingsOpen: open });
     },
 
     remove: (id) => {

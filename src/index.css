@@ -133,6 +133,9 @@
 @layer base {
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    /* The page reaches the edges of the screen, so it keeps itself clear of a notch and the like. */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
   }
   h1,
   h2 {
@@ -187,6 +190,54 @@
   .drop-panel[data-over='true'] {
     outline: 4px dashed var(--on-skin);
     outline-offset: -14px;
+  }
+
+  /* The Convert button. While the settings above it are on the screen, it stays at the bottom edge.
+     It comes before Pip, the files and everything below them, so it can't cover any of those: a
+     sticky element only ever moves back over what comes before it, and never out of its parent. */
+  .convert-bar {
+    --space: 0.75rem;
+    /* How much further a phone's home indicator reaches than the space below the button. */
+    --indicator: max(0px, env(safe-area-inset-bottom, 0px) - var(--space));
+    @apply sticky z-10 -mx-4 flex flex-wrap items-center gap-x-3 border-t-2 border-border bg-background px-4 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12;
+    padding-block: var(--space);
+    /* public/recover.js sets this to the height of its own message at the bottom edge. */
+    bottom: max(var(--indicator), var(--message-height, 0px));
+    /* The strip beside the indicator. It takes no room, because the browser changes its height while
+       the page is scrolled, and the files would jump each time. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 100% 0 auto;
+      height: var(--indicator);
+      background: inherit;
+    }
+    /* Back at its own place, below the settings, while a number is typed. It can't cover the field. */
+    &[data-typing] {
+      position: relative;
+      bottom: 0;
+    }
+    /* A phone on its side has little height to give away. */
+    @media (height < 30rem) {
+      --space: 0.375rem;
+    }
+  }
+  /* Drawn over that strip where the bar is at its own place in the page. */
+  .after-convert-bar {
+    position: relative;
+    z-index: 10;
+  }
+  /* What the keyboard moves to is scrolled to where the bar doesn't cover it. */
+  .settings :is(input, select) {
+    scroll-margin-bottom: 7rem;
+  }
+
+  .update-toast {
+    position: fixed;
+    inset: auto 1rem max(1rem, env(safe-area-inset-bottom));
+    z-index: 10;
+    display: flex;
+    justify-content: center;
   }
 
   .field {
