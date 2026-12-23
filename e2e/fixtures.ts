@@ -43,11 +43,10 @@ export function tightIcons(page: Page): Promise<string[]> {
   return page.evaluate(() =>
     [...document.querySelectorAll('.btn')].flatMap((button) => {
       const icon = button.querySelector('svg.lucide')?.getBoundingClientRect();
-      const text = [
-        ...button.childNodes,
-        ...(button.querySelector('.btn-label, a')?.childNodes ?? []),
-      ].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() !== '');
-      if (icon === undefined || icon.width === 0 || text === undefined) return [];
+      const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      let text = texts.nextNode();
+      while (text?.textContent?.trim() === '') text = texts.nextNode();
+      if (icon === undefined || icon.width === 0 || text === null) return [];
       const range = document.createRange();
       range.selectNodeContents(text);
       const label = range.getBoundingClientRect();

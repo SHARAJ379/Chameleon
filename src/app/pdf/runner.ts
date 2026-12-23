@@ -111,7 +111,11 @@ export function runPdf(
         // A job can't be interrupted, so cancelling replaces the worker.
         const discard = () => {
           worker.terminate();
-          void loadedWorker().then((next) => idle.push(next));
+          // It may not load, such as when the page is being left. The next job then starts its own.
+          loadedWorker().then(
+            (next) => idle.push(next),
+            () => undefined,
+          );
         };
         cancel = () => {
           discard();

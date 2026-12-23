@@ -1,9 +1,9 @@
-import { CircleCheck, CircleX, Download, ExternalLink, TriangleAlert } from 'lucide-react';
+import { CircleCheck, CircleX, ExternalLink, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Made } from '@/engine/preset/types.ts';
 import { passes, type Check } from '@/presets/validate.ts';
-import { Button } from '@/ui/primitives/button.tsx';
 import { REPO_URL } from '../links.ts';
+import { SaveLink } from '../save-link.tsx';
 import { formatBytes, unbroken } from '../units.ts';
 
 export function CycleNote() {
@@ -147,12 +147,12 @@ export function Result({ made, checkYourself }: { made: Made; checkYourself: rea
           {isPicture && (
             <img src={url} alt="The new file" className="max-h-72 max-w-full self-start border" />
           )}
-          <Button asChild variant={ok && !resized ? 'default' : 'ghost'} className="self-start">
-            <a href={url} download={made.name}>
-              <Download aria-hidden="true" /> {ok && !resized ? 'Download' : 'Download anyway'}{' '}
-              {made.name}
-            </a>
-          </Button>
+          <SaveLink
+            url={url}
+            name={made.name}
+            label={ok && !resized ? 'Download' : 'Download anyway'}
+            variant={ok && !resized ? 'default' : 'ghost'}
+          />
           <p className="text-sm text-muted-foreground">{formatBytes(made.blob.size)}</p>
         </>
       )}

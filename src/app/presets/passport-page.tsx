@@ -1,4 +1,3 @@
-import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { arrange, PAPERS, type Paper } from '@/engine/preset/sheet.ts';
@@ -7,6 +6,7 @@ import { Button } from '@/ui/primitives/button.tsx';
 import { startRun } from '../activity.ts';
 import { LIMITS } from '../converter/store.ts';
 import { ToolPage } from '../pdf/tool-page.tsx';
+import { SaveLink } from '../save-link.tsx';
 import { unbroken } from '../units.ts';
 import { CycleNote, ReportLink, Verified, Warnings, useUrl } from './common.tsx';
 import { PictureInput } from './picture-input.tsx';
@@ -129,11 +129,7 @@ function Sheet({
         <section aria-label="Result" className="flex flex-col items-start gap-3">
           <Warnings warnings={result.warnings} />
           <img src={url} alt="The photo sheet" className="max-h-96 max-w-full border" />
-          <Button asChild>
-            <a href={url} download={result.name}>
-              <Download aria-hidden="true" /> Download {result.name}
-            </a>
-          </Button>
+          <SaveLink url={url} name={result.name} label="Download" />
         </section>
       )}
     </>
