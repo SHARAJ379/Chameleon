@@ -78,7 +78,7 @@ Expected failures, such as a corrupt file, are returned as a `ConversionError`. 
 
 Workbox saves every built file on the first visit. The "Works offline" badge appears only once that has finished.
 
-Updates wait for the user to choose "Reload". Reloading automatically could throw away files someone is working on. When one tab updates, the others follow only if nothing is open in them.
+Updates wait for the user to choose "Reload". Reloading automatically could throw away files someone is working on. When one tab updates, the others follow only if nothing is open in them. The message is at the bottom edge of the screen, or below the files once there are any, because Convert is at the bottom edge then.
 
 The list of files to save includes a hash of each one's content (`build/integrity.ts`). The browser refuses a file that doesn't match, and then saves nothing, so a copy never mixes two versions. The one from before stays in use until the new one is whole.
 
@@ -103,6 +103,8 @@ For a few seconds after a deploy, some of Cloudflare's servers have the new vers
 - **Pip**, the mascot, is drawn from numbers in `src/ui/mascot/pip-pose.ts`. `pip-motion.ts` moves those numbers on springs, and only runs while something moves. A color change travels from head to tail, using the `data-wave` delays, and the lines on the belly are set differently for each format.
 - **Catching a file.** `src/app/converter/pip-stage.tsx` connects Pip to the drop zone. The file is added first, so nothing waits for the show. Until it is swallowed, `worn` in `src/ui/appearance.ts` puts the file's own color on Pip and the panel; the chosen format doesn't change. With reduced motion there is no tongue, and poses change without movement.
 - **Checking the movement.** `node scripts/record-pip.ts <folder>` writes every frame as a picture.
+- **Convert stays in reach.** Its bar is `sticky` inside the settings, so it can only ever be on top of a setting: not of Pip, the files or the privacy panel. It goes back below them while a number is typed with a keyboard on the screen (`use-typing.ts`), stays clear of a phone's home indicator, and sits above the message of `recover.js`. After a press the page moves to the file, and stops as soon as the person scrolls (`glide.ts`).
+- **Units stay with their number.** Text from the engine or a preset goes through `unbroken` in `src/app/units.ts`, so that "597 KB" or "4000 × 3000" is never split over two lines. The browser tests look for any that could be.
 - **Leaf corners.** Two opposite corners are round and two are nearly square. It's the only corner style.
 - **Reordering.** Dragging uses dnd-kit. The keyboard doesn't: its version works out places from the scroll position, which goes wrong while the page is still scrolling. `src/app/pdf/sortable.tsx` counts places instead.
 - **Theme.** Light, unless dark was chosen with the switch; the system's preference isn't used. `public/theme-init.js` sets it before first paint. It's a separate file because the policy blocks inline scripts.
