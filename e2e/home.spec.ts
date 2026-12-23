@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { FAQ } from '../src/app/home/faq.ts';
 import { CATEGORIES, TOOLS } from '../src/app/tools.ts';
-import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, splitUnits, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const SITE = 'https://chameleon.sharajrsudp.workers.dev';
 
@@ -56,6 +56,7 @@ for (const width of [360, 768, 1440]) {
         .locator('th, td')
         .evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).length);
       expect(spill, 'table cells with text wider than the cell').toBe(0);
+      expect(await splitUnits(page)).toEqual([]);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations, theme).toEqual([]);
     }

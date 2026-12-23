@@ -10,6 +10,7 @@ import { startRun } from '../activity.ts';
 import { LIMITS } from '../converter/store.ts';
 import { NotFoundPage } from '../not-found-page.tsx';
 import { ToolPage } from '../pdf/tool-page.tsx';
+import { unbroken } from '../units.ts';
 import { CycleNote, ReportLink, Result, Verified, Warnings } from './common.tsx';
 import { ratiosFor } from './crop.ts';
 import { FileFlow } from './file-flow.tsx';
@@ -32,7 +33,7 @@ export function PresetPage() {
         <Verified source={preset.source} lastVerified={preset.lastVerified} />
         {preset.notes.map((note) => (
           <p key={note} className="text-sm">
-            {note}
+            {unbroken(note)}
           </p>
         ))}
         <ReportLink name={preset.name} url={preset.source.url} />
@@ -62,7 +63,7 @@ function describe({ formats, formatUnstated, pixels, sizeKB }: Preset): string {
   if (sizeKB?.min !== undefined && sizeKB.max !== undefined) {
     parts.push(`${String(sizeKB.min)}–${String(sizeKB.max)} KB`);
   } else if (sizeKB?.max !== undefined) parts.push(`at most ${String(sizeKB.max)} KB`);
-  return `${parts.join(', ')}.`;
+  return unbroken(`${parts.join(', ')}.`);
 }
 
 export function Make({ preset, file, crop }: { preset: Preset; file: File; crop: Rect }) {
@@ -99,7 +100,7 @@ export function Make({ preset, file, crop }: { preset: Preset; file: File; crop:
       </Button>
       {result?.ok === false && (
         <div role="alert" className="flex flex-col gap-3">
-          <p className="font-semibold">{result.message}</p>
+          <p className="font-semibold">{unbroken(result.message)}</p>
           {offer !== undefined && (
             <Offer
               key={`${String(offer.width)}x${String(offer.height)}`}

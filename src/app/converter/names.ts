@@ -9,9 +9,3 @@ export function outputName(
   for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base} (${String(n)}).${extension}`;
   return name;
 }
-
-export function formatBytes(bytes: number): string {
-  if (bytes < 1000) return `${String(bytes)} B`;
-  if (bytes < 999_500) return `${String(Math.round(bytes / 1000))} KB`;
-  return `${(bytes / 1e6).toFixed(1)} MB`;
-}

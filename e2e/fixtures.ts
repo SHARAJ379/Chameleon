@@ -57,6 +57,54 @@ export function tightIcons(page: Page): Promise<string[]> {
   );
 }
 
+/**
+ * Numbers with their unit, dimensions and ranges that a line could break in, whatever the width. Each
+ * is laid out once more in no width at all, where a browser takes every break that it may.
+ */
+export function splitUnits(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const number = String.raw`\d[\d.,]*`;
+    const joined = String.raw`[\s\u2060]*[×–-][\s\u2060]*${number}`;
+    const unit = String.raw`\s?(?:%|(?:[KMG]?B|bytes?|million|pixels?|px|mm|cm|inch(?:es)?|dpi|pages?)\b)`;
+    const measure = new RegExp(`${number}(?:(?:${joined})+(?:${unit})*|(?:${unit})+)`, 'g');
+
+    // Each block with its whole text, which can come in many pieces, and whether each letter wraps.
+    const blocks = new Map<Element, { text: string; wraps: boolean[] }>();
+    const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = nodes.nextNode(); node !== null; node = nodes.nextNode()) {
+      const parent = node.parentElement;
+      if (parent === null || parent.getClientRects().length === 0) continue;
+      let element: Element = parent;
+      while (getComputedStyle(element).display === 'inline' && element.parentElement !== null) {
+        element = element.parentElement;
+      }
+      const block = blocks.get(element) ?? { text: '', wraps: [] };
+      blocks.set(element, block);
+      const wraps = !['nowrap', 'pre'].includes(getComputedStyle(parent).whiteSpace);
+      const text = node.textContent ?? '';
+      block.text += text;
+      block.wraps.push(...Array<boolean>(text.length).fill(wraps));
+    }
+
+    const probe = document.createElement('div');
+    Object.assign(probe.style, { position: 'absolute', width: '0', visibility: 'hidden' });
+    document.body.append(probe);
+    const range = document.createRange();
+    const split: string[] = [];
+    for (const { text, wraps } of blocks.values()) {
+      for (const { 0: found, index } of text.matchAll(measure)) {
+        if (!wraps.slice(index, index + found.length).includes(true)) continue;
+        probe.textContent = found;
+        range.selectNodeContents(probe);
+        const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)));
+        if (lines.size > 1) split.push(found);
+      }
+    }
+    probe.remove();
+    return split;
+  });
+}
+
 /** Waits for the badge that says the app is saved. The footer mentions working offline too. */
 export async function waitUntilSavedOffline(page: Page): Promise<void> {
   // Every codec is saved too, several megabytes in all, which takes a while on a busy machine.

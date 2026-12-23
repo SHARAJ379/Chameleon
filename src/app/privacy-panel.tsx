@@ -42,7 +42,7 @@ export function PrivacyPanel() {
       <Icon className="size-10 shrink-0 text-skin-ink" aria-hidden="true" />
       <div>
         <h2 id="privacy-heading" className="text-3xl leading-none">
-          {isClean ? '0 bytes uploaded' : 'Something contacted another server'}
+          {isClean ? '0\u00a0bytes uploaded' : 'Something contacted another server'}
         </h2>
         <p className="mt-2 max-w-[68ch] text-sm text-muted-foreground">
           From your browser’s own list of what this page requested: <b>{outside.length}</b> requests

@@ -2,7 +2,7 @@ import { Archive, Download, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import type { PdfDone } from '@/engine/pdf/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
-import { formatBytes } from '../converter/names.ts';
+import { formatBytes, unbroken } from '../units.ts';
 import type { Job } from './use-job.ts';
 
 /** More than this and the list is in the ZIP only. */
@@ -43,7 +43,7 @@ export function RunBar({
       {result?.ok === false && (
         <p role="alert" className="flex gap-2 font-semibold">
           <TriangleAlert className="size-5 shrink-0 translate-y-0.5" aria-hidden="true" />
-          {result.message}
+          {unbroken(result.message)}
         </p>
       )}
       {result?.ok === true && <Done result={result} />}
@@ -78,7 +78,7 @@ function Done({ result }: { result: PdfDone }) {
       {warnings.map((warning) => (
         <p key={warning} className="flex gap-2 text-sm">
           <TriangleAlert className="size-4 shrink-0 translate-y-0.5" aria-hidden="true" />
-          {warning}
+          {unbroken(warning)}
         </p>
       ))}
       {links.zip !== null && (

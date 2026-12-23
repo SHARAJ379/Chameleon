@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import type { Made } from '@/engine/preset/types.ts';
 import { passes, type Check } from '@/presets/validate.ts';
 import { Button } from '@/ui/primitives/button.tsx';
-import { formatBytes } from '../converter/names.ts';
 import { REPO_URL } from '../links.ts';
+import { formatBytes, unbroken } from '../units.ts';
 
 export function CycleNote() {
   return (
@@ -86,7 +86,7 @@ export function Warnings({ warnings }: { warnings: readonly string[] }) {
   return warnings.map((warning) => (
     <p key={warning} className="flex gap-2 text-sm">
       <TriangleAlert className="size-4 shrink-0 translate-y-0.5" aria-hidden="true" />
-      {warning}
+      {unbroken(warning)}
     </p>
   ));
 }
@@ -118,7 +118,8 @@ export function Result({ made, checkYourself }: { made: Made; checkYourself: rea
                 <b>
                   {label}: {word}.
                 </b>{' '}
-                {actual} <span className="text-muted-foreground">(rule: {wanted})</span>
+                {unbroken(actual)}{' '}
+                <span className="text-muted-foreground">(rule: {unbroken(wanted)})</span>
               </span>
             </li>
           );
@@ -129,7 +130,7 @@ export function Result({ made, checkYourself }: { made: Made; checkYourself: rea
           <p className="font-semibold">Check these yourself. Software can’t judge them:</p>
           <ul className="list-disc pl-6">
             {checkYourself.map((rule) => (
-              <li key={rule}>{rule}</li>
+              <li key={rule}>{unbroken(rule)}</li>
             ))}
           </ul>
         </div>

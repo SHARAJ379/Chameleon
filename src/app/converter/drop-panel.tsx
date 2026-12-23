@@ -109,8 +109,8 @@ export function DropPanel() {
             }}
           />
           <p className="mt-4 max-w-[40ch] leading-snug">
-            JPG, PNG, WebP, AVIF, GIF, BMP and HEIC, up to {LIMITS.bytes / 1e6} MB and{' '}
-            {LIMITS.pixels / 1e6} million pixels each.
+            JPG, PNG, WebP, AVIF, GIF, BMP and HEIC, up to {LIMITS.bytes / 1e6}&nbsp;MB and{' '}
+            {LIMITS.pixels / 1e6}&nbsp;million&nbsp;pixels each.
           </p>
         </div>
         <fieldset disabled={busy} className="mt-7">

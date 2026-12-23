@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { preview } from 'vite';
-import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, splitUnits, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const pdf = (name: string) => `src/engine/fixtures/pdf/${name}`;
 
@@ -27,6 +27,7 @@ function watch(page: Page): string[] {
 async function run(page: Page, button: string): Promise<void> {
   await page.getByRole('button', { name: button, exact: true }).click();
   await expect(page.getByRole('region', { name: 'Result' })).toBeVisible({ timeout: 60_000 });
+  expect(await splitUnits(page)).toEqual([]);
 }
 
 async function download(page: Page, name: string): Promise<Buffer> {
@@ -133,6 +134,7 @@ test('compresses lightly, and says when a size is out of reach', async ({ page }
   await page.getByLabel('Largest size in KB').fill('1');
   await page.getByRole('button', { name: 'Compress', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('can’t get this under 1 KB');
+  expect(await splitUnits(page)).toEqual([]);
   expect(requests).toEqual([]);
 });
 

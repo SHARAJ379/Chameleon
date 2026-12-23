@@ -1,7 +1,7 @@
 import { FileImage, FileText, Lock, TriangleAlert, X } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Button } from '@/ui/primitives/button.tsx';
-import { formatBytes } from '../converter/names.ts';
+import { formatBytes, unbroken } from '../units.ts';
 import type { PdfFile } from './use-files.ts';
 
 interface FileRowProps {
@@ -22,14 +22,14 @@ export function FileRow({ file, onRemove, onUnlock, handle }: FileRowProps) {
         <p className="text-sm text-muted-foreground">
           {formatBytes(file.file.size)}
           {file.status === 'ready' && file.isPdf
-            ? `, ${String(file.pages)} ${file.pages === 1 ? 'page' : 'pages'}`
+            ? unbroken(`, ${String(file.pages)} ${file.pages === 1 ? 'page' : 'pages'}`)
             : ''}
           {file.status === 'checking' ? ', opening' : ''}
         </p>
         {(file.status === 'error' || file.status === 'locked') && (
           <p role="alert" className="mt-1 flex gap-2 text-sm font-semibold">
             <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-            {file.message}
+            {unbroken(file.message)}
           </p>
         )}
         {file.status === 'locked' && <Unlock name={file.name} onUnlock={onUnlock} />}

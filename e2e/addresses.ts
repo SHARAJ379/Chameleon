@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { pages } from '../build/seo.ts';
-import { expect } from './fixtures.ts';
+import { expect, splitUnits } from './fixtures.ts';
 
 /** Every address with a page: each tool, each preset, privacy and home. */
 export const ADDRESSES = pages('src/presets').map(({ path }) => `/${path}`);
@@ -18,6 +18,7 @@ export async function checkAddresses(page: Page, addresses: readonly string[]): 
   for (const address of addresses) {
     expect((await page.goto(address))?.status(), address).toBe(200);
     await isShown(address, 'opened');
+    expect(await splitUnits(page), address).toEqual([]);
     // 304 means that the page the browser has is still the current one.
     expect([200, 304], address).toContain((await page.reload())?.status());
     await isShown(address, 'refreshed');

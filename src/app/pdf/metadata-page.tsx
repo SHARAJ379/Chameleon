@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Found } from '@/engine/metadata.ts';
 import { Button } from '@/ui/primitives/button.tsx';
+import { unbroken } from '../units.ts';
 import { Drop } from './drop.tsx';
 import { FoundList } from './metadata-choice.tsx';
 import { RunBar } from './results.tsx';
@@ -53,7 +54,7 @@ export function MetadataPage() {
       {chosen !== null && answer === null && <p role="status">Looking inside {chosen.name}…</p>}
       {answer?.state === 'failed' && (
         <p role="alert" className="font-semibold">
-          {answer.message}
+          {unbroken(answer.message)}
         </p>
       )}
       {chosen !== null && answer?.state === 'done' && (

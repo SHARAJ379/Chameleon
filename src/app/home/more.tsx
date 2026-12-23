@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { REPO_URL } from '../links.ts';
 import { CATEGORIES, TOOLS, type Tool } from '../tools.ts';
+import { unbroken } from '../units.ts';
 import { FAQ } from './faq.ts';
 import { TOOL_ICONS } from './tool-icons.ts';
 
@@ -155,7 +156,7 @@ function Comparison() {
                 {what}
               </th>
               <td className={`${cell} text-muted-foreground`}>{typical}</td>
-              <td className={`${cell} bg-muted font-semibold`}>{here}</td>
+              <td className={`${cell} bg-muted font-semibold`}>{unbroken(here)}</td>
             </tr>
           ))}
         </tbody>
@@ -178,7 +179,7 @@ function Questions() {
               />
             </summary>
             <p className="max-w-[68ch] pb-5">
-              {answer}
+              {unbroken(answer)}
               {link !== undefined && (
                 <>
                   {' '}

@@ -5,6 +5,7 @@ import { ACCEPT } from '@/engine/registry.ts';
 import { startRun } from '../activity.ts';
 import { LIMITS } from '../converter/store.ts';
 import { Drop } from '../pdf/drop.tsx';
+import { unbroken } from '../units.ts';
 import { Warnings, useUrl } from './common.tsx';
 import { CropTool } from './crop-tool.tsx';
 import { startingCrop, type Ratios } from './crop.ts';
@@ -80,7 +81,7 @@ export function PictureInput({ ratios, preferred, children }: Props) {
       {busy && <p role="status">Opening your picture…</p>}
       {error !== null && (
         <p role="alert" className="font-semibold">
-          {error}
+          {unbroken(error)}
         </p>
       )}
       {picture !== null && crop !== null && preview !== null && (

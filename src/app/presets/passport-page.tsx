@@ -7,6 +7,7 @@ import { Button } from '@/ui/primitives/button.tsx';
 import { startRun } from '../activity.ts';
 import { LIMITS } from '../converter/store.ts';
 import { ToolPage } from '../pdf/tool-page.tsx';
+import { unbroken } from '../units.ts';
 import { CycleNote, ReportLink, Verified, Warnings, useUrl } from './common.tsx';
 import { PictureInput } from './picture-input.tsx';
 import SIZES from './print-sizes.json';
@@ -63,15 +64,15 @@ export function PassportPage() {
       </div>
       <div className="flex flex-col gap-2">
         <p>
-          {count} photos per sheet. {size.head} The sheet layout is Chameleon’s own, not an official
-          rule.
+          {count} photos per sheet. {unbroken(size.head)} The sheet layout is Chameleon’s own, not
+          an official rule.
         </p>
         <Verified source={size.source} lastVerified={size.lastVerified} />
         <ReportLink name={size.name} url={size.source.url} />
         <p className="text-sm">
           For an Indian passport upload, use the{' '}
           <Link className="focus-ring underline" to="/presets/passport-india-photo">
-            630×810 pixel preset
+            630×810&nbsp;pixel preset
           </Link>
           . A printed Indian size is left out until there is a current official source for it.
         </p>
@@ -121,7 +122,7 @@ function Sheet({
       </Button>
       {result?.ok === false && (
         <p role="alert" className="font-semibold">
-          {result.message}
+          {unbroken(result.message)}
         </p>
       )}
       {result?.ok === true && url !== null && (
