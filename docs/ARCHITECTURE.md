@@ -104,6 +104,7 @@ For a few seconds after a deploy, some of Cloudflare's servers have the new vers
 - **Catching a file.** `src/app/converter/pip-stage.tsx` connects Pip to the drop zone. The file is added first, so nothing waits for the show. Until it is swallowed, `worn` in `src/ui/appearance.ts` puts the file's own color on Pip and the panel; the chosen format doesn't change. With reduced motion there is no tongue, and poses change without movement.
 - **Checking the movement.** `node scripts/record-pip.ts <folder>` writes every frame as a picture.
 - **Leaf corners.** Two opposite corners are round and two are nearly square. It's the only corner style.
+- **Reordering.** Dragging uses dnd-kit. The keyboard doesn't: its version works out places from the scroll position, which goes wrong while the page is still scrolling. `src/app/pdf/sortable.tsx` counts places instead.
 - **Theme.** Light, unless dark was chosen with the switch; the system's preference isn't used. `public/theme-init.js` sets it before first paint. It's a separate file because the policy blocks inline scripts.
 
 To add a format color, add a `data-skin` rule in `src/index.css` and an entry in `SKINS`. The browser tests then check its contrast in both themes.

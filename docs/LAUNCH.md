@@ -1,8 +1,15 @@
 # Launch posts
 
-Drafts. Before posting: replace `LIVE_URL`, check that the live site passes `npm run test:live`, and read each community's current rules on self-promotion and flair.
+Drafts. Before posting: check that the live site passes `npm run test:live`, and read each community's current rules on self-promotion and flair. The site is https://chameleon.sharajrsudp.workers.dev, and the recording to attach is `docs/assets/demo.gif`.
 
-Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR, audio and video are not built. Chameleon isn't affiliated with any exam body.
+Keep claims to what's true today:
+
+- **Images:** convert between JPG, PNG, WebP and AVIF, and from HEIC, GIF and BMP. Resize, set a target size, remove location and camera details.
+- **PDFs:** merge, split, organize, compress, sign, number, watermark, crop, protect, unlock, and turn into pictures or text.
+- **Exam and form presets:** 15, for JEE Main 2027, NEET UG 2026, CUET UG 2026, SSC CGL 2026 (signature only), UPSC, IBPS SO, the Indian passport and DigiLocker. NEET and CUET change to the 2027 rules when those are published ([issue 11](https://github.com/SHARAJ379/Chameleon/issues/11)), so don't promise them for 2027.
+- **Not built:** scanning with the camera (planned for after launch), documents, OCR, audio and video.
+
+Chameleon isn't affiliated with any exam body.
 
 ## Instagram (students)
 
@@ -12,11 +19,11 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 >
 > Chameleon resizes it on your own phone. Nothing is uploaded. Test it: open it once, wait for "Works offline", switch on airplane mode, and it still works.
 >
-> Presets for JEE Main, NEET, CUET, SSC, UPSC and IBPS forms, each with its official source and the date it was checked. Always confirm with the official notification. Not affiliated with any exam body.
+> Presets for JEE Main 2027, UPSC, IBPS SO and more, each with its official source and the date it was checked. Always confirm with the official notification. Not affiliated with any exam body.
 >
 > Free, no signup. Link in bio.
 >
-> #JEEMain #NEET #CUET #SSC #UPSC #IBPS #ExamForm #Privacy
+> #JEEMain #UPSC #IBPS #ExamForm #Privacy
 
 **Carousel (6 slides)**
 
@@ -39,11 +46,11 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 > - Turn on airplane mode and reload: it still works.
 > - The Content-Security-Policy is `connect-src 'self'`, so the browser blocks the app from connecting to other servers.
 >
-> It does images (including HEIC), common PDF tasks, and presets for some Indian exams and forms, each linked to its official source with a date. Stack: React, TypeScript, WebAssembly codecs in Web Workers, pdf.js.
+> It does images (including HEIC), PDFs (merge, split, compress, sign, password-protect and more), and presets for some Indian exams and forms, each linked to its official source with a date. Stack: React, TypeScript, WebAssembly codecs in Web Workers, pdf.js.
 >
-> Limits: no document or video conversion yet, animated images keep only the first frame, and presets go out of date, so confirm with the notification.
+> Limits: no document or video conversion and no camera scanning yet, animated images keep only the first frame, and presets go out of date, so confirm with the notification.
 >
-> Live: LIVE_URL
+> Live: https://chameleon.sharajrsudp.workers.dev
 > Code: https://github.com/SHARAJ379/Chameleon
 >
 > I built it with an AI coding assistant. I'd value review of the code, and official sources for the missing presets.
@@ -56,12 +63,12 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 >
 > MIT licensed. The HEIC decoder (libheif-js) is LGPL-3.0 and can be swapped for your own build.
 >
-> There are open issues ready to pick up, several tagged good first issue. Adding an exam or form preset takes one JSON file and an official source, no programming. Documents, OCR, audio and video are planned and unbuilt.
+> There are open issues ready to pick up, several tagged good first issue. Adding an exam or form preset takes one JSON file and an official source, no programming. Scan to PDF, documents, OCR, audio and video are planned and unbuilt.
 >
 > It was built with an AI coding assistant.
 >
 > Code: https://github.com/SHARAJ379/Chameleon
-> Live: LIVE_URL
+> Live: https://chameleon.sharajrsudp.workers.dev
 
 ## LinkedIn or X
 
@@ -69,4 +76,4 @@ Keep claims to what's true today: images, PDFs and exam presets. Documents, OCR,
 >
 > Turn on airplane mode and Chameleon still works, because your files never leave your device.
 >
-> Chameleon: free, open source, images, PDFs and exam-form photos, all in the browser. LIVE_URL
+> Chameleon: free, open source, images, PDFs and exam-form photos, all in the browser. https://chameleon.sharajrsudp.workers.dev
