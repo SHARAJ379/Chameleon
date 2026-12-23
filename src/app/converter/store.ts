@@ -7,6 +7,7 @@ import { useAppearance } from '@/ui/appearance.ts';
 import { Pool } from '@/workers/pool.ts';
 import { startRun } from '../activity.ts';
 import { outputName } from './names.ts';
+import { isWorthTrying, remedyFor, type Remedy } from './retry.ts';
 import { loadModules } from './wasm-files.ts';
 
 /** The format lives with the page's color, so it isn't repeated here. */
@@ -23,7 +24,7 @@ export type Item = {
   | { status: 'waiting' }
   | { status: 'working'; progress: number }
   | { status: 'done'; result: Result; name: string; url: string; previewUrl: string | null }
-  | { status: 'failed'; message: string }
+  | { status: 'failed'; message: string; remedy: Remedy }
 );
 
 interface Converter {
@@ -175,12 +176,12 @@ export const useConverter = create<Converter>()((set, get) => {
         ...get().settings,
         format: useAppearance.getState().skin,
       };
-      const todo = get().items.filter((item) => item.status !== 'done');
+      const todo = get().items.filter(isWorthTrying);
       if (todo.length === 0) return;
       set(({ items }) => ({
         busy: true,
         items: items.map((item) =>
-          item.status === 'done' ? item : { ...base(item), status: 'waiting' as const },
+          isWorthTrying(item) ? { ...base(item), status: 'waiting' as const } : item,
         ),
       }));
 
@@ -199,6 +200,7 @@ export const useConverter = create<Converter>()((set, get) => {
               ...base(item),
               status: 'failed',
               message: 'Part of the app couldn’t be loaded. Check your connection, then try again.',
+              remedy: 'again',
             }));
             return null;
           }
@@ -224,7 +226,10 @@ export const useConverter = create<Converter>()((set, get) => {
           onDone: (result) => {
             update(id, (item) => {
               if (result === null) return { ...base(item), status: 'added' };
-              if (!result.ok) return { ...base(item), status: 'failed', message: result.message };
+              if (!result.ok) {
+                const { code, message } = result;
+                return { ...base(item), status: 'failed', message, remedy: remedyFor(code) };
+              }
               const taken = new Set(
                 get().items.flatMap((other) =>
                   other.status === 'done' ? [other.name.toLowerCase()] : [],
@@ -288,6 +293,8 @@ function base({ id, file, format, inputUrl }: Item) {
 
 function reset(item: Item): Item {
   if (item.status !== 'done' && item.status !== 'failed') return item;
+  // No setting can help this one, so it keeps saying why.
+  if (item.status === 'failed' && item.remedy === 'none') return item;
   if (item.status === 'done') revoke(item.url, item.previewUrl);
   return { ...base(item), status: 'added' };
 }

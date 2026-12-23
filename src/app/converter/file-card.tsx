@@ -1,12 +1,13 @@
 import { Columns2, Download, ImageIcon, TriangleAlert, X } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { INPUT_LABELS, OUTPUTS } from '@/engine/registry.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { CompareDialog } from './compare-dialog.tsx';
 import { formatBytes } from './names.ts';
 import { useConverter, type Item } from './store.ts';
 
-export function FileCard({ item }: { item: Item }) {
+/** Drawn again only when its own file changes, however many others there are. */
+export const FileCard = memo(function FileCard({ item }: { item: Item }) {
   const remove = useConverter((state) => state.remove);
   const cancel = useConverter((state) => state.cancel);
   const [comparing, setComparing] = useState(false);
@@ -108,7 +109,7 @@ export function FileCard({ item }: { item: Item }) {
       )}
     </li>
   );
-}
+});
 
 /** Not every browser can show every input, such as HEIC, so a picture icon stands in. */
 function Thumbnail({ src }: { src: string }) {

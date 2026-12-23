@@ -68,7 +68,11 @@ export function headTags({ path, title, description }: Page): string {
     meta('property', 'og:image', image),
     meta('property', 'og:image:width', '1280'),
     meta('property', 'og:image:height', '640'),
-    meta('property', 'og:image:alt', 'The Chameleon mascot walking across four colored bands'),
+    meta(
+      'property',
+      'og:image:alt',
+      'The Chameleon mascot looking over a ledge, in front of four colored bands',
+    ),
     meta('name', 'twitter:card', 'summary_large_image'),
     meta('name', 'twitter:title', title),
     meta('name', 'twitter:description', description),

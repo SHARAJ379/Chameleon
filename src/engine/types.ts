@@ -40,6 +40,8 @@ export type ErrorCode =
   | 'locked'
   | 'corrupt'
   | 'too-large'
+  /** The file is fine, but what was asked for is too large. */
+  | 'result-too-large'
   | 'target-unreachable'
   | 'out-of-memory'
   | 'check-failed'

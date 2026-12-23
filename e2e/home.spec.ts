@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { FAQ } from '../src/app/home/faq.ts';
 import { CATEGORIES, TOOLS } from '../src/app/tools.ts';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const SITE = 'https://chameleon.sharajrsudp.workers.dev';
 
@@ -38,8 +38,9 @@ test('the questions open by keyboard', async ({ page }) => {
 for (const width of [360, 768, 1440]) {
   test(`the whole home page fits ${String(width)}px and meets WCAG AA`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const theme of ['light', 'dark'] as const) {
+      await chooseTheme(page, theme);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/');
       const table = page.getByRole('table', { name: 'Why not just upload it?' });
       await expect(table).toBeVisible();
@@ -56,7 +57,7 @@ for (const width of [360, 768, 1440]) {
         .evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).length);
       expect(spill, 'table cells with text wider than the cell').toBe(0);
       const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations, colorScheme).toEqual([]);
+      expect(violations, theme).toEqual([]);
     }
   });
 

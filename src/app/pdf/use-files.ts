@@ -31,9 +31,11 @@ export function useFiles({ single = false }: { single?: boolean } = {}) {
   useEffect(() => {
     let left = false;
     // A failed load is reported by the job that needs it.
-    void preparePdf().finally(() => {
-      if (!left) setReady(true);
-    });
+    void preparePdf()
+      .catch(() => undefined)
+      .finally(() => {
+        if (!left) setReady(true);
+      });
     const running = tasks.current;
     return () => {
       left = true;

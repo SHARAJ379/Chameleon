@@ -60,7 +60,7 @@ async function run(
   }
   const bytes = new Uint8Array(await input.arrayBuffer());
   const source = inspect(bytes);
-  checkPixels(source, limits, 'This picture has');
+  checkPixels(source, limits, 'too-large', 'This picture has');
 
   const exif = exifToKeep(source.format, options, bytes);
   const { raster: opened, warnings } = await codecs.decode(source.format, bytes);
@@ -76,11 +76,11 @@ async function run(
   }
 
   const size = outputSize(opened, options.resize);
-  checkPixels(size, limits, 'The new size would have');
+  checkPixels(size, limits, 'result-too-large', 'The new size would have');
   const output = OUTPUTS[options.format];
   if (Math.max(size.width, size.height) > output.maxSide) {
     throw new Failure(
-      'too-large',
+      'result-too-large',
       `${output.label} pictures can be at most ${String(output.maxSide)} pixels on a side. Make it smaller, or pick another format.`,
     );
   }
@@ -243,11 +243,16 @@ async function makePreview(codecs: Codecs, raster: Raster): Promise<Blob> {
   return new Blob([new Uint8Array(bytes)], { type: OUTPUTS.jpg.mime });
 }
 
-function checkPixels({ width, height }: Size, limits: Limits, subject: string): void {
+function checkPixels(
+  { width, height }: Size,
+  limits: Limits,
+  code: 'too-large' | 'result-too-large',
+  subject: string,
+): void {
   if (width * height <= limits.pixels) return;
   const millions = (n: number) => String(Math.round(n / 1e6));
   throw new Failure(
-    'too-large',
+    code,
     `${subject} ${millions(width * height)} million pixels. This device can handle ${millions(limits.pixels)} million.`,
   );
 }

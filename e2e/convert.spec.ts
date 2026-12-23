@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { preview } from 'vite';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { chooseTheme, expect, test, tightIcons, waitUntilSavedOffline } from './fixtures.ts';
 
 const INPUTS = ['jpg', 'png', 'webp', 'avif', 'gif', 'bmp', 'heic'];
 const fixture = (name: string) => `src/engine/fixtures/${name}`;
@@ -80,6 +80,57 @@ test('keeps a file under the size limit and explains problems', async ({ page })
   const bytes = await download(page, 'phone.jpg');
   expect(bytes.length).toBeLessThanOrEqual(2000);
   expect(bytes.toString('latin1')).not.toContain('SecretCamera');
+});
+
+test('doesn’t offer another try when it can’t help, and says why', async ({ page }) => {
+  await page.goto('/');
+  await addFiles(page, 'scene.png', 'cmyk.jpg');
+  await page.getByRole('button', { name: 'Convert 2 files to WebP' }).click();
+  const nothing = page.getByRole('button', { name: 'Nothing left to convert' });
+  await expect(nothing).toBeDisabled();
+  await expect(nothing).toHaveAccessibleDescription(/trying again won’t help/);
+  await expect(page.getByRole('status').filter({ hasText: 'won’t help' })).toBeVisible();
+
+  // Other settings can’t help that file either. The good one can be converted again.
+  await page.getByLabel('Color').selectOption('grayscale');
+  await expect(card(page, 'cmyk.jpg').getByRole('alert')).toContainText('CMYK');
+  await page.getByRole('button', { name: 'Convert 1 file to WebP' }).click();
+  await expect(page.getByText('1 of 2 converted')).toBeVisible();
+  await expect(nothing).toBeDisabled();
+
+  // A new file can be converted as always.
+  await addFiles(page, 'scene.png');
+  await expect(page.getByRole('button', { name: 'Convert 1 file to WebP' })).toBeEnabled();
+});
+
+test('asks for other settings when only those can help', async ({ page }) => {
+  await page.goto('/');
+  await addFiles(page, 'scene.png');
+  await page.getByLabel('Resize').selectOption('pixels');
+  await page.getByLabel('Width').fill('17000');
+  await page.getByRole('button', { name: 'Convert 1 file to WebP' }).click();
+  await expect(page.getByText('Change them to try again.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nothing left to convert' })).toBeDisabled();
+  await page.getByLabel('Width').fill('50');
+  await convert(page, 1);
+  await expect(page.getByText('Change them to try again.')).toHaveCount(0);
+});
+
+test.describe('when part of the app doesn’t load', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('another try stays possible, and works', async ({ page, consoleProblems }) => {
+    await page.route('**/*.wasm', (route) => route.abort());
+    await page.goto('/');
+    await addFiles(page, 'scene.png');
+    const button = page.getByRole('button', { name: 'Convert 1 file to WebP' });
+    await button.click();
+    await expect(card(page, 'scene.png').getByRole('alert')).toContainText('try again');
+    await expect(button).toBeEnabled();
+    await page.unroute('**/*.wasm');
+    await convert(page, 1);
+    // The browser itself reports the requests that were stopped here.
+    consoleProblems.length = 0;
+  });
 });
 
 test('changing a setting puts finished files back in line', async ({ page }) => {
@@ -179,9 +230,10 @@ for (const width of [360, 768, 1440]) {
   });
 }
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`results meet WCAG AA in the ${colorScheme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+for (const theme of ['light', 'dark'] as const) {
+  test(`results meet WCAG AA in the ${theme} theme`, async ({ page }) => {
+    await chooseTheme(page, theme);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await addFiles(page, 'cutout.png', 'cmyk.jpg');
     await page.getByText('JPG', { exact: true }).click();
@@ -192,6 +244,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
     expect((await scan()).violations).toEqual([]);
+    expect(await tightIcons(page)).toEqual([]);
     await page.getByRole('button', { name: 'Compare' }).click();
     expect((await scan()).violations).toEqual([]);
   });
