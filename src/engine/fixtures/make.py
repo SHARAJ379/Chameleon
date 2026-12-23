@@ -5,6 +5,7 @@ write them, not Chameleon's own codecs, so the tests don't check the codecs agai
 """
 
 import io
+import math
 import struct
 from pathlib import Path
 
@@ -108,8 +109,35 @@ def detailed() -> Image.Image:
     return image
 
 
+def signature() -> Image.Image:
+    """A scribble on paper as a phone sees it: thin ink, uneven light and a little grain."""
+    width, height = 900, 300
+    ink = Image.new("L", (width * 3, height * 3), 0)
+    points = []
+    for step in range(1200):
+        t = step / 1199
+        x = 90 + 700 * t + 45 * math.sin(38 * t)
+        y = 150 - 85 * math.cos(19 * t) * (1 - 0.7 * t) + 22 * math.sin(61 * t)
+        points.append((x * 3, y * 3))
+    ImageDraw.Draw(ink).line(points, fill=255, width=11, joint="curve")
+    ImageDraw.Draw(ink).line([(330, 750), (2250, 690)], fill=255, width=9)
+    ink = ink.resize((width, height), Image.Resampling.LANCZOS)
+    state = 1
+    pixels = []
+    for y in range(height):
+        for x in range(width):
+            state = (state * 1103515245 + 12345) % 2**31
+            paper = 236 - x // 60 - y // 30 + (state >> 16) % 7
+            dark = ink.getpixel((x, y)) / 255
+            pixels.append(tuple(round(paper + (c - paper) * dark) for c in (28, 32, 74)))
+    image = Image.new("RGB", (width, height))
+    image.putdata(pixels)
+    return image
+
+
 def main() -> None:
     save(detailed(), "detailed.jpg", quality=85)
+    save(signature(), "signature.jpg", quality=85)
     plain, see_through = scene(), cutout()
     save(plain, "scene.png")
     save(plain, "scene.jpg", quality=95, subsampling=0)
