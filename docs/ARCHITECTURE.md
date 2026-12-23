@@ -116,6 +116,8 @@ To add a format color, add a `data-skin` rule in `src/index.css` and an entry in
 
 Every browser test also fails on any console warning or error.
 
+`npm run test:live` checks the deployed site. It first waits until the site says it was built from the commit you have checked out (`/version.json`), and every file matches the site's own offline list, five times in a row.
+
 ## Dependencies
 
 Versions are exact, and the lockfile is committed. `scripts/license-policy.ts` holds the allowed licenses and each agreed exception, and CI checks every installed package against it.

@@ -173,7 +173,7 @@ npm run dev
 | `npm test`          | Runs the unit tests                                         |
 | `npm run test:e2e`  | Runs the browser tests against the build                    |
 | `npm run check`     | Runs everything: lint, licenses, unit tests, build, browser |
-| `npm run test:live` | Waits until `LIVE_URL` serves this build, then checks it    |
+| `npm run test:live` | Waits until `LIVE_URL` serves this commit, then checks it   |
 
 The browser tests need a one-time download: `npx playwright install`.
 
