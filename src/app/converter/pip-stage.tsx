@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useDeferredValue, useEffect, useRef } from 'react';
 import { useAppearance, type Skin, type Worn } from '@/ui/appearance.ts';
 import { PipMotion, type Point } from '@/ui/mascot/pip-motion.ts';
 import { Pip } from '@/ui/mascot/pip.tsx';
@@ -53,7 +53,8 @@ export function catchFile(at: Point, type: string | undefined): void {
 export function PipStage() {
   const drawing = useRef<SVGSVGElement>(null);
   const skin = useAppearance((state) => state.skin);
-  const worn = useAppearance((state) => state.worn);
+  // Just after the panel, so that no single frame has to recolor both.
+  const worn = useDeferredValue(useAppearance((state) => state.worn));
 
   useEffect(() => {
     if (drawing.current === null) return;
