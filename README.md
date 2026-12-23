@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/mascot.svg" alt="The Chameleon mascot walking along a branch and changing color" width="340">
+<img src="docs/assets/mascot.svg" alt="Pip, the Chameleon mascot, holding on to an edge and changing color" width="340">
 
 # Chameleon: the private file converter
 

@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { OUTPUTS } from '@/engine/registry.ts';
 import { useAppearance } from '@/ui/appearance.ts';
 import { useFlash } from '@/ui/announce.tsx';
+import { cn } from '@/lib/cn.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { FileCard } from './file-card.tsx';
 import { Options } from './options.tsx';
+import { PipResult } from './pip-stage.tsx';
 import { useConverter } from './store.ts';
 
 /** Options and files, once there is something to convert. */
@@ -53,8 +55,9 @@ export function Workbench() {
         <p role="status" className="text-sm text-muted-foreground">
           {done} of {items.length} converted
         </p>
+        <PipResult />
       </div>
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <ul className={cn('grid gap-3', items.length > 1 && 'lg:grid-cols-2')}>
         {items.map((item) => (
           <FileCard key={item.id} item={item} />
         ))}

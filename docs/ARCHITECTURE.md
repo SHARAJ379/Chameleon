@@ -99,10 +99,12 @@ For a few seconds after a deploy, some of Cloudflare's servers have the new vers
 
 ## Look
 
-- **Skin.** Each output format has a color, set by `data-skin` on `<html>`. `--skin-now` changes at once, and `--skin` eases towards it.
-- **Camouflage.** The mascot sits one shade lighter than its panel. When the format changes, the panel moves first and the mascot follows from head to tail, using the `data-wave` delays.
+- **Skin.** Each output format has a color, set by `data-skin` on `<html>`. The variable switches at once, and large areas in that color fade by themselves: easing it on `<html>` would restyle the whole page in every frame.
+- **Pip**, the mascot, is drawn from numbers in `src/ui/mascot/pip-pose.ts`. `pip-motion.ts` moves those numbers on springs, and only runs while something moves. A color change travels from head to tail, using the `data-wave` delays, and the lines on the belly are set differently for each format.
+- **Catching a file.** `src/app/converter/pip-stage.tsx` connects Pip to the drop zone. The file is added first, so nothing waits for the show. Until it is swallowed, `worn` in `src/ui/appearance.ts` puts the file's own color on Pip and the panel; the chosen format doesn't change. With reduced motion there is no tongue, and poses change without movement.
+- **Checking the movement.** `node scripts/record-pip.ts <folder>` writes every frame as a picture.
 - **Leaf corners.** Two opposite corners are round and two are nearly square. It's the only corner style.
-- **Theme.** `public/theme-init.js` sets light or dark before first paint. It's a separate file because the policy blocks inline scripts.
+- **Theme.** Light, unless dark was chosen with the switch; the system's preference isn't used. `public/theme-init.js` sets it before first paint. It's a separate file because the policy blocks inline scripts.
 
 To add a format color, add a `data-skin` rule in `src/index.css` and an entry in `SKINS`. The browser tests then check its contrast in both themes.
 
