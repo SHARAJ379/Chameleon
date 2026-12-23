@@ -322,7 +322,7 @@ describe('files that can’t be converted', () => {
   test('so are sizes that the output format can’t hold', async () => {
     const resize = { mode: 'pixels', width: 17_000, height: 10, stretch: true } as const;
     const result = await run(fixture('scene.png'), { format: 'webp', resize });
-    expect(result).toMatchObject({ ok: false, code: 'too-large' });
+    expect(result).toMatchObject({ ok: false, code: 'result-too-large' });
   });
 
   test('a failure doesn’t affect the next file', async () => {

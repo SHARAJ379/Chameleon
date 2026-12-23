@@ -8,6 +8,7 @@ import { Button } from '@/ui/primitives/button.tsx';
 import { FileCard } from './file-card.tsx';
 import { Options } from './options.tsx';
 import { PipResult } from './pip-stage.tsx';
+import { isWorthTrying, whyStuck } from './retry.ts';
 import { useConverter } from './store.ts';
 
 /** Options and files, once there is something to convert. */
@@ -22,7 +23,8 @@ export function Workbench() {
   if (items.length === 0) return null;
 
   const done = items.filter((item) => item.status === 'done').length;
-  const left = items.length - done;
+  const left = items.filter(isWorthTrying).length;
+  const stuck = busy ? null : whyStuck(items);
 
   return (
     <section aria-labelledby="files-heading" className="mt-10 flex flex-col gap-6">
@@ -40,9 +42,16 @@ export function Workbench() {
             Cancel all
           </Button>
         ) : (
-          <Button disabled={left === 0} loading={loading} onClick={() => void convert()}>
+          <Button
+            disabled={left === 0}
+            loading={loading && left > 0}
+            aria-describedby={stuck === null ? undefined : 'stuck'}
+            onClick={() => void convert()}
+          >
             {left === 0
-              ? 'All converted'
+              ? stuck === null
+                ? 'All converted'
+                : 'Nothing left to convert'
               : loading
                 ? 'Getting ready'
                 : `Convert ${String(left)} ${left === 1 ? 'file' : 'files'} to ${OUTPUTS[format].label}`}
@@ -52,9 +61,16 @@ export function Workbench() {
         <Button variant="ghost" onClick={clear}>
           Clear all
         </Button>
-        <p role="status" className="text-sm text-muted-foreground">
-          {done} of {items.length} converted
-        </p>
+        <div role="status" className="max-w-[60ch] text-sm">
+          <p className="text-muted-foreground">
+            {done} of {items.length} converted
+          </p>
+          {stuck !== null && (
+            <p id="stuck" className="font-semibold">
+              {stuck}
+            </p>
+          )}
+        </div>
         <PipResult />
       </div>
       <ul className={cn('grid gap-3', items.length > 1 && 'lg:grid-cols-2')}>
