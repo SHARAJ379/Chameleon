@@ -13,17 +13,16 @@
 
 </div>
 
-<!-- When the site is live, add its address here as a "Try it" button (see docs/LAUNCH.md for posts):
-<p align="center"><a href="LIVE_URL"><img src="https://img.shields.io/badge/Try%20it-open%20Chameleon-5bd47d?style=for-the-badge&labelColor=10231b" alt="Try it: open Chameleon"></a></p>
--->
+<p align="center"><a href="https://chameleon.sharajrsudp.workers.dev"><img src="https://img.shields.io/badge/Try%20it-open%20Chameleon-5bd47d?style=for-the-badge&labelColor=10231b" alt="Try it: open Chameleon"></a></p>
 
-<!-- To add the real demo: follow docs/DEMO.md, then change the path below. -->
 <p align="center">
-  <img src="docs/assets/demo-placeholder.svg" alt="Placeholder: the demo recording is not added yet" width="760">
+  <img src="docs/assets/demo.gif" alt="A 7.2 MB photo is dropped on Chameleon. Pip, the mascot, catches it with its tongue. The photo becomes a 597 KB WebP, 92% smaller, and the page says 0 bytes uploaded." width="800">
 </p>
 
+<p align="center"><sub>Recorded on the live site, in real time. <a href="docs/DEMO.md">How it was made, and whose photo it is</a>.</sub></p>
+
 > [!NOTE]
-> **Chameleon is being built in the open.** Image tools, PDF tools and exam presets work today. Documents, audio and video don't yet.
+> **Version 1 is feature-complete.** Image tools, PDF tools and exam presets work today. Until launch, only fixes go in. Scan to PDF, documents, audio and video are planned for later.
 
 ## 🦎 Why
 
@@ -45,6 +44,7 @@ Most online converters send your file to a server, convert it there and send it 
 - [x] Installable app that works fully offline after one visit
 - [x] Strict security policy that blocks the app from connecting to any other server
 - [x] Light and dark themes, and a color that shifts with the format you pick
+- [x] Pip, a mascot that catches the pictures you drop. It keeps still if your device asks for less motion
 - [x] Accessibility checks (WCAG AA) on Chromium, Firefox and WebKit
 
 ### 🖼️ Phase 1: Images
@@ -80,7 +80,7 @@ Most online converters send your file to a server, convert it there and send it 
 - [x] Passport photo sheets to print
 - [ ] More presets, including ID proofs
 
-### ✍️ Phase 4a: More PDF tools (in progress)
+### ✍️ Phase 4a: More PDF tools
 
 - [x] Sign a PDF: draw, type or upload a signature, clean to a clear background, place it on any page
 - [x] Signature maker, with a PNG sized for an exam signature preset
@@ -92,7 +92,7 @@ Most online converters send your file to a server, convert it there and send it 
 - [x] Hidden details cleaner for pictures and PDFs: location, device, author, software and dates
 - [x] Remove pages and Extract pages as tools of their own
 - [x] One tool menu in five categories (Organize, Optimize, Convert, Edit, Security), with search
-- [ ] Scan to PDF (after that)
+- [ ] Scan to PDF with your camera (planned, after launch)
 
 **Good to know.** A signature here is a picture on the page, not a certified digital signature. Watermarks and crops are drawn or hidden, not removed: anyone with a PDF editor can undo them. The edit tools remove a PDF's hidden details by default, and show which ones, with a switch to keep them. A lock only protects the file while the password stays secret, and printing or copying limits are requests that some programs ignore. Typed signatures and watermark text use fonts built into the device or the PDF, so watermark text is Latin letters only.
 
@@ -211,7 +211,7 @@ docs/          Architecture notes and images
 | 3     | Exam and form presets                                                                 | Done                           |
 | 4a-A  | Sign PDF, signature maker, page numbers, watermark, crop                              | Done                           |
 | 4a-B  | Protect and unlock, PDF to text and Markdown, metadata cleaner, categorized tool menu | Done                           |
-| 4a-C  | Scan to PDF                                                                           | Planned                        |
+| 4a-C  | Scan to PDF                                                                           | Planned, after launch          |
 | 4     | Documents and OCR                                                                     | Planned, open for contributors |
 | 5     | Audio and video                                                                       | Planned, open for contributors |
 
