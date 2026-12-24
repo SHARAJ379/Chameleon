@@ -44,7 +44,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - A roadmap, with what is planned and what isn't ([#20](https://github.com/SHARAJ379/Chameleon/pull/20)).
 - The hosting settings are in the repository ([#22](https://github.com/SHARAJ379/Chameleon/pull/22)).
 - Monthly dependency updates, which a person reviews ([#34](https://github.com/SHARAJ379/Chameleon/pull/34)).
-- This changelog ([#35](https://github.com/SHARAJ379/Chameleon/pull/35)).
+- This changelog ([#36](https://github.com/SHARAJ379/Chameleon/pull/36)).
 
 ### Known limits
 
