@@ -181,9 +181,10 @@ test.describe('when part of the app doesn’t load', () => {
     const button = page.getByRole('button', { name: 'Convert 1 file to WebP' });
     await button.click();
     await expect(card(page, 'scene.png').getByRole('alert')).toContainText('try again');
-    await expect(button).toBeEnabled();
     await page.unroute('**/*.wasm');
-    await convert(page, 1);
+    // Nothing but the failed file is left, so the same button now says what it does.
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('1 of 1 converted')).toBeVisible();
     // The browser itself reports the requests that were stopped here.
     consoleProblems.length = 0;
   });
