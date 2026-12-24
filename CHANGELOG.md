@@ -33,7 +33,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - Buttons and controls that show what they are doing, and stay still if you prefer reduced motion ([#23](https://github.com/SHARAJ379/Chameleon/pull/23)).
 - A homepage that explains how it works, and a privacy page ([#24](https://github.com/SHARAJ379/Chameleon/pull/24)).
 - Pip, the chameleon who catches your files ([#27](https://github.com/SHARAJ379/Chameleon/pull/27)).
-- Pip's eyes follow the pointer, and glance at a tap on phones ([#42](https://github.com/SHARAJ379/Chameleon/pull/42)).
+- Pip's eyes follow the pointer, and glance at a tap on phones ([#42](https://github.com/SHARAJ379/Chameleon/pull/42), [#45](https://github.com/SHARAJ379/Chameleon/pull/45)).
 
 ### Fixes
 

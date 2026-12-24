@@ -309,8 +309,27 @@ test('nothing is drawn for a pointer when Pip can’t be seen', async ({ page })
 
 test('with reduced motion the eyes stay still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Browsers say when they like that Pip is in view. Here it is while the work is being counted.
+  await page.addInitScript(() => {
+    const Real = IntersectionObserver;
+    window.IntersectionObserver = class extends Real {
+      constructor(tell: IntersectionObserverCallback) {
+        super((entries, observer) => {
+          Object.assign(window, {
+            tellPip: () => {
+              tell(entries, observer);
+            },
+          });
+        });
+      }
+    };
+  });
   await openStill(page);
   const work = await countWork(page);
+  await page.waitForFunction(() => 'tellPip' in window);
+  await page.evaluate(() => {
+    (window as unknown as { tellPip: () => void }).tellPip();
+  });
   await wave(page);
   await page.clock.runFor(4000);
   expect(await work()).toEqual({ frames: 0, drawn: 0 });

@@ -107,9 +107,12 @@ export class PipMotion {
       ]),
     );
     this.#sight = new IntersectionObserver(([entry]) => {
+      const wasVisible = this.#visible;
       this.#visible = entry?.isIntersecting ?? false;
-      if (this.#visible) this.#start();
-      else if (!this.#occupied()) {
+      if (this.#visible) {
+        // Back in view. The first report, right after Pip appears, leaves nothing to draw.
+        if (!wasVisible) this.#start();
+      } else if (!this.#occupied()) {
         // Out of view, so a glance that was under way is over.
         this.#plan = [];
         this.#aim(IDLE);
