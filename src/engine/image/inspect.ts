@@ -1,6 +1,7 @@
 import { unzlibSync } from 'fflate';
 import { Failure, type InputFormat } from '../types.ts';
 import { isAnimatedGif } from './gif.ts';
+import type { Turn } from './raster.ts';
 
 /** What the file header says, read without decoding any pixels. */
 export interface Inspection {
@@ -199,20 +200,61 @@ function* boxes(bytes: Uint8Array, from: number, to: number): Generator<Box> {
   }
 }
 
-/** HEIC and AVIF share a container. Its item properties hold the size and colors. */
+function findBox(bytes: Uint8Array, type: string, from: number, to: number): Box {
+  for (const box of boxes(bytes, from, to)) if (box.type === type) return box;
+  throw new RangeError(`no ${type} box`);
+}
+
+/** HEIC and AVIF share a container, with one list of properties for all the pictures in it. */
+function heifProperties(bytes: Uint8Array) {
+  const meta = findBox(bytes, 'meta', 0, bytes.length);
+  const iprp = findBox(bytes, 'iprp', meta.start + 4, meta.end);
+  const ipco = findBox(bytes, 'ipco', iprp.start, iprp.end);
+  return { meta, iprp, properties: [...boxes(bytes, ipco.start, ipco.end)] };
+}
+
+/**
+ * The turns and flips that an AVIF asks for, in the order to make them. Only the main picture's
+ * count: a thumbnail or a transparency layer has its own.
+ */
+export function avifTurns(bytes: Uint8Array): Turn[] {
+  const view = viewOf(bytes);
+  const { meta, iprp, properties } = heifProperties(bytes);
+  const main = findBox(bytes, 'pitm', meta.start + 4, meta.end);
+  // Newer versions of both boxes have room for more pictures.
+  const mainId =
+    view.getUint8(main.start) === 0
+      ? view.getUint16(main.start + 4)
+      : view.getUint32(main.start + 4);
+
+  const turns: Turn[] = [];
+  for (const { type, start } of boxes(bytes, iprp.start, iprp.end)) {
+    if (type !== 'ipma') continue;
+    const idSize = view.getUint8(start) === 0 ? 2 : 4;
+    const placeSize = (view.getUint8(start + 3) & 1) === 0 ? 1 : 2;
+    let at = start + 8;
+    for (let pictures = view.getUint32(start + 4); pictures > 0; pictures--) {
+      const id = idSize === 2 ? view.getUint16(at) : view.getUint32(at);
+      at += idSize;
+      for (let left = view.getUint8(at++); left > 0; left--) {
+        // The top bit says whether a reader must know the property. The rest is its place, from 1.
+        const place = placeSize === 1 ? view.getUint8(at) & 0x7f : view.getUint16(at) & 0x7fff;
+        at += placeSize;
+        const property = id === mainId ? properties[place - 1] : undefined;
+        if (property === undefined) continue;
+        const value = view.getUint8(property.start);
+        if (property.type === 'irot') turns.push({ quarters: value & 3 });
+        if (property.type === 'imir') turns.push({ flip: (value & 1) === 0 ? 'rows' : 'columns' });
+      }
+    }
+  }
+  return turns;
+}
+
 function inspectHeif(bytes: Uint8Array): Details {
   const view = viewOf(bytes);
-  const find = (type: string, from: number, to: number) => {
-    for (const box of boxes(bytes, from, to)) if (box.type === type) return box;
-    throw new RangeError(`no ${type} box`);
-  };
-  const meta = find('meta', 0, bytes.length);
-  const iprp = find('iprp', meta.start + 4, meta.end);
-  const ipco = find('ipco', iprp.start, iprp.end);
-
   const details = plain(0, 0);
-  const isAvif = detectFormat(bytes) === 'avif';
-  for (const { type, start, end } of boxes(bytes, ipco.start, ipco.end)) {
+  for (const { type, start, end } of heifProperties(bytes).properties) {
     if (type === 'ispe') {
       // Thumbnails and tiles have sizes too. The full image is the largest.
       const width = view.getUint32(start + 4);
@@ -231,10 +273,6 @@ function inspectHeif(bytes: Uint8Array): Details {
           details.warnings.push('This is an HDR picture. Bright areas may look different.');
         }
       }
-    } else if ((type === 'irot' || type === 'imir') && isAvif) {
-      details.warnings.push(
-        'This AVIF asks to be turned or flipped, which Chameleon can’t do yet.',
-      );
     }
   }
   details.hasMoreFrames = ascii(bytes, 8, 4) === 'avis';

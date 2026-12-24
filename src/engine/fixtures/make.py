@@ -135,6 +135,27 @@ def signature() -> Image.Image:
     return image
 
 
+# How a picture is stored so that each of EXIF's numbers for "show it like this" puts it upright.
+STORED = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_90,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_270,
+}
+
+
+def save_turned(image: Image.Image) -> None:
+    """AVIF has its own two properties for this, irot and imir, which Pillow writes instead."""
+    for orientation, stored in STORED.items():
+        data = Image.Exif()
+        data[0x0112] = orientation
+        name = f"turned-{orientation}.avif"
+        save(image.transpose(stored), name, quality=95, subsampling="4:4:4", exif=data)
+
+
 def main() -> None:
     save(detailed(), "detailed.jpg", quality=85)
     save(signature(), "signature.jpg", quality=85)
@@ -162,6 +183,7 @@ def main() -> None:
     plain.resize((24, 16)).save(thumbnail, "JPEG")
     # Orientation 6 asks the viewer to turn the picture clockwise, which makes it the scene again.
     save(turned, "phone.jpg", quality=95, subsampling=0, exif=exif(6, thumbnail.getvalue()))
+    save_turned(plain)
     save(plain, "located.heic", quality=95, chroma=444, exif=exif(1))
     save(plain, "located.webp", quality=95, exif=exif(1), xmp=b"<x:xmpmeta>SecretCamera</x:xmpmeta>")
     save(plain, "located.png", exif=exif(1))

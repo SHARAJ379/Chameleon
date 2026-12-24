@@ -14,8 +14,8 @@ import createLibheif from 'libheif-js/libheif-wasm/libheif.js';
 import { Failure, type InputFormat, type OutputFormat } from '../types.ts';
 import { decodeBmp } from './bmp.ts';
 import { decodeGif } from './gif.ts';
-import { ascii, damaged, join, riffChunks, uint24, viewOf } from './inspect.ts';
-import { createRaster, type Raster, type Size } from './raster.ts';
+import { ascii, avifTurns, damaged, join, riffChunks, uint24, viewOf } from './inspect.ts';
+import { createRaster, orient, type Raster, type Size } from './raster.ts';
 import type { ModuleName, Modules } from './wasm.ts';
 
 /*
@@ -104,7 +104,10 @@ export class Codecs {
       }
       case 'avif': {
         const decoder = await this.#emscripten<Decoder>('avifDecode', createAvifDecoder);
-        return decoder.decode(bytes.buffer, 8);
+        const turns = avifTurns(bytes);
+        const raster = decoder.decode(bytes.buffer, 8);
+        // The decoder leaves turning to whoever shows the picture.
+        return raster === null ? null : orient(raster, turns);
       }
       case 'gif':
         return decodeGif(bytes);

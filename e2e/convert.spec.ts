@@ -263,3 +263,87 @@ for (const theme of ['light', 'dark'] as const) {
     expect((await scan()).violations).toEqual([]);
   });
 }
+
+test('turns and flips an AVIF just as the browser does', async ({ page, browserName }) => {
+  test.slow();
+  // Made from three files, by changing the numbers in them: 0 to 3 quarter turns, and 0 or 1 to flip.
+  const variant = async (name: string, turn: number | null, flip: number | null) => {
+    const bytes = await readFile(`src/engine/fixtures/${name}`);
+    for (const [box, value] of [
+      ['irot', turn],
+      ['imir', flip],
+    ] as const) {
+      const at = bytes.indexOf(box, 0, 'latin1');
+      expect(at === -1).toBe(value === null);
+      if (value !== null) bytes[at + 4] = value;
+    }
+    const label = [
+      turn === null ? '' : `turn-${String(turn)}`,
+      flip === null ? '' : `flip-${String(flip)}`,
+    ];
+    return {
+      name: `${label.filter(Boolean).join('-')}.avif`,
+      mimeType: 'image/avif',
+      buffer: bytes,
+    };
+  };
+  const files = await Promise.all([
+    ...[0, 1, 2, 3].map((turn) => variant('turned-6.avif', turn, null)),
+    ...[0, 1].map((flip) => variant('turned-2.avif', null, flip)),
+    ...[0, 1, 2, 3].flatMap((turn) => [0, 1].map((flip) => variant('turned-7.avif', turn, flip))),
+  ]);
+
+  await page.goto('/');
+  // The second file is stored 64 wide, and is 96 wide once it is turned.
+  const width = await page.evaluate(
+    async (data) => {
+      const image = new Image();
+      image.src = URL.createObjectURL(
+        new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))]),
+      );
+      return image.decode().then(
+        () => image.naturalWidth,
+        () => null,
+      );
+    },
+    files[1]?.buffer.toString('base64') ?? '',
+  );
+  // Playwright's WebKit can't show AVIF on Windows, and doesn't turn it on Linux.
+  test.skip(browserName === 'webkit' && width !== 96, 'This WebKit doesn’t turn AVIF itself');
+  expect(width).toBe(96);
+
+  await page.getByText('PNG', { exact: true }).click();
+  await page.getByTestId('file-input').setInputFiles(files);
+  await page.getByRole('button', { name: 'Convert 14 files to PNG' }).click();
+  await expect(page.getByText('14 of 14 converted')).toBeVisible({ timeout: 60_000 });
+
+  for (const { name, buffer } of files) {
+    const card = page.getByRole('listitem', { name, exact: true });
+    const result = await card.getByRole('link', { name: /^Download/ }).getAttribute('href');
+    const [browser, app] = await page.evaluate(
+      async ([data, url]) => {
+        const pixelsOf = async (src: string) => {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const context = canvas.getContext('2d');
+          context?.drawImage(image, 0, 0);
+          const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+          return { size: [canvas.width, canvas.height], pixels: [...pixels] };
+        };
+        const bytes = Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0));
+        return Promise.all([pixelsOf(URL.createObjectURL(new Blob([bytes]))), pixelsOf(url)]);
+      },
+      [buffer.toString('base64'), result ?? ''] as const,
+    );
+    expect(app.size, name).toEqual(browser.size);
+    const total = app.pixels.reduce(
+      (sum, value, i) => sum + Math.abs(value - (browser.pixels[i] ?? 0)),
+      0,
+    );
+    expect(total / app.pixels.length, name).toBeLessThan(3);
+  }
+});
