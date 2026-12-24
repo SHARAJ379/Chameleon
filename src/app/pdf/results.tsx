@@ -2,6 +2,7 @@ import { Archive, Download, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import type { PdfDone } from '@/engine/pdf/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
+import { remedyFor } from '../converter/retry.ts';
 import { formatBytes, unbroken } from '../units.ts';
 import type { Job } from './use-job.ts';
 
@@ -45,6 +46,11 @@ export function RunBar({
           <TriangleAlert className="size-5 shrink-0 translate-y-0.5" aria-hidden="true" />
           {unbroken(result.message)}
         </p>
+      )}
+      {result?.ok === false && remedyFor(result.code) === 'again' && (
+        <Button className="self-start" onClick={onRun}>
+          Try again
+        </Button>
       )}
       {result?.ok === true && <Done result={result} />}
     </div>

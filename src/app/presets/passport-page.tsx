@@ -4,8 +4,10 @@ import { arrange, PAPERS, type Paper } from '@/engine/preset/sheet.ts';
 import type { MakeResult, Rect } from '@/engine/preset/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { startRun } from '../activity.ts';
+import { remedyFor } from '../converter/retry.ts';
 import { LIMITS } from '../converter/store.ts';
 import { ToolPage } from '../pdf/tool-page.tsx';
+import { Problem } from '../problem.tsx';
 import { SaveLink } from '../save-link.tsx';
 import { unbroken } from '../units.ts';
 import { CycleNote, ReportLink, Verified, Warnings, useUrl } from './common.tsx';
@@ -121,9 +123,10 @@ function Sheet({
         {busy ? 'Making…' : 'Make the sheet'}
       </Button>
       {result?.ok === false && (
-        <p role="alert" className="font-semibold">
-          {unbroken(result.message)}
-        </p>
+        <Problem
+          message={result.message}
+          onRetry={remedyFor(result.code) === 'again' ? () => void make() : undefined}
+        />
       )}
       {result?.ok === true && url !== null && (
         <section aria-label="Result" className="flex flex-col items-start gap-3">

@@ -1,4 +1,5 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { PATIENCE } from './patience.ts';
 import { Pool, type Job, type WorkerLike } from './pool.ts';
 import type { Request, Response } from './protocol.ts';
 
@@ -97,5 +98,53 @@ describe('the worker pool', () => {
     workers[0]?.onerror?.({ message: 'boom', preventDefault: () => undefined } as ErrorEvent);
     expect(crashing.onDone).toHaveBeenCalledWith(expect.objectContaining({ code: 'crashed' }));
     expect(workers[0]?.terminated).toBe(true);
+  });
+
+  describe('when a worker goes quiet', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test('one that never loads is replaced, and preparing always ends', async () => {
+      vi.useFakeTimers();
+      const { pool, workers } = setup(1);
+      const prepared = pool.prepare();
+      await vi.advanceTimersByTimeAsync(PATIENCE.giveUp * 1000);
+      await prepared;
+      expect(workers[0]?.terminated).toBe(true);
+      expect(workers).toHaveLength(2);
+    });
+
+    test('a job that is never received goes to a new worker, once', () => {
+      vi.useFakeTimers();
+      const { pool, workers } = setup(1);
+      const [lost, next] = [job(), job()];
+      pool.run('a', lost);
+      pool.run('b', next);
+      vi.advanceTimersByTime(PATIENCE.receipt * 1000);
+      expect(workers[0]?.terminated).toBe(true);
+      expect(workers[1]?.requests).toHaveLength(1);
+      expect(lost.onStart).toHaveBeenCalledOnce();
+      expect(lost.onDone).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(PATIENCE.receipt * 1000);
+      expect(lost.onDone).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ code: 'crashed' }),
+      );
+      expect(next.onStart).toHaveBeenCalledOnce();
+    });
+
+    test('long work is left alone for as long as there are signs of life', () => {
+      vi.useFakeTimers();
+      const { pool, workers } = setup(1);
+      const slow = job();
+      pool.run('a', slow);
+      workers[0]?.send({ type: 'received' });
+      vi.advanceTimersByTime((PATIENCE.work - 1) * 1000);
+      workers[0]?.send({ type: 'progress', progress: { stage: 'opening' } });
+      vi.advanceTimersByTime((PATIENCE.work - 1) * 1000);
+      expect(slow.onDone).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1000);
+      expect(slow.onDone).toHaveBeenCalledWith(expect.objectContaining({ code: 'crashed' }));
+    });
   });
 });

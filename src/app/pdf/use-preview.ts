@@ -18,6 +18,7 @@ export function usePreview(file: PdfFile, page: number, side = 900) {
   const expected: Size = { width: width * scale, height: height * scale };
   const [preview, setPreview] = useState<Preview | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let made: string | null = null;
     let left = false;
@@ -45,6 +46,10 @@ export function usePreview(file: PdfFile, page: number, side = 900) {
       task.cancel();
       if (made !== null) URL.revokeObjectURL(made);
     };
-  }, [file, page, side]);
-  return { preview, problem, expected };
+  }, [file, page, side, tries]);
+  const retry = () => {
+    setProblem(null);
+    setTries(tries + 1);
+  };
+  return { preview, problem, expected, retry };
 }

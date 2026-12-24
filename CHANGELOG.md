@@ -42,6 +42,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - Putting files in order quickly from the keyboard no longer drops them in the wrong place ([#28](https://github.com/SHARAJ379/Chameleon/pull/28)).
 - Adding the first file no longer restyles the whole page ([#31](https://github.com/SHARAJ379/Chameleon/pull/31)).
 - A file that is being converted shows moving stripes and what is being done, instead of a bar that stops at 40% ([#41](https://github.com/SHARAJ379/Chameleon/pull/41)).
+- Nothing waits forever. A part of the app that doesn't load or answer is tried again, and then there is a message with a "Try again" button. Safari's engine sometimes misreads a complete file, which stopped presets from opening pictures ([#44](https://github.com/SHARAJ379/Chameleon/pull/44)).
 
 ### Project
 

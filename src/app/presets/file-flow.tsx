@@ -8,9 +8,11 @@ import type { Preset } from '@/presets/types.ts';
 import { byteRange } from '@/presets/validate.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { startRun } from '../activity.ts';
+import { remedyFor } from '../converter/retry.ts';
 import { LIMITS } from '../converter/store.ts';
 import { Drop } from '../pdf/drop.tsx';
 import { PDF_LIMITS, preparePdf, runPdf } from '../pdf/runner.ts';
+import { Problem } from '../problem.tsx';
 import { unbroken } from '../units.ts';
 import { Result } from './common.tsx';
 import { ask, preparePresets } from './runner.ts';
@@ -30,6 +32,7 @@ const fail = (message: string): Outcome => ({
 /** For documents: a file that already fits is left alone, and only one that is too big changes. */
 export function FileFlow({ preset }: { preset: Preset }) {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [last, setLast] = useState<(() => Promise<Outcome>) | null>(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const newest = useRef(0);
@@ -48,6 +51,7 @@ export function FileFlow({ preset }: { preset: Preset }) {
   const run = async (work: () => Promise<Outcome>) => {
     const turn = ++newest.current;
     setOutcome(null);
+    setLast(() => work);
     setBusy(true);
     const end = startRun();
     const next = await work();
@@ -73,9 +77,12 @@ export function FileFlow({ preset }: { preset: Preset }) {
       />
       {busy && <p role="status">Working…</p>}
       {result?.ok === false && (
-        <p role="alert" className="font-semibold">
-          {unbroken(result.message)}
-        </p>
+        <Problem
+          message={result.message}
+          onRetry={
+            remedyFor(result.code) === 'again' && last !== null ? () => void run(last) : undefined
+          }
+        />
       )}
       {strong !== undefined && (
         <div className="flex flex-col items-start gap-3">

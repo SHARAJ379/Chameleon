@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Box } from '@/engine/pdf/types.ts';
+import { Problem } from '../problem.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
 import { PagePicker } from '../pdf/page-picker.tsx';
 import { MetadataChoice } from '../pdf/metadata-choice.tsx';
@@ -65,7 +66,7 @@ function Placer({
   const [page, setPage] = useState(0);
   const [keepMetadata, setKeepMetadata] = useState(false);
   const [placements, setPlacements] = useState<Record<number, Box>>({});
-  const { preview, problem, expected } = usePreview(file, page);
+  const { preview, problem, expected, retry } = usePreview(file, page);
   const aspect = signature.width / signature.height;
   // The box is kept as fractions of the page, so it holds when the preview is redrawn.
   const here = placements[page];
@@ -92,11 +93,7 @@ function Placer({
     <section aria-label="Place the signature" className="flex flex-col gap-4">
       <h2 className="font-display text-2xl font-bold">Place it</h2>
       <PagePicker page={page} pages={file.pages} onChange={setPage} />
-      {problem !== null && (
-        <p role="alert" className="font-semibold">
-          {problem}
-        </p>
-      )}
+      {problem !== null && <Problem message={problem} onRetry={retry} />}
       {preview === null && problem === null && here !== undefined && (
         <CropToolPlaceholder image={expected} />
       )}

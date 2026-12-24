@@ -8,10 +8,11 @@ interface FileRowProps {
   file: PdfFile;
   onRemove: () => void;
   onUnlock: (password: string) => void;
+  onRetry: () => void;
   handle?: ReactNode;
 }
 
-export function FileRow({ file, onRemove, onUnlock, handle }: FileRowProps) {
+export function FileRow({ file, onRemove, onUnlock, onRetry, handle }: FileRowProps) {
   const Icon = file.status === 'locked' ? Lock : file.isPdf ? FileText : FileImage;
   return (
     <div className="leaf-sm flex items-start gap-3 border border-border bg-background p-3">
@@ -31,6 +32,11 @@ export function FileRow({ file, onRemove, onUnlock, handle }: FileRowProps) {
             <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
             {unbroken(file.message)}
           </p>
+        )}
+        {file.status === 'error' && file.again && (
+          <Button className="mt-2" onClick={onRetry}>
+            Try again
+          </Button>
         )}
         {file.status === 'locked' && <Unlock name={file.name} onUnlock={onUnlock} />}
       </div>
