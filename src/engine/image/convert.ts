@@ -27,8 +27,10 @@ import type { Modules } from './wasm.ts';
 const LOWEST_QUALITY = 10;
 const LOWEST_QUALITY_WITH_SHRINKING = 40;
 const PREVIEW_SIDE = 1600;
-/** Above this many pixels, encoding takes seconds on a phone, so speed matters more than 5% of size. */
+/** Above this many pixels, encoding takes seconds on a phone, so speed matters more than a few percent of size. */
 const LARGE = 2_000_000;
+/** Below this, the quick way costs up to a fifth more, which a size limit would take out of the picture. */
+const QUICK_UNDER_LIMIT = 75;
 
 type Report = (stage: Stage, fraction: number) => void;
 
@@ -102,9 +104,10 @@ async function run(
     return raster;
   };
   const encode = async (raster: Raster, quality: number) => {
+    const hasLimit = options.targetBytes !== null;
     const encoded = await codecs.encode(options.format, raster, quality, {
-      evenSteps: options.targetBytes !== null,
-      quick: raster.width * raster.height > LARGE,
+      evenSteps: hasLimit,
+      quick: raster.width * raster.height > LARGE && (!hasLimit || quality >= QUICK_UNDER_LIMIT),
     });
     return exif === null ? encoded : insertExif(encoded, exif);
   };

@@ -270,6 +270,21 @@ describe('large pictures', () => {
     expect(await convertAt(NOT_LARGE, format)).toEqual(await encodedAt(NOT_LARGE, format, false));
   });
 
+  test('under a size limit, the quick way is only for high quality', async () => {
+    const resize = { mode: 'pixels', ...LARGE, stretch: true } as const;
+    const underLimit = async (targetBytes: number) => {
+      const options = { format: 'jpg', targetBytes, allowShrink: false, resize } as const;
+      const result = succeeded(await run(fixture('scene.png'), options));
+      return { quality: result.quality, progressive: isProgressive(await bytesOf(result)) };
+    };
+    const low = await underLimit(24_000);
+    expect(low.quality).toBeLessThan(75);
+    expect(low.progressive).toBe(true);
+    const high = await underLimit(400_000);
+    expect(high.quality).toBeGreaterThanOrEqual(75);
+    expect(high.progressive).toBe(false);
+  });
+
   test('the quick JPG is not progressive, and looks the same', async () => {
     const quick = await encodedAt(LARGE, 'jpg', true);
     const thorough = await encodedAt(LARGE, 'jpg', false);

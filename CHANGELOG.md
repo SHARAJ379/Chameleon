@@ -11,7 +11,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - Convert JPG, PNG, WebP, AVIF, GIF, BMP and HEIC to JPG, PNG, WebP or AVIF, many at a time. Resize, set the quality or a target size, and adjust colors. Hidden details are removed unless you keep them ([#1](https://github.com/SHARAJ379/Chameleon/pull/1)).
 - Convert stays within reach on a phone, without scrolling past every setting ([#29](https://github.com/SHARAJ379/Chameleon/pull/29)).
 - AVIF pictures that ask to be turned or flipped now open upright ([#32](https://github.com/SHARAJ379/Chameleon/pull/32)).
-- Photos over 2 megapixels convert to JPG and WebP in about half the encoding time, for files up to 5% larger. PDFs and presets are made as before ([#39](https://github.com/SHARAJ379/Chameleon/pull/39)).
+- Photos over 2 megapixels convert to JPG and WebP in about half the encoding time, for files about 1 to 5% larger at the usual quality. PDFs and presets are made as before ([#39](https://github.com/SHARAJ379/Chameleon/pull/39)).
 
 ### PDFs
 
