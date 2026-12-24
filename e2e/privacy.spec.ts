@@ -1,5 +1,5 @@
 import { preview } from 'vite';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { expect, formatButton, test, waitUntilSavedOffline } from './fixtures.ts';
 
 test('never contacts another server', async ({ page, baseURL }) => {
   const outside: string[] = [];
@@ -8,7 +8,7 @@ test('never contacts another server', async ({ page, baseURL }) => {
   });
   await page.goto('/');
   await waitUntilSavedOffline(page);
-  await page.getByText('AVIF', { exact: true }).click();
+  await formatButton(page, 'AVIF').click();
   await page.getByRole('button', { name: /Switch to/ }).click();
   expect(outside).toEqual([]);
 });

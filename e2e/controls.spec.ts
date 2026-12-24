@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { expect, formatButton, test } from './fixtures.ts';
 
 const fixture = (name: string) => `src/engine/fixtures/${name}`;
 
@@ -15,7 +15,7 @@ test('buttons and chips are at least 44px', async ({ page }) => {
     page.getByRole('button', { name: /^Convert 2 files/ }),
     page.getByRole('button', { name: 'Clear all' }),
     page.getByRole('button', { name: /^File size and settings/ }),
-    page.getByText('JPG', { exact: true }),
+    formatButton(page, 'JPG'),
   ];
   for (const target of targets) {
     const box = await target.boundingBox();

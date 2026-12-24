@@ -1,5 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
-import { chooseTheme, expect, forget404, test, waitUntilSavedOffline } from './fixtures.ts';
+import {
+  chooseTheme,
+  expect,
+  forget404,
+  formatButton,
+  test,
+  waitUntilSavedOffline,
+} from './fixtures.ts';
 
 const FORMATS = ['WebP', 'JPG', 'PNG', 'AVIF'];
 
@@ -20,7 +27,7 @@ test('picking a format recolors the page, by mouse and by keyboard', async ({ pa
   const color = () => panel.evaluate((element) => getComputedStyle(element).backgroundColor);
 
   const seen = new Set([await color()]);
-  await page.getByText('JPG', { exact: true }).click();
+  await formatButton(page, 'JPG').click();
   await expect(page.getByRole('radio', { name: 'JPG' })).toBeChecked();
   seen.add(await color());
 
@@ -105,7 +112,7 @@ for (const theme of ['light', 'dark'] as const) {
     await waitUntilSavedOffline(page);
 
     for (const format of FORMATS) {
-      await page.getByText(format, { exact: true }).click();
+      await formatButton(page, format).click();
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();

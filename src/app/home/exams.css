@@ -1,0 +1,202 @@
+.exam-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.1rem;
+  margin-top: 1rem;
+  font: 800 1.5rem/1.3 var(--font-display);
+  letter-spacing: -0.02em;
+  & span {
+    font: 500 1.1rem/1 var(--font-sans);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+}
+/* On a phone, Pip is beside the button and the note. */
+.exams .pip-corner {
+  float: right;
+  width: 8.25rem;
+  margin: 0.25rem 0 0;
+  & .perched {
+    margin-left: calc(8.75rem - var(--pip));
+  }
+  & .leaf {
+    display: none;
+  }
+}
+.exam-actions {
+  margin-top: 1.25rem;
+}
+.exam-note {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  max-width: 44ch;
+  font-weight: 600;
+}
+.exam-example {
+  clear: both;
+  padding-top: 1.25rem;
+}
+.exam-crop {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2rem 0.5rem;
+  & > svg {
+    display: block;
+    width: 100%;
+  }
+  & > i {
+    position: absolute;
+    top: 6%;
+    left: 24%;
+    width: 52%;
+    aspect-ratio: 200 / 230;
+    outline: 3px solid #10231b;
+    box-shadow: 0 0 0 100rem rgb(16 35 27 / 0.55);
+  }
+  & b {
+    position: absolute;
+    width: 1.1rem;
+    height: 1.1rem;
+    background: var(--skin);
+    border: 3px solid #10231b;
+    border-radius: 0.45rem 0.1rem;
+    &:nth-child(-n + 2) {
+      top: -0.6rem;
+    }
+    &:nth-child(n + 3) {
+      bottom: -0.6rem;
+    }
+    &:nth-child(odd) {
+      left: -0.6rem;
+    }
+    &:nth-child(even) {
+      right: -0.6rem;
+    }
+  }
+}
+.exam-checks {
+  position: relative;
+  z-index: 1;
+  margin: -3.5rem 1.25rem 0 0.75rem;
+  padding: 1.15rem 1.3rem 1.2rem;
+  background: #10231b;
+  color: oklch(0.96 0.014 125);
+  border-radius: 1.4rem 0.4rem;
+  & ul {
+    display: grid;
+    gap: 0.3rem;
+    margin-top: 2.5rem;
+  }
+  & li {
+    display: flex;
+    gap: 0.6rem;
+    & > svg {
+      color: oklch(0.78 0.165 150);
+    }
+  }
+  & small {
+    display: inline-block;
+    font-size: 0.875rem;
+    opacity: 0.8;
+  }
+}
+.exam-checks-title {
+  font: 800 1.5rem/1.1 var(--font-display);
+}
+.exam-scale {
+  position: relative;
+  height: 0.9rem;
+  margin-top: 1rem;
+  background: rgb(255 255 255 / 0.16);
+  border-radius: 1rem 0.25rem;
+  & i {
+    position: absolute;
+    inset-block: 0;
+    background: oklch(0.78 0.165 150);
+  }
+  & b {
+    position: absolute;
+    top: -0.45rem;
+    width: 0.55rem;
+    height: 1.8rem;
+    margin-left: -0.27rem;
+    background: #fff;
+    border: 2px solid #10231b;
+    border-radius: 0.3rem 0.1rem;
+  }
+  & span {
+    position: absolute;
+    top: 1.4rem;
+    translate: -50%;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}
+
+@media (40rem <= width < 64rem) {
+  .exams .pip-corner {
+    width: 14rem;
+    & .perched {
+      margin-left: auto;
+    }
+  }
+  .exam-example {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    align-items: end;
+  }
+  .exam-crop {
+    margin-bottom: 1.5rem;
+  }
+  .exam-checks {
+    margin: 0 0 0 -3rem;
+  }
+}
+@media (width >= 64rem) {
+  .exams {
+    display: grid;
+    grid-template: auto 1fr / 1fr 1.15fr;
+    column-gap: 5rem;
+    & .pip-corner {
+      --pip: clamp(10.5rem, 16.7vw, 15rem);
+      grid-area: 1 / 2 / span 2;
+      align-self: end;
+      justify-self: end;
+      float: none;
+      width: 22.5rem;
+      /* Low enough for the crest to stay clear of the checklist. */
+      margin: 0 0 clamp(-5.5rem, 7.1vw - 9.4rem, -3rem);
+      & .perched {
+        margin-left: 7rem;
+      }
+      & .leaf {
+        display: block;
+      }
+    }
+  }
+  .exam-names {
+    margin-top: 1.4rem;
+  }
+  .exam-actions {
+    grid-area: 2 / 1;
+    margin-top: 1.75rem;
+  }
+  .exam-note {
+    margin-top: 1.75rem;
+  }
+  .exam-example {
+    grid-area: 1 / 2 / span 2;
+    padding-top: 0;
+  }
+  .exam-crop {
+    margin-right: 5rem;
+    border-radius: 6rem 1rem;
+  }
+  .exam-checks {
+    width: 25rem;
+    /* Up to the shoulders in the picture, whatever its size. */
+    margin: -19% 0 0 -3.5rem;
+    padding: 1.75rem 2rem 2rem;
+  }
+}

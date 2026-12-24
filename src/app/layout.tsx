@@ -44,7 +44,7 @@ export function Layout() {
       <main id="main" ref={main} tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
-      <Footer />
+      <Footer atHome={pathname === '/'} />
       <UpdatePrompt />
       <Announcer />
     </div>
@@ -59,7 +59,7 @@ function Header() {
         <span className="font-display text-2xl font-extrabold tracking-tight">Chameleon</span>
       </Link>
       <div className="flex items-center gap-1">
-        <Button asChild variant="ghost" className="px-3 sm:px-5">
+        <Button asChild variant="ghost" className="px-3 max-[22rem]:px-2 sm:px-5">
           <a href={REPO_URL}>
             <span>
               Source<span className="max-sm:sr-only"> code</span>
@@ -72,9 +72,13 @@ function Header() {
   );
 }
 
-function Footer() {
+/** On the home page, it is the end of the last section, and in its color. */
+function Footer({ atHome }: { atHome: boolean }) {
   return (
-    <footer className="mt-12 flex flex-col gap-x-10 gap-y-4 border-t border-border py-8 text-sm text-muted-foreground md:flex-row md:items-baseline md:justify-between">
+    <footer
+      data-ground={atHome ? 'night' : undefined}
+      className="mt-12 flex flex-col gap-x-10 gap-y-4 border-t border-border py-8 text-sm text-muted-foreground md:flex-row md:items-baseline md:justify-between"
+    >
       <p className="max-w-[62ch]">
         This site saves two things in your browser: your light or dark choice, and a copy of the app
         so it works offline.

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { chromium, type Page } from '@playwright/test';
 import { headersFor, parseHeaders } from '../build/cloudflare-headers.ts';
 import { checkAddresses, checkMissing, PARTS } from '../e2e/addresses.ts';
-import { expect, test, waitUntilSavedOffline } from '../e2e/fixtures.ts';
+import { expect, formatButton, test, waitUntilSavedOffline } from '../e2e/fixtures.ts';
 
 const rules = parseHeaders(readFileSync('public/_headers', 'utf8'));
 const run = (page: Page, button: string) => page.getByRole('button', { name: button }).click();
@@ -165,7 +165,7 @@ test('saves every file, then converts HEIC and PDFs offline', async ({
   await page.waitForTimeout(500);
   consoleProblems.length = 0;
   await page.reload();
-  await page.getByText('JPG', { exact: true }).click();
+  await formatButton(page, 'JPG').click();
   await add(page, 'src/engine/fixtures/scene.heic');
   await run(page, 'Convert 1 file to JPG');
   await expect(page.getByText('1 of 1 converted')).toBeVisible({ timeout: 60_000 });

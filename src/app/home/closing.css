@@ -1,0 +1,73 @@
+.closing {
+  --nap: 4.5rem;
+  --sleeper: 17rem;
+  & h2 {
+    max-width: 11ch;
+    font-size: clamp(3rem, 8vw, 7.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+  }
+  & .big-button {
+    margin-top: 1.5rem;
+    background: var(--skin);
+    color: var(--on-skin);
+  }
+}
+.nap {
+  margin-top: 1rem;
+  /* The branch is at 300 of the drawing's 372 units, 640 wide. */
+  & > svg {
+    display: block;
+    position: relative;
+    z-index: 1;
+    width: var(--sleeper);
+    margin: 0 auto calc(var(--sleeper) * -72 / 640 - var(--nap) * 0.2) 1.5rem;
+  }
+}
+.long-limb {
+  position: relative;
+  margin-right: calc(var(--gutter) * -1);
+  & > svg {
+    display: block;
+    width: 100%;
+    height: var(--nap);
+    overflow: visible;
+  }
+  & .leaf {
+    background: color-mix(in oklab, var(--skin), #10231b 45%);
+  }
+  & .leaf-a {
+    top: 18%;
+    left: -1.2rem;
+  }
+  & .leaf-b {
+    top: 44%;
+    left: 40%;
+  }
+}
+/* The trunk ends where the last side branch begins. */
+[data-ground='night'] > .trunk {
+  height: calc(100% - 2.25rem - 4.5rem + 0.35rem);
+}
+
+@media (width >= 64rem) {
+  .closing {
+    --nap: 7.5rem;
+    --sleeper: clamp(24rem, 37.8vw, 34rem);
+    display: grid;
+    min-height: 38rem;
+  }
+  .nap {
+    align-self: end;
+    margin-top: -7rem;
+    & > svg {
+      margin: 0 9rem calc(var(--sleeper) * -72 / 640 - var(--nap) * 0.2) auto;
+    }
+  }
+  .long-limb {
+    --trunk: 26px;
+  }
+  [data-ground='night'] > .trunk {
+    height: calc(100% - 7rem - 7.5rem + 0.35rem);
+  }
+}

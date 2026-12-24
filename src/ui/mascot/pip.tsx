@@ -1,4 +1,4 @@
-import { useId, type Ref } from 'react';
+import { useId, type CSSProperties, type ReactNode, type Ref } from 'react';
 import type { Skin } from '@/ui/appearance.ts';
 import { EDGE, EYES, frame, IDLE, TAIL, VIEW, type Pose } from './pip-pose.ts';
 
@@ -37,18 +37,25 @@ const LINES: Readonly<
   ],
 };
 
+const BODY = 'M88 430C84 316 116 236 190 236C264 236 296 316 292 430Z';
+
 interface PipProps {
   className?: string;
   ref?: Ref<SVGSVGElement>;
   skin: Skin;
   pose?: Partial<Pose>;
+  /** Painted on the body and the tail instead of the stripes. */
+  print?: string;
+  style?: CSSProperties;
+  /** What a paint refers to, such as a pattern. */
+  children?: ReactNode;
 }
 
 /**
  * The whole of Pip, for sitting on an edge. Whatever holds this must put its top edge at EDGE. Parts
  * with `data-part` are moved by pip-motion.ts; `data-wave` staggers a color change from head to tail.
  */
-export function Pip({ className, ref, skin, pose }: PipProps) {
+export function Pip({ className, ref, skin, pose, print, style, children }: PipProps) {
   const above = useId();
   const parts = frame({ ...IDLE, ...pose });
   return (
@@ -61,7 +68,9 @@ export function Pip({ className, ref, skin, pose }: PipProps) {
       strokeLinejoin="round"
       aria-hidden="true"
       className={className}
+      style={style}
     >
+      {children}
       <clipPath id={above}>
         <path d={`M-200 -200H700V${String(EDGE)}H-200Z`} />
       </clipPath>
@@ -69,19 +78,23 @@ export function Pip({ className, ref, skin, pose }: PipProps) {
         <g data-part="body" {...parts.body}>
           <g data-part="tail" {...parts.tail}>
             <path className="pip-skin" data-wave="4" d={TAIL.ribbon} />
-            <path className="pip-dark" data-wave="5" d={TAIL.stripes} />
+            {print === undefined ? (
+              <path className="pip-dark" data-wave="5" d={TAIL.stripes} />
+            ) : (
+              <path d={TAIL.ribbon} fill={print} />
+            )}
           </g>
-          <path
-            className="pip-skin"
-            data-wave="2"
-            d="M88 430C84 316 116 236 190 236C264 236 296 316 292 430Z"
-          />
+          <path className="pip-skin" data-wave="2" d={BODY} />
           {/* Stripes that wrap around from the back, as on the tail. */}
-          <path
-            className="pip-dark"
-            data-wave="3"
-            d="M134 254Q150 266 156 280Q136 280 119 272ZM107 292Q132 298 145 312Q122 318 97 316ZM93 336Q122 338 137 350Q116 360 88 360ZM246 254Q230 266 224 280Q244 280 261 272ZM273 292Q248 298 235 312Q258 318 283 316ZM287 336Q258 338 243 350Q264 360 292 360Z"
-          />
+          {print === undefined ? (
+            <path
+              className="pip-dark"
+              data-wave="3"
+              d="M134 254Q150 266 156 280Q136 280 119 272ZM107 292Q132 298 145 312Q122 318 97 316ZM93 336Q122 338 137 350Q116 360 88 360ZM246 254Q230 266 224 280Q244 280 261 272ZM273 292Q248 298 235 312Q258 318 283 316ZM287 336Q258 338 243 350Q264 360 292 360Z"
+            />
+          ) : (
+            <path d={BODY} fill={print} />
+          )}
           <g data-part="belly" {...parts.belly}>
             <path
               className="pip-light"
