@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import exifr from 'exifr';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { limitsFor } from '../registry.ts';
 import type { ConversionError, ImageOptions, InputFormat, OutputFormat, Result } from '../types.ts';
 import { Codecs } from './codecs.ts';
 import { createImageConverter } from './convert.ts';
 import { avifTurns, detectFormat } from './inspect.ts';
-import { flattenOnWhite, type Raster, type Size } from './raster.ts';
+import { patchwork } from './large-target.ts';
+import { createRaster, flattenOnWhite, type Raster, type Size } from './raster.ts';
 import { isProgressive, loadAllModules } from './modules.test-helpers.ts';
 
 const INPUTS: readonly InputFormat[] = ['jpg', 'png', 'webp', 'avif', 'gif', 'bmp', 'heic'];
@@ -356,6 +357,104 @@ describe('target size', () => {
     const options = { format: 'jpg', targetBytes: 2500, keepMetadata: true } as const;
     const result = succeeded(await run(fixture('phone.jpg'), options));
     expect(result.blob.size).toBeLessThanOrEqual(2500);
+  });
+});
+
+describe('target size of large pictures', () => {
+  // Smooth in one half and full of grain in the other, so that no single part speaks for the rest.
+  const SIZE = { width: 2400, height: 1800 };
+  const picture = (): Raster => {
+    const raster = createRaster(SIZE.width, SIZE.height);
+    let seed = 1;
+    for (let i = 0; i < raster.data.length; i += 4) {
+      seed = (seed * 48271) % 2147483647;
+      const x = (i / 4) % SIZE.width;
+      const grain = x < SIZE.width / 2 ? 0 : (seed % 30) - 15;
+      raster.data[i] = 128 + 90 * Math.sin(i / 900000) + grain;
+      raster.data[i + 1] = 40 + (x / SIZE.width) * 160 + grain;
+      raster.data[i + 2] = 120 + grain;
+      raster.data[i + 3] = 255;
+    }
+    return raster;
+  };
+  const input = codecs.encode('jpg', picture(), 95).then((bytes) => new Uint8Array(bytes));
+
+  /** Converts, and lists the pixels of every picture that was encoded on the way. */
+  const runCounted = async (options: Partial<ImageOptions>) => {
+    const encode = vi.spyOn(Codecs.prototype, 'encode');
+    const result = await run(await input, options);
+    const pixels = encode.mock.calls.map(([, { width, height }]) => width * height);
+    encode.mockRestore();
+    return { result, large: pixels.filter((count) => count > 2_000_000).length };
+  };
+
+  test.each(
+    (['jpg', 'webp', 'avif'] as const).flatMap((format) =>
+      [700_000, 60_000].map((targetBytes) => ({ format, targetBytes })),
+    ),
+  )('$format under $targetBytes bytes', async ({ format, targetBytes }) => {
+    const { result, large } = await runCounted({ format, targetBytes });
+    const { blob, width, height, quality } = succeeded(result);
+    expect(large).toBeLessThanOrEqual(3);
+    expect(blob.size).toBeLessThanOrEqual(targetBytes);
+    expect(width / height).toBeCloseTo(4 / 3, 2);
+    expect(quality).toBeGreaterThanOrEqual(40);
+    if (blob.size < targetBytes * 0.85) {
+      // AVIF moves in coarse steps, so check that the next one really doesn't fit.
+      expect([format, width]).toEqual(['avif', SIZE.width]);
+      const { raster } = await codecs.decode('jpg', await input);
+      const next = await codecs.encode(format, raster, (quality ?? 0) + 1, { evenSteps: true });
+      expect(next.length).toBeGreaterThan(targetBytes);
+    }
+  });
+
+  test('keeps the dimensions when only the quality may move, and finds what is within reach', async () => {
+    const full = (await codecs.decode('jpg', await input)).raster;
+    const smallest = (await codecs.encode('webp', full, 10, { evenSteps: true })).length;
+    const options = { format: 'webp', allowShrink: false } as const;
+    const tight = await runCounted({ ...options, targetBytes: smallest + 500 });
+    expect(succeeded(tight.result)).toMatchObject({ ...SIZE, warnings: [] });
+    expect(tight.large).toBeLessThanOrEqual(3);
+
+    const { result } = await runCounted({ ...options, targetBytes: smallest - 500 });
+    expect(result).toMatchObject({ ok: false, code: 'target-unreachable' });
+    expect(!result.ok && result.message).toContain(
+      `the smallest is ${String(Math.ceil(smallest / 1000))} KB`,
+    );
+  });
+
+  test('counts kept metadata towards the limit', async () => {
+    const resize = { mode: 'pixels', ...SIZE, stretch: true } as const;
+    const options = { format: 'jpg', targetBytes: 60_000, keepMetadata: true, resize } as const;
+    const result = succeeded(await run(fixture('phone.jpg'), options));
+    expect(result.blob.size).toBeLessThanOrEqual(60_000);
+    expect(await exifr.parse(await bytesOf(result))).toMatchObject({
+      Make: expect.any(String) as string,
+    });
+  });
+
+  test('settings that change the pixels are part of the estimate', async () => {
+    const options = { format: 'jpg', targetBytes: 300_000, color: 'black-white' } as const;
+    const { result, large } = await runCounted(options);
+    expect(succeeded(result).blob.size).toBeLessThanOrEqual(300_000);
+    expect(large).toBeLessThanOrEqual(3);
+  });
+
+  test.each([
+    ['wide', 6000, 400],
+    ['tall', 300, 8000],
+  ])('takes tiles from all over a %s picture', (_, width, height) => {
+    const source = createRaster(width, height);
+    for (let i = 0; i < source.data.length; i += 4) {
+      const pixel = i / 4;
+      const along = width > height ? (pixel % width) / width : pixel / width / height;
+      source.data.fill(Math.floor(along * 4) * 60, i, i + 3);
+      source.data[i + 3] = 255;
+    }
+    const tiles = patchwork(codecs, source, { width, height });
+    expect(tiles.width * tiles.height).toBeLessThan(1_000_000);
+    const shades = new Set(tiles.data.filter((_, i) => i % 4 === 0));
+    expect([...shades]).toEqual(expect.arrayContaining([0, 60, 120, 180]));
   });
 });
 
