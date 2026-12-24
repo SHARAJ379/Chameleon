@@ -8,6 +8,7 @@ const reply = (response: PdfResponse) => {
 self.addEventListener('message', ({ data }: MessageEvent<PdfRequest | { job?: undefined }>) => {
   // pdf.js shares this channel.
   if (data.job === undefined) return;
+  reply({ type: 'received' });
   void runPdfJob(data.job, {
     modules: data.modules,
     assets: data.assets,

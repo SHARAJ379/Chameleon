@@ -11,6 +11,8 @@ export interface PdfRequest {
 
 export type PdfResponse =
   | { type: 'loaded' }
+  /** Sent as soon as a job arrives, before any work. */
+  | { type: 'received' }
   | { type: 'progress'; fraction: number }
   | { type: 'thumbnail'; page: number; blob: Blob }
   | { type: 'done'; result: PdfResult };

@@ -3,6 +3,7 @@ import { isPdf } from '@/engine/pdf/build.ts';
 import type { Size } from '@/engine/image/raster.ts';
 import type { Found } from '@/engine/metadata.ts';
 import type { PdfSource } from '@/engine/pdf/types.ts';
+import { remedyFor } from '../converter/retry.ts';
 import { preparePdf, runPdf } from './runner.ts';
 
 export type PdfFile = PdfSource & {
@@ -17,7 +18,11 @@ export type PdfFile = PdfSource & {
     | { status: 'checking' }
     | { status: 'ready' }
     | { status: 'locked'; message: string }
-    | { status: 'error'; message: string }
+    | {
+        status: 'error';
+        message: string;
+        /** Whether the same file could open next time. */ again: boolean;
+      }
   );
 
 let nextId = 0;
@@ -57,8 +62,9 @@ export function useFiles({ single = false }: { single?: boolean } = {}) {
       const { pages, sizes = [], found = [] } = result;
       set({ ...file, status: 'ready', pages, sizes, found });
     } else {
-      const status = result.code === 'locked' ? 'locked' : 'error';
-      set({ ...file, status, message: result.message });
+      const { code, message } = result;
+      if (code === 'locked') set({ ...file, status: 'locked', message });
+      else set({ ...file, status: 'error', message, again: remedyFor(code) === 'again' });
     }
   };
 
@@ -89,6 +95,11 @@ export function useFiles({ single = false }: { single?: boolean } = {}) {
     add: (added: Iterable<File>) => void add([...added]),
     unlock: (file: PdfFile, password: string) => {
       const next: PdfFile = { ...file, password, status: 'checking' };
+      set(next);
+      void open(next);
+    },
+    retry: (file: PdfFile) => {
+      const next: PdfFile = { ...file, status: 'checking' };
       set(next);
       void open(next);
     },

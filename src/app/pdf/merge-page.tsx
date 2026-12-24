@@ -40,7 +40,7 @@ function Combine(props: {
   accept: string;
   name: string;
 }) {
-  const { files, ready, add, unlock, remove, reorder } = useFiles();
+  const { files, ready, add, unlock, retry, remove, reorder } = useFiles();
   const job = useJob();
   const [layout, setLayout] = useState<ImageLayout>({ size: 'a4', margin: 36 });
   const usable = files.length > 0 && files.every((file) => file.status === 'ready');
@@ -93,6 +93,9 @@ function Combine(props: {
                 onRemove={() => {
                   job.reset();
                   remove(file.id);
+                }}
+                onRetry={() => {
+                  retry(file);
                 }}
                 onUnlock={(password) => {
                   unlock(file, password);

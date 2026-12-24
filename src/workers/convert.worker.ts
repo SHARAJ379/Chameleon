@@ -19,6 +19,7 @@ self.addEventListener('message', ({ data }: MessageEvent<Request>) => {
 });
 
 async function handle(request: Request): Promise<void> {
+  if (request.type !== 'prepare') reply({ type: 'received' });
   switch (request.type) {
     case 'prepare':
       reply({ type: 'ready' });

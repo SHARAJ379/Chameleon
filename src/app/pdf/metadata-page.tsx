@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Found } from '@/engine/metadata.ts';
 import { Button } from '@/ui/primitives/button.tsx';
-import { unbroken } from '../units.ts';
+import { remedyFor } from '../converter/retry.ts';
+import { Problem } from '../problem.tsx';
 import { Drop } from './drop.tsx';
 import { FoundList } from './metadata-choice.tsx';
 import { RunBar } from './results.tsx';
@@ -10,11 +11,13 @@ import { ToolPage } from './tool-page.tsx';
 import { useJob } from './use-job.ts';
 
 type Looked =
-  { file: File; state: 'done'; found: Found[] } | { file: File; state: 'failed'; message: string };
+  | { file: File; state: 'done'; found: Found[] }
+  | { file: File; state: 'failed'; message: string; again: boolean };
 
 export function MetadataPage() {
   const job = useJob();
   const [chosen, setChosen] = useState<File | null>(null);
+  const [tries, setTries] = useState(0);
   const [looked, setLooked] = useState<Looked | null>(null);
 
   useEffect(() => {
@@ -29,11 +32,16 @@ export function MetadataPage() {
       setLooked(
         result.ok
           ? { file: chosen, state: 'done', found: result.found ?? [] }
-          : { file: chosen, state: 'failed', message: result.message },
+          : {
+              file: chosen,
+              state: 'failed',
+              message: result.message,
+              again: remedyFor(result.code) === 'again',
+            },
       );
     });
     return task.cancel;
-  }, [chosen]);
+  }, [chosen, tries]);
   // What was found belongs to one file. A newly chosen file has no answer yet.
   const answer = looked?.file === chosen ? looked : null;
 
@@ -53,9 +61,17 @@ export function MetadataPage() {
       />
       {chosen !== null && answer === null && <p role="status">Looking inside {chosen.name}…</p>}
       {answer?.state === 'failed' && (
-        <p role="alert" className="font-semibold">
-          {unbroken(answer.message)}
-        </p>
+        <Problem
+          message={answer.message}
+          onRetry={
+            answer.again
+              ? () => {
+                  setLooked(null);
+                  setTries(tries + 1);
+                }
+              : undefined
+          }
+        />
       )}
       {chosen !== null && answer?.state === 'done' && (
         <section aria-label="What was found" className="flex flex-col gap-4">

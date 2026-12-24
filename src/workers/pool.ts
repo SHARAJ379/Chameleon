@@ -1,4 +1,5 @@
 import type { ConversionError, Progress, Result } from '@/engine/types.ts';
+import { PATIENCE, watch, type Watch } from './patience.ts';
 import type { Request, Response } from './protocol.ts';
 
 type ConvertRequest = Extract<Request, { type: 'convert' }>;
@@ -23,6 +24,8 @@ interface Slot {
   worker: WorkerLike;
   id: string | null;
   job: Job | null;
+  /** Notices when the worker with a job has gone quiet. */
+  silence: Watch | null;
   /** Calls waiting to hear that this worker has loaded what it was asked to. */
   waiting: (() => void)[];
 }
@@ -35,7 +38,7 @@ export class Pool {
   constructor(size: number, create: () => WorkerLike) {
     this.#create = create;
     this.#slots = Array.from({ length: size }, () => {
-      const slot: Slot = { worker: create(), id: null, job: null, waiting: [] };
+      const slot: Slot = { worker: create(), id: null, job: null, silence: null, waiting: [] };
       this.#listen(slot);
       return slot;
     });
@@ -46,14 +49,26 @@ export class Pool {
     await Promise.all(
       this.#slots
         .filter((slot) => slot.job === null)
-        .map(
-          (slot) =>
-            new Promise<void>((resolve) => {
-              slot.waiting.push(resolve);
-              slot.worker.postMessage({ type: 'prepare' });
-            }),
-        ),
+        .map(async (slot) => {
+          if (await this.#isReady(slot)) return;
+          // One that doesn't load is replaced once. After that, the job finds out.
+          if (slot.job === null) this.#release(slot, true);
+          await this.#isReady(slot);
+        }),
     );
+  }
+
+  #isReady(slot: Slot): Promise<boolean> {
+    return new Promise((resolve) => {
+      const silence = watch(PATIENCE.giveUp / 2, () => {
+        resolve(false);
+      });
+      slot.waiting.push(() => {
+        silence.stop();
+        resolve(true);
+      });
+      slot.worker.postMessage({ type: 'prepare' });
+    });
   }
 
   run(id: string, job: Job): void {
@@ -89,10 +104,19 @@ export class Pool {
 
   #ask(worker: WorkerLike, request: Request): Promise<Response> {
     return new Promise((resolve, reject) => {
+      const silence = watch(PATIENCE.receipt, () => {
+        reject(new Error('The worker didn’t answer'));
+      });
       worker.onmessage = ({ data }) => {
+        if (data.type === 'received') {
+          silence.heard(PATIENCE.work);
+          return;
+        }
+        silence.stop();
         resolve(data);
       };
       worker.onerror = (event) => {
+        silence.stop();
         reject(new Error(event.message));
       };
       worker.postMessage(request);
@@ -112,14 +136,45 @@ export class Pool {
     slot.id = id;
     slot.job = job;
     job.onStart();
+    this.#send(slot, job, true);
+  }
+
+  /** A worker that never says it got the job is replaced, and the new one is given it once. */
+  #send(slot: Slot, job: Job, isFirst: boolean): void {
+    slot.silence = watch(PATIENCE.receipt, () => {
+      if (!isFirst) {
+        this.#fail(slot, 'The converter isn’t answering. Try again, or try a smaller picture.');
+        return;
+      }
+      const { id } = slot;
+      this.#release(slot, true);
+      slot.id = id;
+      slot.job = job;
+      this.#send(slot, job, false);
+    });
     slot.worker.postMessage(job.request);
+  }
+
+  #fail(slot: Slot, message: string): void {
+    const job = this.#release(slot, true);
+    job?.onDone({ ok: false, code: 'crashed', message });
+    this.#fill();
   }
 
   /** One listener for the worker's whole life, so that no message is ever missed. */
   #listen(slot: Slot): void {
     slot.worker.onmessage = ({ data }) => {
+      if (data.type === 'received') {
+        slot.silence?.stop();
+        slot.silence = watch(PATIENCE.work, () => {
+          this.#fail(slot, 'The converter isn’t answering. Try again, or try a smaller picture.');
+        });
+      }
       if (data.type === 'ready') slot.waiting.shift()?.();
-      if (data.type === 'progress') slot.job?.onProgress(data.progress);
+      if (data.type === 'progress') {
+        slot.silence?.heard();
+        slot.job?.onProgress(data.progress);
+      }
       if (data.type !== 'done') return;
       // A worker that ran out of memory may stay broken, so it is replaced.
       const broken = !data.result.ok && data.result.code === 'out-of-memory';
@@ -129,18 +184,14 @@ export class Pool {
     };
     slot.worker.onerror = (event) => {
       event.preventDefault();
-      const job = this.#release(slot, true);
-      job?.onDone({
-        ok: false,
-        code: 'crashed',
-        message: 'The converter stopped unexpectedly. Try again, or try a smaller picture.',
-      });
-      this.#fill();
+      this.#fail(slot, 'The converter stopped unexpectedly. Try again, or try a smaller picture.');
     };
   }
 
   #release(slot: Slot, replace: boolean): Job | null {
     const { job } = slot;
+    slot.silence?.stop();
+    slot.silence = null;
     slot.job = null;
     slot.id = null;
     if (replace) {

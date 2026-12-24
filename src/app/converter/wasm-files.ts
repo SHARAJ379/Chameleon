@@ -8,6 +8,7 @@ import resize from '@jsquash/resize/lib/resize/pkg/squoosh_resize_bg.wasm?url';
 import webpDecode from '@jsquash/webp/codec/dec/webp_dec.wasm?url';
 import webpEncode from '@jsquash/webp/codec/enc/webp_enc_simd.wasm?url';
 import heicDecode from 'libheif-js/libheif-wasm/libheif.wasm?url';
+import { compile } from '../download.ts';
 import type { ModuleName, Modules } from '@/engine/image/wasm.ts';
 
 const URLS: Readonly<Record<ModuleName, string>> = {
@@ -31,7 +32,7 @@ export async function loadModules(names: readonly ModuleName[]): Promise<Modules
     names.map(async (name) => {
       let module = compiled.get(name);
       if (module === undefined) {
-        module = WebAssembly.compileStreaming(fetch(URLS[name]));
+        module = compile(URLS[name]);
         compiled.set(name, module);
         module.catch(() => compiled.delete(name));
       }

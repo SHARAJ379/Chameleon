@@ -1,4 +1,5 @@
 import { RotateCw, Trash2 } from 'lucide-react';
+import { Problem } from '../problem.tsx';
 import { useEffect, useState } from 'react';
 import { parseRanges } from '@/engine/pdf/build.ts';
 import type { PageRef, Rotation } from '@/engine/pdf/types.ts';
@@ -33,6 +34,7 @@ export function OrganizePage() {
 function useThumbnails(file: PdfFile) {
   const [urls, setUrls] = useState<Record<number, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     const made: string[] = [];
     const task = runPdf(
@@ -52,12 +54,16 @@ function useThumbnails(file: PdfFile) {
       task.cancel();
       for (const url of made) URL.revokeObjectURL(url);
     };
-  }, [file]);
-  return { urls, problem };
+  }, [file, tries]);
+  const retry = () => {
+    setProblem(null);
+    setTries(tries + 1);
+  };
+  return { urls, problem, retry };
 }
 
 function Pages({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job }) {
-  const { urls: thumbnails, problem: previewProblem } = useThumbnails(file);
+  const { urls: thumbnails, problem: previewProblem, retry } = useThumbnails(file);
   const [pages, setPages] = useState<Page[]>(() =>
     Array.from({ length: file.pages }, (_, page) => ({ id: String(page), page, rotate: 0 })),
   );
@@ -104,7 +110,7 @@ function Pages({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job }
 
   return (
     <>
-      {previewProblem !== null && <p className="font-semibold">{previewProblem}</p>}
+      {previewProblem !== null && <Problem message={previewProblem} onRetry={retry} />}
       <Sortable
         items={pages}
         onReorder={change}

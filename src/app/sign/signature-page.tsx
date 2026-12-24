@@ -5,6 +5,7 @@ import type { Preset } from '@/presets/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { ToolPage } from '../pdf/tool-page.tsx';
 import { Make } from '../presets/preset-page.tsx';
+import { Problem } from '../problem.tsx';
 import { ratiosFor } from '../presets/crop.ts';
 import { preparePresets } from '../presets/runner.ts';
 import { SignatureMaker, type Signature } from './signature-maker.tsx';
@@ -56,6 +57,7 @@ function ForExam({ signature }: { signature: Signature }) {
   const preset = SIGNATURE_PRESETS.find((each) => each.id === id);
   const [framed, setFramed] = useState<{ file: File; width: number; height: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     if (preset === undefined) return;
@@ -77,7 +79,7 @@ function ForExam({ signature }: { signature: Signature }) {
       current = false;
       setFramed(null);
     };
-  }, [preset, signature]);
+  }, [preset, signature, tries]);
 
   const crop = useMemo(
     () => (framed === null ? null : { x: 0, y: 0, width: framed.width, height: framed.height }),
@@ -108,9 +110,13 @@ function ForExam({ signature }: { signature: Signature }) {
         </select>
       </label>
       {problem !== null && (
-        <p role="alert" className="font-semibold">
-          {problem}
-        </p>
+        <Problem
+          message={problem}
+          onRetry={() => {
+            setProblem(null);
+            setTries(tries + 1);
+          }}
+        />
       )}
       {framed !== null && crop !== null && (
         <Make

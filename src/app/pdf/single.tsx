@@ -17,7 +17,7 @@ export function SinglePdfTool({
   job: Job;
   children: (file: PdfFile, ready: boolean) => ReactNode;
 }) {
-  const { files, ready, add, unlock, remove } = useFiles({ single: true });
+  const { files, ready, add, unlock, retry, remove } = useFiles({ single: true });
   const file = files[0];
   return (
     <ToolPage title={title} intro={intro}>
@@ -37,6 +37,9 @@ export function SinglePdfTool({
             onRemove={() => {
               job.reset();
               remove(file.id);
+            }}
+            onRetry={() => {
+              retry(file);
             }}
             onUnlock={(password) => {
               unlock(file, password);

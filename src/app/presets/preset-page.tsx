@@ -7,6 +7,7 @@ import { differsInSize, outsidePixels } from '@/presets/validate.ts';
 import type { Preset } from '@/presets/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { startRun } from '../activity.ts';
+import { remedyFor } from '../converter/retry.ts';
 import { LIMITS } from '../converter/store.ts';
 import { NotFoundPage } from '../not-found-page.tsx';
 import { ToolPage } from '../pdf/tool-page.tsx';
@@ -99,6 +100,11 @@ export function Make({ preset, file, crop }: { preset: Preset; file: File; crop:
       {result?.ok === false && (
         <div role="alert" className="flex flex-col gap-3">
           <p className="font-semibold">{unbroken(result.message)}</p>
+          {remedyFor(result.code) === 'again' && (
+            <Button className="self-start" onClick={() => void make(null)}>
+              Try again
+            </Button>
+          )}
           {offer !== undefined && (
             <Offer
               key={`${String(offer.width)}x${String(offer.height)}`}

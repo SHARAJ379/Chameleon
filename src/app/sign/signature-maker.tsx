@@ -1,6 +1,7 @@
 import { Eraser, ImageUp, Pencil, Type } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Button } from '@/ui/primitives/button.tsx';
+import { Problem } from '../problem.tsx';
 import { askSignature, prepareSignature } from './signature-worker.ts';
 
 export interface Signature {
@@ -39,7 +40,8 @@ export function SignatureMaker({
   onChange: (next: Signature | null) => void;
 }) {
   const [way, setWay] = useState<Way>('draw');
-  const [problem, setProblem] = useState<string | null>(null);
+  /** With the picture, if trying it again could work. */
+  const [problem, setProblem] = useState<{ message: string; again: Blob | null } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(prepareSignature, []);
 
@@ -55,8 +57,11 @@ export function SignatureMaker({
         width: reply.width,
         height: reply.height,
       });
-    } else setProblem(reply.message);
+    } else setProblem({ message: reply.message, again: reply.again === true ? image : null });
   };
+
+  const again = problem?.again;
+  const retry = again ? () => void use(again) : undefined;
 
   // The picture's address is released when it is replaced or the page is left.
   const last = useRef<string | null>(null);
@@ -92,11 +97,7 @@ export function SignatureMaker({
       {way === 'draw' && <Draw busy={busy} onDone={(blob) => void use(blob)} />}
       {way === 'type' && <Typed busy={busy} onDone={(blob) => void use(blob)} />}
       {way === 'upload' && <Upload busy={busy} onDone={(blob) => void use(blob)} />}
-      {problem !== null && (
-        <p role="alert" className="font-semibold">
-          {problem}
-        </p>
-      )}
+      {problem !== null && <Problem message={problem.message} onRetry={retry} />}
       {signature !== null && (
         <div className="flex flex-col gap-2">
           <p role="status" className="font-semibold">

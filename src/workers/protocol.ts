@@ -32,6 +32,8 @@ export type Request =
 
 export type Response =
   | { type: 'ready' }
+  /** Sent as soon as a job arrives, before any work. */
+  | { type: 'received' }
   | { type: 'progress'; progress: Progress }
   | { type: 'done'; result: Result | ConversionError }
   | { type: 'zipped'; blob: Blob }

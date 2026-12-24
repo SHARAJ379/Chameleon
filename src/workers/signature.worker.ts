@@ -6,7 +6,15 @@ export type SignatureRequest =
   | { op: 'white'; image: Blob; aspect: number };
 
 export type SignatureReply =
-  { ok: true; png: Blob; width: number; height: number } | { ok: false; message: string };
+  | { ok: true; png: Blob; width: number; height: number }
+  | {
+      ok: false;
+      message: string;
+      /** Whether the same picture could work next time. */ again?: boolean;
+    };
+
+/** The first is sent as soon as a job arrives, before any work. */
+export type SignatureMessage = { received: true } | SignatureReply;
 
 /** Big phone photos are brought down first: a signature doesn't need 12 megapixels. */
 const LONGEST = 1600;
@@ -34,6 +42,7 @@ async function png({ data, width, height }: Pixels): Promise<Blob> {
 }
 
 self.addEventListener('message', ({ data }: MessageEvent<SignatureRequest>) => {
+  self.postMessage({ received: true } satisfies SignatureMessage);
   void (async (): Promise<SignatureReply> => {
     try {
       const pixels = await pixelsOf(data.image);

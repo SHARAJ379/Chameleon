@@ -130,3 +130,6 @@ export async function waitUntilSavedOffline(page: Page): Promise<void> {
 }
 
 export { expect };
+
+/** Playwright's WebKit for Windows can't draw off screen, unlike Safari. */
+export const canDraw = (page: Page) => page.evaluate(() => typeof OffscreenCanvas !== 'undefined');

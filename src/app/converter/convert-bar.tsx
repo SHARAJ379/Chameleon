@@ -24,6 +24,7 @@ export function ConvertBar({ settings, onConvert }: ConvertBarProps) {
 
   const done = items.filter((item) => item.status === 'done').length;
   const left = items.filter(isWorthTrying).length;
+  const isRetry = items.every((item) => !isWorthTrying(item) || item.status === 'failed');
   const stuck = !busy && whyStuck(items) !== null;
 
   return (
@@ -52,7 +53,9 @@ export function ConvertBar({ settings, onConvert }: ConvertBarProps) {
               : 'All converted'
             : loading
               ? 'Getting ready'
-              : `Convert ${String(left)} ${left === 1 ? 'file' : 'files'} to ${OUTPUTS[format].label}`}
+              : isRetry
+                ? 'Try again'
+                : `Convert ${String(left)} ${left === 1 ? 'file' : 'files'} to ${OUTPUTS[format].label}`}
         </Button>
       )}
       <p role="status" className="min-w-0 flex-1 text-sm leading-tight text-muted-foreground">

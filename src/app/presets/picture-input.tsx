@@ -3,9 +3,10 @@ import type { Size } from '@/engine/image/raster.ts';
 import type { Opened, Rect } from '@/engine/preset/types.ts';
 import { ACCEPT } from '@/engine/registry.ts';
 import { startRun } from '../activity.ts';
+import { remedyFor } from '../converter/retry.ts';
 import { LIMITS } from '../converter/store.ts';
 import { Drop } from '../pdf/drop.tsx';
-import { unbroken } from '../units.ts';
+import { Problem } from '../problem.tsx';
 import { Warnings, useUrl } from './common.tsx';
 import { CropTool } from './crop-tool.tsx';
 import { startingCrop, type Ratios } from './crop.ts';
@@ -27,7 +28,8 @@ interface Props {
 export function PictureInput({ ratios, preferred, children }: Props) {
   const [picture, setPicture] = useState<Picture | null>(null);
   const [crop, setCrop] = useState<Rect | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /** With the file, if opening it again could work. */
+  const [error, setError] = useState<{ message: string; again: File | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const newest = useRef(0);
@@ -61,12 +63,18 @@ export function PictureInput({ ratios, preferred, children }: Props) {
     if (turn !== newest.current) return;
     setBusy(false);
     if (!result.ok) {
-      setError(result.message);
+      setError({
+        message: result.message,
+        again: remedyFor(result.code) === 'again' ? file : null,
+      });
       return;
     }
     setCrop(startingCrop(result, ratios, preferred));
     setPicture({ file, opened: result });
   };
+
+  const again = error?.again;
+  const retry = again ? () => void open([again]) : undefined;
 
   return (
     <>
@@ -79,11 +87,7 @@ export function PictureInput({ ratios, preferred, children }: Props) {
         onFiles={(files) => void open(files)}
       />
       {busy && <p role="status">Opening your picture…</p>}
-      {error !== null && (
-        <p role="alert" className="font-semibold">
-          {unbroken(error)}
-        </p>
-      )}
+      {error !== null && <Problem message={error.message} onRetry={retry} />}
       {picture !== null && crop !== null && preview !== null && (
         <div key={preview} className="flex flex-col gap-4">
           <Warnings warnings={picture.opened.warnings} />
