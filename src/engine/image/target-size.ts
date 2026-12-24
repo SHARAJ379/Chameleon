@@ -1,9 +1,14 @@
-export interface Attempt {
-  bytes: Uint8Array;
+/** `Bytes` is only a length when the size of a file is estimated. */
+export interface Attempt<Bytes extends Sized = Uint8Array> {
+  bytes: Bytes;
   quality: number;
 }
 
-interface Range {
+interface Sized {
+  length: number;
+}
+
+export interface Range {
   min: number;
   max: number;
 }
@@ -15,12 +20,12 @@ const GOOD_ENOUGH = 0.95;
  * Finds a quality whose output just fits in `limit`. Encoding is slow, so it guesses from the sizes
  * seen so far, and falls back to halving the range when the guesses don't settle.
  */
-export async function fitQuality(
-  encode: (quality: number) => Promise<Uint8Array>,
+export async function fitQuality<Bytes extends Sized>(
+  encode: (quality: number) => Promise<Bytes>,
   limit: number,
   { min, max }: Range,
-): Promise<{ best: Attempt | null; smallest: number }> {
-  let under: Attempt | null = null;
+): Promise<{ best: Attempt<Bytes> | null; smallest: number }> {
+  let under: Attempt<Bytes> | null = null;
   let over: { size: number; quality: number } | null = null;
   let smallest = Infinity;
   let quality = Math.min(max, Math.max(min, 75));

@@ -12,6 +12,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - Convert stays within reach on a phone, without scrolling past every setting ([#29](https://github.com/SHARAJ379/Chameleon/pull/29)).
 - AVIF pictures that ask to be turned or flipped now open upright ([#32](https://github.com/SHARAJ379/Chameleon/pull/32)).
 - Photos over 2 megapixels convert to JPG and WebP in about half the encoding time, for files about 1 to 5% larger at the usual quality. PDFs and presets are made as before ([#39](https://github.com/SHARAJ379/Chameleon/pull/39)).
+- "Keep it under X KB" finds the right size for a large JPG, WebP or AVIF from small samples, so the whole photo is encoded once or a few times instead of up to 11 ([#40](https://github.com/SHARAJ379/Chameleon/pull/40)).
 
 ### PDFs
 

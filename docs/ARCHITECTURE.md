@@ -56,6 +56,8 @@ Expected failures, such as a corrupt file, are returned as a `ConversionError`. 
 
 - Codecs are loaded and compiled when files are added, so converting makes no requests.
 - The worker is a single file, because WebKit doesn't serve a worker's imports from the offline copy.
+- Above 2 million pixels, JPG and WebP use quicker settings (`EncodeOptions.quick`). Only the converter asks for them, and under a size limit only from quality 75, because they cost more size at low quality. PDFs and presets always use the thorough ones.
+- A size limit for a large picture is searched for on a patchwork of small tiles from all over it, then confirmed at the real size (`large-target.ts`). Tiles keep the grain of the full picture. A shrunken copy doesn't, and its estimates can be off by three times.
 - Every result is opened again before it is offered.
 
 ## PDFs
