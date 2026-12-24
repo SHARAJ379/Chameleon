@@ -31,14 +31,14 @@ const PREVIEW_SIDE = 1600;
 /** Below this, the quick way costs up to a fifth more, which a size limit would take out of the picture. */
 const QUICK_UNDER_LIMIT = 75;
 
-type Report = (stage: Stage, fraction: number) => void;
+type Report = (stage: Stage) => void;
 
 export function createImageConverter(modules: Modules, limits: Limits): Convert<ImageOptions> {
   const codecs = new Codecs(modules);
   return async (input, options, onProgress) => {
     try {
-      return await run(codecs, limits, input, options, (stage, fraction) => {
-        onProgress({ stage, fraction });
+      return await run(codecs, limits, input, options, (stage) => {
+        onProgress({ stage });
       });
     } catch (error) {
       if (!(error instanceof Failure)) throw error;
@@ -54,7 +54,7 @@ async function run(
   options: ImageOptions,
   report: Report,
 ): Promise<Result> {
-  report('opening', 0);
+  report('opening');
   if (input.size > limits.bytes) {
     throw new Failure(
       'too-large',
@@ -89,7 +89,7 @@ async function run(
   }
 
   const preview = source.format === 'heic' ? await makePreview(codecs, opened) : null;
-  report('adjusting', 0);
+  report('adjusting');
   if (options.format === 'jpg' && hasTransparency(opened)) {
     flattenOnWhite(opened);
     warnings.push('JPG has no transparency, so see-through areas are now white.');
@@ -128,7 +128,7 @@ async function run(
     );
   }
 
-  report('checking', 0);
+  report('checking');
   await check(codecs, options, saved);
   return {
     ok: true,
@@ -166,18 +166,10 @@ async function save(
   const { hasQuality } = OUTPUTS[options.format];
   if (targetBytes === null) {
     const full = render(size);
-    report('saving', 0);
+    report('saving');
     return { bytes: await encode(full, quality), quality, size };
   }
 
-  let tries = 0;
-  const attempt = async (raster: Raster, q: number, isSample = false) => {
-    const bytes = await encode(raster, q, isSample);
-    tries++;
-    // How many tries it takes isn't known up front, so this slows down as it goes.
-    report('saving', tries / (tries + 3));
-    return bytes;
-  };
   const range = {
     min: allowShrink ? LOWEST_QUALITY_WITH_SHRINKING : LOWEST_QUALITY,
     max: options.format === 'avif' ? 95 : 100,
@@ -195,7 +187,7 @@ async function save(
     );
 
   if (hasQuality && isLarge(size)) {
-    report('saving', 0);
+    report('saving');
     const fitted = await fitLarge({
       size,
       limit: targetBytes,
@@ -204,17 +196,17 @@ async function save(
       extra,
       render,
       sample,
-      encode: attempt,
+      encode,
     });
     if (fitted.best === null) throw unreachable(fitted.smallest);
     return fitted.best;
   }
 
   const full = render(size);
-  report('saving', 0);
+  report('saving');
   const fit = async (raster: Raster) => {
-    if (hasQuality) return fitQuality((q) => attempt(raster, q), targetBytes, range);
-    const bytes = await attempt(raster, 100);
+    if (hasQuality) return fitQuality((q) => encode(raster, q), targetBytes, range);
+    const bytes = await encode(raster, 100);
     const best = bytes.length <= targetBytes ? { bytes, quality: 100 } : null;
     return { best, smallest: bytes.length };
   };

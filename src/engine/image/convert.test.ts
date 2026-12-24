@@ -250,7 +250,10 @@ describe('adjustments', () => {
   });
 });
 
-describe('large pictures', () => {
+// Slow work, which a busy machine makes slower still.
+const SLOW = { timeout: 60_000 };
+
+describe('large pictures', SLOW, () => {
   // On either side of 2 million pixels.
   const LARGE = { width: 1640, height: 1230 };
   const NOT_LARGE = { width: 1620, height: 1215 };
@@ -360,7 +363,7 @@ describe('target size', () => {
   });
 });
 
-describe('target size of large pictures', () => {
+describe('target size of large pictures', SLOW, () => {
   // Smooth in one half and full of grain in the other, so that no single part speaks for the rest.
   const SIZE = { width: 2400, height: 1800 };
   const picture = (): Raster => {

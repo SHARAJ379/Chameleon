@@ -29,10 +29,9 @@ export interface ImageOptions {
 
 export type Stage = 'opening' | 'adjusting' | 'saving' | 'checking';
 
+/** Only what is being done. How far along it is isn't known: the codecs don't say. */
 export interface Progress {
   stage: Stage;
-  /** 0 to 1, counted in finished steps. The codecs don't report progress within a step. */
-  fraction: number;
 }
 
 export type ErrorCode =

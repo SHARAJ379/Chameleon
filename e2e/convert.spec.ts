@@ -75,6 +75,55 @@ for (const [format, magic] of [
   });
 }
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`shows that it is still working, with motion: ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.clock.install();
+    // The converter gets its file but never starts, so that the wait can be looked at.
+    await page.addInitScript(() => {
+      window.Worker = class extends Worker {
+        override postMessage(message: { type: string }) {
+          if (message.type !== 'convert') super.postMessage(message);
+          else Object.assign(window, { converter: this });
+        }
+      };
+    });
+    await page.goto('/');
+    await addFiles(page, 'scene.jpg');
+    await page.getByRole('button', { name: /^Convert 1 file to/ }).click();
+
+    const file = card(page, 'scene.jpg');
+    const bar = file.getByRole('progressbar', { name: 'Converting scene.jpg' });
+    await expect(bar).toBeVisible();
+    await expect(file.getByText('Opening the file…')).toBeVisible();
+    // No percentage, seen or read out.
+    await expect(bar).not.toHaveAttribute('aria-valuenow');
+    await expect(file).not.toContainText('%');
+    const moving = await bar.evaluate((element) => element.getAnimations({ subtree: true }).length);
+    expect(moving).toBe(reducedMotion === 'reduce' ? 0 : 1);
+
+    await page.evaluate(() => {
+      const { converter } = window as unknown as { converter: Worker };
+      const data = { type: 'progress', progress: { stage: 'saving' } };
+      converter.dispatchEvent(new MessageEvent('message', { data }));
+    });
+    await expect(file.getByText('Making the new file…')).toBeVisible();
+
+    const patience = 'Large photos can take a little while.';
+    await page.clock.runFor(2000);
+    await expect(page.getByText(patience)).toHaveCount(0);
+    await page.clock.runFor(1500);
+    await expect(file.getByText(`Making the new file. ${patience}`)).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: patience })).toHaveCount(1);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations).toEqual([]);
+
+    await file.getByRole('button', { name: 'Cancel' }).click();
+    await expect(bar).toBeHidden();
+    await expect(file.getByText(patience)).toBeHidden();
+  });
+}
+
 test('keeps a file under the size limit and explains problems', async ({ page }) => {
   await page.goto('/');
   await page.getByText('JPG', { exact: true }).click();
