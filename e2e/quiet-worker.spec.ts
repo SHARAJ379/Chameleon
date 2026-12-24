@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.ts';
+import { canDraw, expect, test } from './fixtures.ts';
 
 const PHOTO = 'src/engine/fixtures/detailed.jpg';
 const PDF = 'src/engine/fixtures/pdf/long.pdf';
@@ -104,12 +104,11 @@ test('a PDF tool gets a new worker, and offers Try again if that fails too', asy
 
 test('the signature maker gets a new worker, and offers Try again if that fails too', async ({
   page,
-  browserName,
 }) => {
-  test.skip(!(await canDraw(page)), 'This browser can’t draw off screen');
   await loseJobs(page, 2);
   await page.clock.install();
   await page.goto('/signature');
+  test.skip(!(await canDraw(page)), 'This browser can’t draw off screen');
   await page.getByRole('button', { name: 'Upload' }).click();
   await page.getByLabel(/A photo or scan/).setInputFiles('src/engine/fixtures/signature.jpg');
   const again = page.getByRole('button', { name: 'Try again' });

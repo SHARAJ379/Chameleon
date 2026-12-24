@@ -3,14 +3,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { PDFArray, PDFDocument, PDFName } from '@cantoo/pdf-lib';
 import type { Page } from '@playwright/test';
 import { preview } from 'vite';
-import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
+import { canDraw, expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const text = 'src/engine/fixtures/pdf/text.pdf';
 
 const add = (page: Page, path: string) => page.getByTestId('file-input').setInputFiles(path);
-
-/** Playwright's WebKit for Windows can't draw off screen, unlike Safari. */
-const canDraw = (page: Page) => page.evaluate(() => typeof OffscreenCanvas !== 'undefined');
 
 /** Every request made from now on, other than to blob: addresses. */
 function watch(page: Page): string[] {
