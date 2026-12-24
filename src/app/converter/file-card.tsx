@@ -3,6 +3,7 @@ import { memo, useState } from 'react';
 import { INPUT_LABELS, OUTPUTS } from '@/engine/registry.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { CompareDialog } from './compare-dialog.tsx';
+import { Working } from './working.tsx';
 import { formatBytes, formatDimensions, unbroken } from '../units.ts';
 import { useConverter, type Item } from './store.ts';
 
@@ -34,14 +35,7 @@ export const FileCard = memo(function FileCard({ item }: { item: Item }) {
         </p>
 
         {item.status === 'waiting' && <p className="text-sm">Waiting</p>}
-        {item.status === 'working' && (
-          <progress
-            className="progress mt-2"
-            max={1}
-            value={item.progress}
-            aria-label={`Converting ${file.name}`}
-          />
-        )}
+        {item.status === 'working' && <Working name={file.name} stage={item.stage} />}
         {item.status === 'failed' && (
           <p role="alert" className="mt-1 flex gap-2 text-sm font-semibold">
             <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />

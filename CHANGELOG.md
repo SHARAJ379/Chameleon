@@ -40,6 +40,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - The app recovers when a new version is only partly online, and never saves a mix of two versions for offline use ([#26](https://github.com/SHARAJ379/Chameleon/pull/26)).
 - Putting files in order quickly from the keyboard no longer drops them in the wrong place ([#28](https://github.com/SHARAJ379/Chameleon/pull/28)).
 - Adding the first file no longer restyles the whole page ([#31](https://github.com/SHARAJ379/Chameleon/pull/31)).
+- A file that is being converted shows moving stripes and what is being done, instead of a bar that stops at 40% ([#41](https://github.com/SHARAJ379/Chameleon/pull/41)).
 
 ### Project
 

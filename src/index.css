@@ -258,6 +258,29 @@
     }
   }
 
+  /* Work whose end isn't known: stripes that move along, or stay still with reduced motion. They are
+     moved by a transform, so they keep going even when the page itself is busy. */
+  .working-bar {
+    @apply h-3 w-full overflow-hidden rounded-full bg-muted;
+    & > span {
+      display: block;
+      width: calc(100% + 2rem);
+      height: 100%;
+      margin-left: -2rem;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--skin-ink) 0 0.7071rem,
+        transparent 0 1.4142rem
+      );
+      animation: working 900ms linear infinite;
+    }
+  }
+  @keyframes working {
+    to {
+      transform: translateX(2rem);
+    }
+  }
+
   /* Pip. The parts are shades of the format color, and change to a new one from head to tail. */
   .pip-stage {
     --pip: clamp(9.5rem, 44vw, 13rem);

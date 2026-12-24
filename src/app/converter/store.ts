@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { limitsFor, OUTPUTS } from '@/engine/registry.ts';
 import { detectFormat } from '@/engine/image/inspect.ts';
 import { modulesFor } from '@/engine/image/wasm.ts';
-import type { ImageOptions, InputFormat, Result } from '@/engine/types.ts';
+import type { ImageOptions, InputFormat, Result, Stage } from '@/engine/types.ts';
 import { useAppearance } from '@/ui/appearance.ts';
 import { Pool } from '@/workers/pool.ts';
 import { startRun } from '../activity.ts';
@@ -22,7 +22,7 @@ export type Item = {
 } & (
   | { status: 'added' }
   | { status: 'waiting' }
-  | { status: 'working'; progress: number }
+  | { status: 'working'; stage: Stage }
   | { status: 'done'; result: Result; name: string; url: string; previewUrl: string | null }
   | { status: 'failed'; message: string; remedy: Remedy }
 );
@@ -225,11 +225,10 @@ export const useConverter = create<Converter>()((set, get) => {
         workers.run(id, {
           request: { type: 'convert', input: file, options, modules, limits: LIMITS },
           onStart: () => {
-            update(id, (item) => ({ ...base(item), status: 'working', progress: 0 }));
+            update(id, (item) => ({ ...base(item), status: 'working', stage: 'opening' }));
           },
-          onProgress: ({ stage, fraction }) => {
-            const progress = OVERALL[stage][0] + OVERALL[stage][1] * fraction;
-            update(id, (item) => (item.status === 'working' ? { ...item, progress } : item));
+          onProgress: ({ stage }) => {
+            update(id, (item) => (item.status === 'working' ? { ...item, stage } : item));
           },
           onDone: (result) => {
             update(id, (item) => {
@@ -286,14 +285,6 @@ export const useConverter = create<Converter>()((set, get) => {
       ),
   };
 });
-
-/** Where each stage sits in a file's progress bar: its start and its share. */
-const OVERALL = {
-  opening: [0.05, 0.25],
-  adjusting: [0.3, 0.1],
-  saving: [0.4, 0.45],
-  checking: [0.85, 0.15],
-} as const;
 
 function base({ id, file, format, inputUrl }: Item) {
   return { id, file, format, inputUrl };
