@@ -135,6 +135,13 @@ function touch(target: Locator, type: string, pointerId: number, x: number, y: n
 }
 
 async function crop(page: Page) {
+  // The box is redrawn a moment after a finger moves, so this waits for two frames.
+  await page.evaluate(
+    () =>
+      new Promise((drawn) => {
+        requestAnimationFrame(() => requestAnimationFrame(drawn));
+      }),
+  );
   const value = await page.getByTestId('crop-box').getAttribute('data-crop');
   const [x = 0, y = 0, width = 0, height = 0] = (value ?? '').split(',').map(Number);
   return { x, y, width, height };
