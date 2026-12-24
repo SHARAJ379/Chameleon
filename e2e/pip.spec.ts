@@ -153,6 +153,186 @@ test('both eyes follow a file, and the tongue fetches it from where it was dropp
   await expect(drawing(page)).not.toHaveAttribute('data-busy');
 });
 
+/** Where each eye of the big Pip looks, from its resting place. */
+const gaze = (page: Page) =>
+  page.evaluate(() =>
+    ['leftPupil', 'rightPupil'].map((part) => {
+      const pupil = document.querySelector(`[data-testid="pip"] [data-part="${part}"]`);
+      const moved = /translate\((\S+) (\S+)\)/.exec(pupil?.getAttribute('transform') ?? '');
+      return { x: Number(moved?.[1] ?? 0), y: Number(moved?.[2] ?? 0) };
+    }),
+  );
+type Gaze = Awaited<ReturnType<typeof gaze>>;
+/** The same place, give or take the breath that Pip's own size changes by. */
+function expectSameGaze(now: Gaze, before: Gaze): void {
+  for (const [i, { x, y }] of now.entries()) {
+    expect(Math.hypot(x - (before[i]?.x ?? 0), y - (before[i]?.y ?? 0))).toBeLessThan(0.5);
+  }
+}
+const AT_REST = [
+  { x: 0, y: 0 },
+  { x: 0, y: 0 },
+];
+
+/** Opens the page with a clock that only the test moves on. */
+async function openStill(page: Page): Promise<void> {
+  // Pip's own glances come at random moments. This puts the first one twenty minutes away.
+  await page.addInitScript(() => {
+    Math.random = () => 500.25;
+  });
+  await page.clock.install({ time: 0 });
+  await page.goto('/');
+  await expect(drawing(page)).toBeVisible();
+  await page.clock.pauseAt(60_000);
+  expect(await gaze(page)).toEqual(AT_REST);
+}
+
+test('the eyes follow the pointer, one after the other, and rest when it does', async ({
+  page,
+}) => {
+  await openStill(page);
+  const pip = await page.getByTestId('pip').boundingBox();
+  if (pip === null) throw new Error('no Pip');
+
+  await page.mouse.move(pip.x - 300, pip.y + pip.height + 60);
+  await page.clock.runFor(80);
+  const [quick, slow] = await gaze(page);
+  // Both are on their way, down and to the left, and the right eye is behind.
+  expect(quick?.x).toBeLessThan(-2);
+  expect(slow?.x).toBeLessThan(0);
+  expect(quick?.x).toBeLessThan((slow?.x ?? 0) - 1);
+  expect(quick?.y).toBeGreaterThan(0);
+
+  // Straight below the head they squint, since each looks from its own place.
+  await page.mouse.move(pip.x + pip.width * 0.43, pip.y + pip.height * 0.6);
+  await page.clock.runFor(1200);
+  const [left, right] = await gaze(page);
+  expect(left?.x).toBeGreaterThan(1);
+  expect(right?.x).toBeLessThan(-1);
+
+  // Only the eyes: the body and head keep still.
+  const head = page.locator('[data-testid="pip"] [data-part="head"]');
+  await expect(head).toHaveAttribute('transform', 'translate(0 0) rotate(0 190 256)');
+  await page.clock.runFor(1000);
+  expect(await gaze(page)).toEqual([left, right]);
+  await page.clock.runFor(1500);
+  expect(await gaze(page)).toEqual(AT_REST);
+});
+
+test('a file that is held matters more than the pointer', async ({ page }) => {
+  await openStill(page);
+  const pip = await page.getByTestId('pip').boundingBox();
+  if (pip === null) throw new Error('no Pip');
+  const y = Math.round(pip.y + pip.height + 60);
+  await page.mouse.move(pip.x - 200, y);
+  await page.clock.runFor(300);
+  // Browsers keep sending this. The slower eye finds the file a moment after the first one.
+  for (let i = 0; i < 3; i++) {
+    await drag(page, 'dragover', Math.round(pip.x + pip.width) - 4, y);
+    await page.clock.runFor(400);
+  }
+  const watching = await gaze(page);
+  expect(watching[0]?.x).toBeGreaterThan(1);
+  // Neither the pointer nor its timer, which runs out during this, turns the eyes away.
+  await page.mouse.move(pip.x - 250, y);
+  for (let i = 0; i < 5; i++) {
+    await drag(page, 'dragover', Math.round(pip.x + pip.width) - 4, y);
+    await page.clock.runFor(400);
+    expectSameGaze(await gaze(page), watching);
+  }
+});
+
+/** Counts frames asked for and parts of any Pip redrawn, from now on. */
+async function countWork(page: Page): Promise<() => Promise<{ frames: number; drawn: number }>> {
+  await page.evaluate(() => {
+    const work = { frames: 0, drawn: 0 };
+    Object.assign(window, { work });
+    const ask = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (run) => {
+      work.frames++;
+      return ask(run);
+    };
+    const watcher = new MutationObserver((changes) => {
+      work.drawn += changes.length;
+    });
+    for (const svg of document.querySelectorAll('.pip-stage svg')) {
+      watcher.observe(svg, { attributes: true, subtree: true });
+    }
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { work: { frames: number; drawn: number } }).work);
+}
+
+const wave = async (page: Page) => {
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.move(100 + i * 40, 200 + (i % 2) * 90);
+    await page.clock.runFor(60);
+  }
+};
+
+test('nothing is drawn for a pointer when Pip can’t be seen', async ({ page }) => {
+  await openStill(page);
+  const work = await countWork(page);
+  await wave(page);
+  expect((await work()).drawn).toBeGreaterThan(5);
+  await page.clock.runFor(4000);
+
+  await page.evaluate(() => {
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+  await expect(page.getByTestId('pip')).not.toBeInViewport();
+  // A frame or two for the browser to say so.
+  await page.waitForTimeout(300);
+  await page.clock.runFor(100);
+  let before = await work();
+  await wave(page);
+  expect(await work()).toEqual(before);
+
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await expect(page.getByTestId('pip')).toBeInViewport();
+  await page.waitForTimeout(300);
+  await page.clock.runFor(4000);
+  before = await work();
+  await wave(page);
+  expect((await work()).drawn).toBeGreaterThan(before.drawn + 5);
+  await page.clock.runFor(4000);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true });
+  });
+  before = await work();
+  await wave(page);
+  expect(await work()).toEqual(before);
+});
+
+test('with reduced motion the eyes stay still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openStill(page);
+  const work = await countWork(page);
+  await wave(page);
+  await page.clock.runFor(4000);
+  expect(await work()).toEqual({ frames: 0, drawn: 0 });
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('the eyes glance at a tap, and then rest', async ({ page }) => {
+    await openStill(page);
+    const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+    if (heading === null) throw new Error('no heading');
+    await page.touchscreen.tap(heading.x + 10, heading.y + 10);
+    await page.clock.runFor(700);
+    const [left, right] = await gaze(page);
+    expect(left?.x).toBeLessThan(-2);
+    expect(right?.x).toBeLessThan(-2);
+    await page.clock.runFor(1500);
+    expect(await gaze(page)).toEqual(AT_REST);
+  });
+});
+
 test('a file that is taken away again changes nothing', async ({ page }) => {
   await page.clock.install({ time: 0 });
   await page.goto('/');
@@ -284,6 +464,48 @@ test('the place of the small Pip is kept until it is drawn', async ({ page }) =>
     svg.style.display = 'none';
   });
   expect((await place.boundingBox())?.height).toBeCloseTo(drawn?.height ?? 0, 0);
+});
+
+test('following the pointer stays smooth on a CPU slowed six times', async ({
+  page,
+  browserName,
+}, info) => {
+  test.skip(browserName !== 'chromium', 'CPU throttling is a Chromium feature');
+  await page.goto('/');
+  await expect(drawing(page)).toBeVisible();
+  await waitUntilSavedOffline(page);
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const rounds = await page.evaluate(async () => {
+    const all: number[][] = [];
+    const frame = () => new Promise<number>((done) => requestAnimationFrame(done));
+    for (let round = 0; round < 3; round++) {
+      const lengths: number[] = [];
+      all.push(lengths);
+      const start = await frame();
+      let last = start;
+      while (last - start < 1500) {
+        // A fast mouse reports many places in each frame.
+        for (let i = 0; i < 8; i++) {
+          const angle = (last - start) / 150 + i / 20;
+          const [clientX, clientY] = [600 + 400 * Math.cos(angle), 350 + 250 * Math.sin(angle)];
+          const init = { bubbles: true, pointerType: 'mouse', clientX, clientY };
+          document.body.dispatchEvent(new PointerEvent('pointermove', init));
+        }
+        const now = await frame();
+        lengths.push(now - last);
+        last = now;
+      }
+    }
+    return all;
+  });
+  const p95 = rounds.map(
+    (frames) => [...frames].sort((a, b) => a - b)[Math.floor((frames.length - 1) * 0.95)] ?? 0,
+  );
+  const report = `6x CPU, following: p95 ${p95.map((ms) => ms.toFixed(1)).join(', ')}ms`;
+  console.log(report);
+  info.annotations.push({ type: 'performance', description: report });
+  expect(Math.min(...p95)).toBeLessThan(34);
 });
 
 test('catching a file stays smooth on a CPU slowed six times', async ({

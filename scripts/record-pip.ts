@@ -1,5 +1,5 @@
 /**
- * Films Pip catching a file, for looking at the movement. Run `npm run build` first.
+ * Films Pip catching a file and following the pointer, for looking at the movement. Run `npm run build` first.
  *
  *   node scripts/record-pip.ts <folder>
  *
@@ -78,6 +78,31 @@ async function drag(page: Page, type: 'dragover' | 'drop', x: number, y: number)
   );
 }
 
+/** Browsers don't film the pointer, so a dot stands in for it. A tap is a ring for a moment. */
+async function mark(page: Page, x: number, y: number, isTap = false): Promise<void> {
+  await page.evaluate(
+    ([left, top, tap]) => {
+      const dot = document.querySelector<HTMLElement>('#mark') ?? document.createElement('div');
+      dot.id = 'mark';
+      Object.assign(dot.style, {
+        position: 'fixed',
+        left: `${String(left)}px`,
+        top: `${String(top)}px`,
+        width: tap ? '44px' : '16px',
+        height: tap ? '44px' : '16px',
+        translate: '-50% -50%',
+        borderRadius: '50%',
+        background: tap ? 'rgb(16 35 27 / 0.25)' : '#10231b',
+        border: '3px solid white',
+        zIndex: '99',
+        pointerEvents: 'none',
+      });
+      document.body.append(dot);
+    },
+    [x, y, isTap] as const,
+  );
+}
+
 /** Converts a file for real, then films from the moment that it's done. */
 async function filmResult(name: string, file: string, says: string): Promise<void> {
   const page = await open(1280, 860);
@@ -113,6 +138,32 @@ await Promise.all([
       if (frame !== 4) return;
       const file = { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') };
       await page.getByTestId('file-input').setInputFiles(file);
+    });
+  })(),
+  (async () => {
+    const page = await open(1280, 860);
+    // Around Pip, then still until the eyes go back to rest.
+    await film('pointer', page, 420, async (frame) => {
+      if (frame >= 200) return;
+      const angle = -0.6 + (frame / 200) * Math.PI * 2;
+      const [x, y] = [990 + 230 * Math.cos(angle), 330 + 210 * Math.sin(angle)];
+      await page.mouse.move(x, y);
+      await mark(page, x, y);
+    });
+  })(),
+  (async () => {
+    const page = await open(390, 844, true);
+    const taps: Record<number, [number, number]> = { 10: [70, 180], 130: [330, 640] };
+    await film('tap', page, 260, async (frame) => {
+      const tap = taps[frame];
+      if (tap !== undefined) {
+        await page.touchscreen.tap(...tap);
+        await mark(page, ...tap, true);
+      } else if (taps[frame - 15] !== undefined) {
+        await page.evaluate(() => {
+          document.querySelector('#mark')?.remove();
+        });
+      }
     });
   })(),
 ]);
