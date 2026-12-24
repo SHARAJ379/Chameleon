@@ -58,7 +58,7 @@ Most online converters send your file to a server, convert it there and send it 
 
 **Target size.** The result is never over your limit. JPG and WebP usually land at 90 to 100% of it. AVIF can land lower, because its sizes move in coarse steps: you get the highest quality that fits. PNG has no quality setting, so it can only shrink the dimensions.
 
-**Known limits.** Animated files convert to the first frame. CMYK JPGs can't be opened. AVIF rotation and flip flags aren't applied. Colors are processed at 8 bits. WebP output needs Safari 16.4 or newer. See [animation](https://github.com/SHARAJ379/Chameleon/issues/5) and [AVIF rotation](https://github.com/SHARAJ379/Chameleon/issues/6).
+**Known limits.** Animated files convert to the first frame. CMYK JPGs can't be opened. Colors are processed at 8 bits. WebP output needs Safari 16.4 or newer. See [animation](https://github.com/SHARAJ379/Chameleon/issues/5).
 
 ### 📄 Phase 2: PDF tools
 

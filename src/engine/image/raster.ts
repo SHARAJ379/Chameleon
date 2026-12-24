@@ -16,6 +16,47 @@ export function createRaster(width: number, height: number): Raster {
   return { data: new Uint8ClampedArray(width * height * 4), width, height };
 }
 
+/** Quarter turns, anti-clockwise, or a flip that swaps top and bottom, or left and right. */
+export type Turn = { quarters: number } | { flip: 'rows' | 'columns' };
+
+/** Turns and flips a picture, in one pass however many there are. */
+export function orient(raster: Raster, turns: readonly Turn[]): Raster {
+  let { width, height } = raster;
+  // Where the new picture is read from in the old one: its first pixel, and the steps to the next.
+  let first = 0;
+  let across = 1;
+  let down = width;
+  for (const turn of turns) {
+    if ('flip' in turn) {
+      if (turn.flip === 'rows') {
+        first += down * (height - 1);
+        down = -down;
+      } else {
+        first += across * (width - 1);
+        across = -across;
+      }
+      continue;
+    }
+    for (let quarter = 0; quarter < turn.quarters; quarter++) {
+      // The right edge becomes the top one.
+      first += across * (width - 1);
+      [across, down] = [down, -across];
+      [width, height] = [height, width];
+    }
+  }
+  if (first === 0 && across === 1) return raster;
+
+  const turned = createRaster(width, height);
+  const from = new Uint32Array(raster.data.buffer, raster.data.byteOffset);
+  const to = new Uint32Array(turned.data.buffer);
+  for (let y = 0, at = 0; y < height; y++) {
+    for (let x = 0, pixel = first + y * down; x < width; x++, pixel += across) {
+      to[at++] = from[pixel] ?? 0;
+    }
+  }
+  return turned;
+}
+
 export function outputSize(source: Size, resize: Resize): Size {
   if (resize.mode === 'none') return { width: source.width, height: source.height };
   if (resize.mode === 'percent') return scaleSize(source, resize.percent / 100);
