@@ -215,7 +215,7 @@ test('places the crop from the keyboard, and the file follows it', async ({ page
 
   await makeFile(page);
   await expect(result(page)).toContainText(
-    `Dimensions: Pass. ${String(narrower.width)}×${String(narrower.height)}`,
+    `Dimensions: No rule given. ${String(narrower.width)}×${String(narrower.height)}`,
   );
 });
 

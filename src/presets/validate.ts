@@ -15,10 +15,12 @@ export interface Facts {
 
 export interface Check {
   label: 'Format' | 'Dimensions' | 'File size' | 'Color' | 'DPI' | 'File name';
-  status: 'pass' | 'fail' | 'warn';
-  actual: string;
-  /** What the source asks for, or that it asks for nothing. */
-  wanted: string;
+  /** `none`: the source gives no rule. `unknown`: it does, but the file doesn't say. */
+  status: 'pass' | 'fail' | 'warn' | 'none' | 'unknown';
+  /** Null where it can't be read. */
+  actual: string | null;
+  /** Null where the source asks for nothing. */
+  wanted: string | null;
 }
 
 /**
@@ -46,8 +48,12 @@ export function validate(preset: Preset, facts: Facts): Check[] {
   if (preset.dpi !== undefined) {
     checks.push({
       label: 'DPI',
-      status: verdict(facts.dpi === preset.dpi.value, preset.dpi.rule),
-      actual: facts.dpi === null ? 'not set' : String(facts.dpi),
+      // Only a JPG's DPI is read. One without it is known to have none.
+      status:
+        facts.format === 'jpg'
+          ? verdict(facts.dpi === preset.dpi.value, preset.dpi.rule)
+          : 'unknown',
+      actual: facts.format === 'jpg' ? String(facts.dpi ?? 'not set') : null,
       wanted: `${String(preset.dpi.value)}${preset.dpi.rule === 'preferred' ? ' preferred' : ''}`,
     });
   }
@@ -62,7 +68,15 @@ export function validate(preset: Preset, facts: Facts): Check[] {
   return checks;
 }
 
-export const passes = (checks: readonly Check[]) => checks.every(({ status }) => status !== 'fail');
+/** No rule is broken, and none was left unchecked. */
+export const passes = (checks: readonly Check[]) =>
+  checks.every(({ status }) => status !== 'fail' && status !== 'unknown');
+
+/** Whether the dimensions were read, and are not the ones the preset asks for. */
+export const differsInSize = (checks: readonly Check[]) =>
+  checks.some(
+    ({ label, status }) => label === 'Dimensions' && (status === 'fail' || status === 'warn'),
+  );
 
 function verdict(ok: boolean, rule: Strength = 'required'): Check['status'] {
   return ok ? 'pass' : rule === 'required' ? 'fail' : 'warn';
@@ -71,9 +85,7 @@ function verdict(ok: boolean, rule: Strength = 'required'): Check['status'] {
 function format({ formats, formatUnstated }: Preset, facts: Facts): Check {
   const actual = facts.format.toUpperCase();
   const names = formats.map((each) => each.toUpperCase()).join(' or ');
-  if (formatUnstated) {
-    return { label: 'Format', status: 'pass', actual, wanted: `not stated; saved as ${names}` };
-  }
+  if (formatUnstated) return { label: 'Format', status: 'none', actual, wanted: null };
   const ok = formats.some((each) => each === facts.format);
   return { label: 'Format', status: verdict(ok), actual, wanted: names };
 }
@@ -89,25 +101,16 @@ export function outsidePixels(
 }
 
 function dimensions({ pixels }: Preset, { width, height }: Facts): Check {
-  const actual =
-    width === null || height === null ? 'not a picture' : `${String(width)}×${String(height)}`;
-  if (pixels === undefined) {
-    return { label: 'Dimensions', status: 'pass', actual, wanted: 'no rule' };
-  }
+  const isRead = width !== null && height !== null;
+  const actual = isRead ? `${String(width)}×${String(height)}` : null;
+  if (pixels === undefined) return { label: 'Dimensions', status: 'none', actual, wanted: null };
   const { minWidth, maxWidth, minHeight, maxHeight, rule } = pixels;
-  const fits =
-    width !== null &&
-    height !== null &&
-    width >= minWidth &&
-    width <= maxWidth &&
-    height >= minHeight &&
-    height <= maxHeight;
   const side = (min: number, max: number) =>
     min === max ? String(min) : `${String(min)}–${String(max)}`;
   const note = rule === 'preferred' ? ' preferred' : '';
   return {
     label: 'Dimensions',
-    status: verdict(fits, rule),
+    status: isRead ? verdict(!outsidePixels({ pixels }, { width, height }), rule) : 'unknown',
     actual,
     wanted: `${side(minWidth, maxWidth)}×${side(minHeight, maxHeight)}${note}`,
   };
@@ -117,7 +120,10 @@ function fileSize(preset: Preset, { bytes }: Facts): Check {
   const { min, max } = byteRange(preset);
   const least = preset.sizeKB?.min;
   const most = preset.sizeKB?.max;
-  let wanted = 'no rule';
+  if (least === undefined && most === undefined) {
+    return { label: 'File size', status: 'none', actual: formatKB(bytes), wanted: null };
+  }
+  let wanted = '';
   if (least !== undefined && most !== undefined) wanted = `${String(least)}–${String(most)} KB`;
   else if (most !== undefined) wanted = `at most ${String(most)} KB`;
   else if (least !== undefined) wanted = `at least ${String(least)} KB`;
@@ -134,9 +140,13 @@ function fileSize(preset: Preset, { bytes }: Facts): Check {
 const count = (n: number) => n.toLocaleString('en-US');
 
 function color(preset: Preset, { hasColor }: Facts): Check {
-  const seen = hasColor ? 'colour' : 'black and white';
-  const actual = hasColor === null ? 'not checked' : seen;
+  if (hasColor === null) {
+    return preset.color === 'any'
+      ? { label: 'Color', status: 'none', actual: null, wanted: null }
+      : { label: 'Color', status: 'unknown', actual: null, wanted: 'colour' };
+  }
+  const actual = hasColor ? 'colour' : 'black and white';
   return preset.color === 'any'
-    ? { label: 'Color', status: 'pass', actual, wanted: 'no rule' }
-    : { label: 'Color', status: verdict(hasColor === true), actual, wanted: 'colour' };
+    ? { label: 'Color', status: 'none', actual, wanted: null }
+    : { label: 'Color', status: verdict(hasColor), actual, wanted: 'colour' };
 }
