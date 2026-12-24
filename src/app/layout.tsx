@@ -9,6 +9,7 @@ import { REPO_URL } from './links.ts';
 import { titleFor } from './site.ts';
 import { ToolMenu } from './tool-menu.tsx';
 import { UpdateMessage } from './update-message.tsx';
+import { wipe } from './wipe.ts';
 
 export function Layout() {
   const main = useRef<HTMLElement>(null);
@@ -27,6 +28,7 @@ export function Layout() {
       main.current?.focus({ preventScroll: true });
       // A new page starts at its top. Going back returns to where you were.
       if (navigation !== NavigationType.Pop) window.scrollTo(0, 0);
+      wipe();
     }
     lastPath.current = pathname;
   }, [pathname, navigation]);

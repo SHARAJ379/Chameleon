@@ -31,6 +31,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 ### Look and feel
 
 - Buttons and controls that show what they are doing, and stay still if you prefer reduced motion ([#23](https://github.com/SHARAJ379/Chameleon/pull/23)).
+- A short sweep of color from one tool to the next ([#43](https://github.com/SHARAJ379/Chameleon/pull/43)).
 - A homepage that explains how it works, and a privacy page ([#24](https://github.com/SHARAJ379/Chameleon/pull/24)).
 - Pip, the chameleon who catches your files ([#27](https://github.com/SHARAJ379/Chameleon/pull/27)).
 
