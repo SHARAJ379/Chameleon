@@ -3,9 +3,11 @@ import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const SCENE = 'src/engine/fixtures/scene.png';
 
-/** Chooses a tool from the menu, from inside the page so that nothing is waited for. */
-const choose = (page: Page, tool: string) =>
-  page.evaluate((name) => {
+/** Chooses a tool from the menu, from inside the page so that nothing is waited for in between. */
+async function choose(page: Page, tool: string): Promise<void> {
+  // The app may still be on its way after the page has loaded.
+  await expect(page.getByRole('button', { name: 'All tools' })).toBeVisible();
+  await page.evaluate((name) => {
     const button = (text: string) =>
       [...document.querySelectorAll('nav button')].find((each) => each.textContent.includes(text));
     (button('All tools') as HTMLElement).click();
@@ -19,6 +21,7 @@ const choose = (page: Page, tool: string) =>
       });
     });
   }, tool);
+}
 
 const heading = (page: Page, name: string | RegExp) =>
   page.getByRole('heading', { level: 1, name });
