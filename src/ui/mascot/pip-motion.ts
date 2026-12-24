@@ -63,9 +63,14 @@ const HOLD = 55;
 const PULL = 190;
 const SWALLOW = 420;
 
+/** How long the eyes stay on the last place that the pointer was, and on a tap. */
+const POINTER = 2500;
+const TAP = 1200;
+
 const clamp = (value: number, limit = 1) => Math.max(-limit, Math.min(limit, value));
 const px = (value: number) => `${value.toFixed(1)}px`;
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const still = () => reducedMotion.matches;
 
 /** Moves the parts of one drawn Pip. It only runs while something is moving. */
 export class PipMotion {
@@ -86,6 +91,12 @@ export class PipMotion {
   #idle: ReturnType<typeof setTimeout> | undefined;
   #box: DOMRect | null = null;
   #measured = 0;
+  readonly #sight: IntersectionObserver;
+  #visible = true;
+  /** Where the pointer went, until the next frame turns the eyes there. */
+  #noticed: Point | null = null;
+  #watchedUntil = 0;
+  #watching: ReturnType<typeof setTimeout> | undefined;
 
   constructor(svg: SVGSVGElement) {
     this.#svg = svg;
@@ -95,7 +106,51 @@ export class PipMotion {
         element,
       ]),
     );
+    this.#sight = new IntersectionObserver(([entry]) => {
+      this.#visible = entry?.isIntersecting ?? false;
+      if (this.#visible) this.#start();
+      else if (!this.#occupied()) {
+        // Out of view, so a glance that was under way is over.
+        this.#plan = [];
+        this.#aim(IDLE);
+      }
+    });
+    this.#sight.observe(svg);
+    addEventListener('pointermove', this.#pointed, { passive: true });
+    addEventListener('pointerup', this.#tapped, { passive: true });
     this.#rest();
+  }
+
+  /** On computers the eyes stay with the pointer. A finger that moves is scrolling. */
+  readonly #pointed = ({ pointerType, clientX, clientY }: PointerEvent): void => {
+    if (pointerType !== 'touch') this.#notice({ x: clientX, y: clientY }, POINTER);
+  };
+
+  /** On phones they glance at a tap. One that turns into scrolling never gets here. */
+  readonly #tapped = ({ pointerType, clientX, clientY }: PointerEvent): void => {
+    if (pointerType === 'touch') this.#notice({ x: clientX, y: clientY }, TAP);
+  };
+
+  /** Pointers move many times in a frame, so this only takes note. The next frame does the rest. */
+  #notice(at: Point, duration: number): void {
+    if (!this.#visible || document.hidden || still() || this.#occupied()) return;
+    this.#noticed = at;
+    this.#watchedUntil = performance.now() + duration;
+    this.#watching ??= setTimeout(this.#lookAway, duration);
+    this.#start();
+  }
+
+  /** One timer for the whole time, instead of a new one for every movement. */
+  readonly #lookAway = (): void => {
+    const left = this.#watchedUntil - performance.now();
+    this.#watching = left > 1 ? setTimeout(this.#lookAway, left) : undefined;
+    if (this.#watching === undefined && !this.#occupied()) this.#aim(IDLE);
+  };
+
+  /** Files, and how a conversion went, matter more than the pointer. */
+  #occupied(): boolean {
+    const { busy, mood } = this.#svg.dataset;
+    return busy !== undefined || mood !== undefined;
   }
 
   /** Every few seconds a glance or a blink, and nothing at all to draw in between. */
@@ -103,8 +158,7 @@ export class PipMotion {
     this.#idle = setTimeout(
       () => {
         this.#rest();
-        const { busy, mood } = this.#svg.dataset;
-        if (busy !== undefined || mood !== undefined || still() || this.#hidden()) return;
+        if (this.#watching !== undefined || this.#occupied() || still() || this.#hidden()) return;
         const blink = [
           {
             at: 0,
@@ -280,6 +334,10 @@ export class PipMotion {
 
   destroy(): void {
     clearTimeout(this.#idle);
+    clearTimeout(this.#watching);
+    this.#sight.disconnect();
+    removeEventListener('pointermove', this.#pointed);
+    removeEventListener('pointerup', this.#tapped);
     cancelAnimationFrame(this.#request);
     this.#request = 0;
     this.#stopCatching();
@@ -435,7 +493,20 @@ export class PipMotion {
     while (this.#plan[0] !== undefined && time - this.#clock >= this.#plan[0].at) {
       this.#plan.shift()?.run();
     }
+    if (this.#noticed !== null && !this.#occupied()) {
+      // Only the eyes. Each has its own spring, so one gets there first and the other trails behind.
+      this.#plan = [];
+      this.#goal = { ...IDLE, ...this.#gaze(this.#noticed) };
+    }
+    this.#noticed = null;
     let moving = this.#plan.length > 0;
+    if (!this.#visible && !this.#catching) {
+      // Nobody sees it, so it is where it was going. It is drawn there when it is back in view.
+      Object.assign(this.#now, this.#goal);
+      for (const key of KEYS) this.#speed[key] = 0;
+      this.#request = moving ? requestAnimationFrame(this.#tick) : 0;
+      return;
+    }
     // In small steps, so that a slow device sees the same movement in fewer frames.
     for (; left > 0; left -= 0.008) {
       const step = Math.min(left, 0.008);
