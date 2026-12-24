@@ -149,8 +149,8 @@
 
 @layer base {
   /* A stacking context for each part below the panel. The browser then reuses what it painted there,
-     and doesn't go through the whole page for every frame of an animation above. */
-  .drop-panel ~ *,
+     and doesn't go through the whole page for every frame of an animation above. They are named one
+     by one: with `.drop-panel ~ *`, adding a file would restyle everything on the page. */
   main section:not(.drop-panel),
   footer {
     isolation: isolate;
@@ -265,6 +265,7 @@
     z-index: 1;
     flex: none;
     width: var(--pip);
+    aspect-ratio: 480 / 428;
     /* The fingers reach over the edge: the last 28 of the drawing's 428 units, 480 wide. */
     margin: 0.5rem 0 calc(var(--pip) * -28 / 480) auto;
     pointer-events: none;

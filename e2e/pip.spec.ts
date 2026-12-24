@@ -225,6 +225,67 @@ test('with reduced motion there is no tongue, and poses change without movement'
   expect(await tongue()).toBe(false);
 });
 
+/** What Chromium writes down about its own work. Times are in microseconds. */
+interface Trace {
+  traceEvents: {
+    name: string;
+    ts: number;
+    dur?: number;
+    args: {
+      elementCount?: number;
+      data?: { type?: string };
+      beginData?: { dirtyObjects?: number };
+    };
+  }[];
+}
+
+test('a file joins the list without work on the rest of the page', async ({
+  browser,
+  browserName,
+  page,
+}) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium says what it restyles and lays out');
+  await page.goto('/');
+  await waitUntilSavedOffline(page);
+  const elements = await page.locator('*').count();
+
+  await browser.startTracing(page);
+  await page.getByTestId('file-input').setInputFiles('src/engine/fixtures/scene.png');
+  await expect(small(page)).toBeVisible();
+  const { traceEvents } = JSON.parse((await browser.stopTracing()).toString()) as Trace;
+
+  // A style rule such as `.panel ~ *` would restyle everything after the panel for each new file.
+  // Only the list and the small Pip are new, and together they are about half of what was there.
+  const restyled = traceEvents
+    .filter(({ name }) => name === 'UpdateLayoutTree')
+    .map(({ args }) => args.elementCount ?? 0);
+  expect(Math.max(...restyled)).toBeGreaterThan(0);
+  expect(Math.max(...restyled)).toBeLessThan(elements);
+
+  // Asking for a size as the list appears would make the browser lay it out then, and once more.
+  const added = traceEvents.find(
+    ({ name, args }) => name === 'EventDispatch' && args.data?.type === 'change',
+  );
+  const [start, end] = [added?.ts ?? 0, (added?.ts ?? 0) + (added?.dur ?? 0)];
+  expect(end).toBeGreaterThan(start);
+  const early = traceEvents
+    .filter(({ name, ts }) => name === 'Layout' && ts > start && ts < end)
+    .map(({ args }) => args.beginData?.dirtyObjects ?? 0);
+  expect(Math.max(0, ...early)).toBeLessThan(20);
+});
+
+test('the place of the small Pip is kept until it is drawn', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('file-input').setInputFiles('src/engine/fixtures/scene.png');
+  const place = page.getByTestId('pip-result');
+  const drawn = await small(page).boundingBox();
+  expect(drawn?.height).toBeGreaterThan(50);
+  await small(page).evaluate((svg) => {
+    svg.style.display = 'none';
+  });
+  expect((await place.boundingBox())?.height).toBeCloseTo(drawn?.height ?? 0, 0);
+});
+
 test('catching a file stays smooth on a CPU slowed six times', async ({
   page,
   browserName,
