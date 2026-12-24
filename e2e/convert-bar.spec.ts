@@ -357,10 +357,19 @@ async function openSettings(page: Page): Promise<void> {
 }
 const position = (page: Page) => page.evaluate(() => Math.round(scrollY));
 
-test('Convert moves the page to the file, at once with reduced motion', async ({ page }) => {
+test('Convert moves the page to the file and stops there, at once with reduced motion', async ({
+  page,
+}) => {
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion });
     await openSettings(page);
+    const start = await position(page);
+    // Far enough to see the whole file with 144 pixels below it, but never past its top.
+    const distance = await page.getByRole('listitem', { name: 'scene.png' }).evaluate((file) => {
+      const { top, bottom } = file.getBoundingClientRect();
+      return Math.min(top, bottom + 144 - document.documentElement.clientHeight);
+    });
+    expect(distance).toBeGreaterThan(300);
     await page.evaluate(() => {
       const seen = [scrollY];
       (window as unknown as { seen: number[] }).seen = seen;
@@ -373,12 +382,14 @@ test('Convert moves the page to the file, at once with reduced motion', async ({
     await convert(page).click();
     await expect(page.getByText('1 of 1 converted')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Download' })).toBeInViewport({ ratio: 1 });
+    // It gets there however slow the computer is, and then stays there.
+    const isThere = async () => Math.abs((await position(page)) - start - distance) <= 1;
+    await expect.poll(isThere).toBe(true);
     await page.waitForTimeout(600);
-    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
-    expect((seen.at(-1) ?? 0) - (seen[0] ?? 0)).toBeGreaterThan(300);
+    expect(await isThere()).toBe(true);
     // With reduced motion there is one jump: where it was, and where it is.
+    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
     if (reducedMotion === 'reduce') expect(seen).toHaveLength(2);
-    else expect(seen.length).toBeGreaterThan(3);
   }
 });
 

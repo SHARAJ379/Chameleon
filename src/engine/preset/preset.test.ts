@@ -50,7 +50,7 @@ describe('making a picture for a preset', () => {
       result = await make(id, crop, result.suggestion);
     }
     const output = made(result);
-    expect(output.checks.filter(({ status }) => status !== 'pass')).toEqual([]);
+    expect(output.checks.filter(({ status }) => !['pass', 'none'].includes(status))).toEqual([]);
     expect(passes(output.checks)).toBe(true);
     expect(detectFormat(await bytesOf(output.blob))).toBe('jpg');
   });
@@ -112,6 +112,23 @@ describe('making a picture for a preset', () => {
     expect(opened).toMatchObject({ ok: true, width: 96, height: 64 });
   });
 
+  it('crops a turned AVIF as it is seen, not as it is stored', async () => {
+    const stored = fixture('turned-6.avif');
+    expect(inspect(await bytesOf(stored))).toMatchObject({ width: 64, height: 96 });
+    expect(await openForCrop(codecs, limits, stored)).toMatchObject({ width: 96, height: 64 });
+
+    // The green square is at the bottom right of the upright picture.
+    const crop = { x: 58, y: 34, width: 28, height: 20 };
+    const rules: Preset = { ...preset('jee-main-photo'), sizeKB: {} };
+    const output = made(await makePicture(codecs, limits, stored, rules, { crop, size: null }));
+    const { raster } = await codecs.decode('jpg', await bytesOf(output.blob));
+    expect([raster.width, raster.height]).toEqual([28, 20]);
+    for (let i = 0; i < raster.data.length; i += 4) {
+      const [r = 0, g = 0, b = 0] = raster.data.subarray(i, i + 3);
+      expect(Math.abs(r - 30) + Math.abs(g - 160) + Math.abs(b - 70)).toBeLessThan(30);
+    }
+  });
+
   it('explains a file that isn’t a picture', async () => {
     const opened = await openForCrop(codecs, limits, new Blob(['hello']));
     expect(opened).toMatchObject({ ok: false, code: 'unsupported' });
@@ -124,9 +141,9 @@ describe('checking a file as it is', () => {
     const result = made(await checkFile(codecs, preset('passport-india-photo'), file, 'a.png'));
     expect(passes(result.checks)).toBe(false);
     expect(result.checks.map(({ status, actual }) => [status, actual])).toEqual([
-      ['pass', 'PNG'],
+      ['none', 'PNG'],
       ['fail', '96×64'],
-      ['pass', '0.3 KB'],
+      ['none', '0.3 KB'],
       ['pass', 'colour'],
     ]);
   });

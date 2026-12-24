@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import SIZES from '../app/presets/print-sizes.json' with { type: 'json' };
 import { dateSchema, presetSchema, sourceSchema } from './schema.ts';
 import type { Preset } from './types.ts';
-import { byteRange, outsidePixels, passes, validate, type Facts } from './validate.ts';
+import { byteRange, outsidePixels, passes, validate, type Check, type Facts } from './validate.ts';
 
 const files = readdirSync('src/presets').filter((name) => name.endsWith('.json'));
 const read = (name: string) => JSON.parse(readFileSync(`src/presets/${name}`, 'utf8')) as Preset;
@@ -40,6 +40,31 @@ describe.each(files)('%s', (name) => {
     const checks = validate(preset, good(preset));
     expect(checks.map(({ status }) => status)).not.toContain('fail');
     expect(checks.map(({ status }) => status)).not.toContain('warn');
+  });
+
+  it('says "pass" only for a rule that was given and checked', () => {
+    const given: Partial<Record<Check['label'], boolean>> = {
+      Format: preset.formatUnstated !== true,
+      Dimensions: preset.pixels !== undefined,
+      'File size': preset.sizeKB !== undefined,
+      Color: preset.color === 'colour',
+      DPI: true,
+      'File name': true,
+    };
+    for (const { label, status, wanted } of validate(preset, good(preset))) {
+      expect([label, status]).toEqual([label, given[label] ? 'pass' : 'none']);
+      expect(wanted === null, label).toBe(!given[label]);
+    }
+
+    // The same file, if nothing about the picture in it could be read.
+    const blind = { format: 'pdf', width: null, height: null, hasColor: null, dpi: null };
+    const checks = validate(preset, { ...good(preset), ...blind });
+    for (const { label, status, actual } of checks) {
+      if (!['Dimensions', 'Color', 'DPI'].includes(label)) continue;
+      expect([label, status, actual]).toEqual([label, given[label] ? 'unknown' : 'none', null]);
+    }
+    const unread = checks.some(({ status }) => status === 'unknown');
+    if (unread) expect(passes(checks)).toBe(false);
   });
 
   it('fails a file that doesn’t', () => {

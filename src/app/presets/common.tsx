@@ -1,7 +1,7 @@
-import { CircleCheck, CircleX, ExternalLink, TriangleAlert } from 'lucide-react';
+import { CircleCheck, CircleMinus, CircleX, ExternalLink, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Made } from '@/engine/preset/types.ts';
-import { passes, type Check } from '@/presets/validate.ts';
+import { differsInSize, passes, type Check } from '@/presets/validate.ts';
 import { REPO_URL } from '../links.ts';
 import { SaveLink } from '../save-link.tsx';
 import { formatBytes, unbroken } from '../units.ts';
@@ -80,6 +80,8 @@ const STATUS = {
   pass: { Icon: CircleCheck, word: 'Pass' },
   fail: { Icon: CircleX, word: 'Fail' },
   warn: { Icon: TriangleAlert, word: 'Differs from preferred' },
+  none: { Icon: CircleMinus, word: 'No rule given' },
+  unknown: { Icon: CircleMinus, word: 'Not checked' },
 } satisfies Record<Check['status'], unknown>;
 
 export function Warnings({ warnings }: { warnings: readonly string[] }) {
@@ -91,22 +93,21 @@ export function Warnings({ warnings }: { warnings: readonly string[] }) {
   ));
 }
 
-function headline(ok: boolean, resized: boolean): string {
-  if (!ok) return 'Does not meet the requirements';
+function headline(checks: readonly Check[], resized: boolean): string {
+  if (checks.some(({ status }) => status === 'fail')) return 'Does not meet the requirements';
+  if (!passes(checks)) return 'Some requirements couldn’t be checked';
   return resized ? 'Dimensions differ from the preset' : 'Meets the checked requirements';
 }
 
 export function Result({ made, checkYourself }: { made: Made; checkYourself: readonly string[] }) {
   const url = useUrl(made.blob);
   const ok = passes(made.checks);
-  const resized = made.checks.some(
-    ({ label, status }) => label === 'Dimensions' && status !== 'pass',
-  );
+  const resized = differsInSize(made.checks);
   const isPicture = made.blob.type.startsWith('image/');
   return (
     <section aria-label="Result" className="leaf-sm flex flex-col gap-4 border border-border p-4">
       <p role="status" className="font-display text-2xl font-bold">
-        {headline(ok, resized)}
+        {headline(made.checks, resized)}
       </p>
       <ul aria-label="Checklist" className="flex flex-col gap-2">
         {made.checks.map(({ label, status, actual, wanted }) => {
@@ -118,8 +119,10 @@ export function Result({ made, checkYourself }: { made: Made; checkYourself: rea
                 <b>
                   {label}: {word}.
                 </b>{' '}
-                {unbroken(actual)}{' '}
-                <span className="text-muted-foreground">(rule: {unbroken(wanted)})</span>
+                {actual !== null && unbroken(actual)}{' '}
+                {wanted !== null && (
+                  <span className="text-muted-foreground">(rule: {unbroken(wanted)})</span>
+                )}
               </span>
             </li>
           );

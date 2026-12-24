@@ -5,7 +5,7 @@ import { limitsFor } from '../registry.ts';
 import type { ConversionError, ImageOptions, InputFormat, OutputFormat, Result } from '../types.ts';
 import { Codecs } from './codecs.ts';
 import { createImageConverter } from './convert.ts';
-import { detectFormat } from './inspect.ts';
+import { avifTurns, detectFormat } from './inspect.ts';
 import type { Raster } from './raster.ts';
 import { loadAllModules } from './modules.test-helpers.ts';
 
@@ -90,6 +90,25 @@ describe('every input to every output', () => {
       expect(difference(await pixelsOf(result), await open('scene.png', 'png'))).toBeLessThan(4);
     },
   );
+});
+
+describe('an AVIF that asks to be turned or flipped', () => {
+  // One file for each of EXIF's numbers for it, all showing the scene once they are upright.
+  test.each([2, 3, 4, 5, 6, 7, 8])('opens upright, number %i', async (number) => {
+    const result = succeeded(await run(fixture(`turned-${String(number)}.avif`)));
+    expect(result.warnings).toEqual([]);
+    expect(difference(await pixelsOf(result), await open('scene.png', 'png'))).toBeLessThan(4);
+  });
+
+  test('ignores what is asked for another picture in the file', () => {
+    const bytes = fixture('turned-7.avif');
+    expect(avifTurns(bytes)).toEqual([{ quarters: 3 }, { flip: 'rows' }]);
+    // The table says which picture its list is for: a box name, then 8 bytes, then the number.
+    const at = String.fromCharCode(...bytes).indexOf('ipma') + 12;
+    expect([bytes[at], bytes[at + 1]]).toEqual([0, 1]);
+    bytes[at + 1] = 2;
+    expect(avifTurns(bytes)).toEqual([]);
+  });
 });
 
 describe('transparency', () => {

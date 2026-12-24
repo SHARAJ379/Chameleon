@@ -19,6 +19,8 @@ interface Outcome {
   result: MakeResult;
   /** A PDF that Light compression couldn't get small enough, which Strong might. */
   strong?: File;
+  /** A PDF that is under the smallest size the form takes. */
+  small?: File;
 }
 
 const fail = (message: string): Outcome => ({
@@ -55,7 +57,7 @@ export function FileFlow({ preset }: { preset: Preset }) {
     setBusy(false);
   };
 
-  const { result, strong } = outcome ?? {};
+  const { result, strong, small } = outcome ?? {};
   return (
     <>
       {ready && <span hidden data-testid="tools-ready" />}
@@ -87,11 +89,21 @@ export function FileFlow({ preset }: { preset: Preset }) {
         </div>
       )}
       {result?.ok === true && <Result made={result} checkYourself={preset.checkYourself} />}
+      {small !== undefined && (
+        <div className="flex flex-col items-start gap-3">
+          <p className="leaf-sm border-2 border-foreground p-3 font-semibold">
+            {unbroken(
+              `This PDF is smaller than the ${String(preset.sizeKB?.min)} KB the form asks for. Chameleon can add empty filler inside the file to reach it. The pages stay the same.`,
+            )}
+          </p>
+          <Button onClick={() => void run(() => pad(preset, small))}>Add filler</Button>
+        </div>
+      )}
     </>
   );
 }
 
-async function check(preset: Preset, file: Blob, extension: string): Promise<Outcome> {
+async function check(preset: Preset, file: File, extension: string): Promise<Outcome> {
   const name = `${preset.fileName ?? preset.id}.${extension}`;
   return {
     result: await ask('made', (modules) => ({
@@ -101,7 +113,22 @@ async function check(preset: Preset, file: Blob, extension: string): Promise<Out
       preset,
       modules,
     })),
+    ...(extension === 'pdf' && file.size < byteRange(preset).min ? { small: file } : {}),
   };
+}
+
+/** Only when asked: the file is no longer the one that was given, even if it looks the same. */
+async function pad(preset: Preset, file: File): Promise<Outcome> {
+  const made = await firstFile({
+    kind: 'pad',
+    source: { file, name: file.name },
+    ...byteRange(preset),
+  });
+  if (typeof made === 'string') return fail(made);
+  const { result } = await check(preset, made, 'pdf');
+  if (!result.ok) return { result };
+  const note = 'Empty filler was added to reach the smallest size the form takes.';
+  return { result: { ...result, warnings: [...result.warnings, note] } };
 }
 
 async function handle(preset: Preset, file: File): Promise<Outcome> {

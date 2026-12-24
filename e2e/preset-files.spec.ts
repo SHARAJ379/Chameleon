@@ -29,6 +29,15 @@ function sizeOf(page: Page, jpg: Buffer): Promise<{ width: number; height: numbe
   }, jpg.toString('base64'));
 }
 
+/** Whether the source has a rule for this at all. */
+function given(preset: Preset, rule: string): boolean {
+  if (rule === 'Format') return preset.formatUnstated !== true;
+  if (rule === 'Dimensions') return preset.pixels !== undefined;
+  if (rule === 'File size') return preset.sizeKB !== undefined;
+  if (rule === 'Color') return preset.color === 'colour';
+  return true;
+}
+
 for (const preset of PRESETS) {
   test(`${preset.name}: from the list to a downloaded file that keeps the rules`, async ({
     page,
@@ -65,9 +74,18 @@ for (const preset of PRESETS) {
       rules.map((rule) =>
         offered && rule === 'Dimensions'
           ? new RegExp(`^${rule}: Differs from preferred\\.`)
-          : new RegExp(`^${rule}: Pass\\.`),
+          : new RegExp(`^${rule}: ${given(preset, rule) ? 'Pass' : 'No rule given'}\\.`),
       ),
     );
+    // A tick is only for a rule that was given and checked, also for a screen reader.
+    const spoken = await result.getByRole('list', { name: 'Checklist' }).ariaSnapshot();
+    expect(spoken.match(/Pass/g) ?? []).toHaveLength(
+      rules.filter((rule) => given(preset, rule) && !(offered && rule === 'Dimensions')).length,
+    );
+    for (const item of await checks.all()) {
+      const passed = (await item.textContent())?.includes(': Pass.') ?? false;
+      await expect(item.locator('.lucide-circle-check')).toHaveCount(passed ? 1 : 0);
+    }
 
     // It all fits a small phone, with what belongs together on one line.
     expect(await splitUnits(page)).toEqual([]);

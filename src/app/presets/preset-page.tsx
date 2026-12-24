@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import type { Size } from '@/engine/image/raster.ts';
 import type { MakeResult, Rect } from '@/engine/preset/types.ts';
 import { PRESETS } from '@/presets/index.ts';
-import { outsidePixels } from '@/presets/validate.ts';
+import { differsInSize, outsidePixels } from '@/presets/validate.ts';
 import type { Preset } from '@/presets/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { startRun } from '../activity.ts';
@@ -90,9 +90,7 @@ export function Make({ preset, file, crop }: { preset: Preset; file: File; crop:
   };
 
   const offer = result?.ok === false ? result.suggestion : undefined;
-  const offRule =
-    result?.ok === true &&
-    result.checks.some(({ label, status }) => label === 'Dimensions' && status !== 'pass');
+  const offRule = result?.ok === true && differsInSize(result.checks);
   return (
     <>
       <Button className="self-start" disabled={busy} onClick={() => void make(null)}>

@@ -135,6 +135,13 @@ function touch(target: Locator, type: string, pointerId: number, x: number, y: n
 }
 
 async function crop(page: Page) {
+  // The box is redrawn a moment after a finger moves, so this waits for two frames.
+  await page.evaluate(
+    () =>
+      new Promise((drawn) => {
+        requestAnimationFrame(() => requestAnimationFrame(drawn));
+      }),
+  );
   const value = await page.getByTestId('crop-box').getAttribute('data-crop');
   const [x = 0, y = 0, width = 0, height = 0] = (value ?? '').split(',').map(Number);
   return { x, y, width, height };
@@ -208,7 +215,7 @@ test('places the crop from the keyboard, and the file follows it', async ({ page
 
   await makeFile(page);
   await expect(result(page)).toContainText(
-    `Dimensions: Pass. ${String(narrower.width)}×${String(narrower.height)}`,
+    `Dimensions: No rule given. ${String(narrower.width)}×${String(narrower.height)}`,
   );
 });
 
@@ -226,6 +233,35 @@ test('leaves a document that already fits alone, and fails one that is too small
 
   await add(page, 'src/engine/fixtures/pdf/locked.pdf');
   await expect(page.getByRole('alert')).toContainText('password-protected');
+  expect(requests).toEqual([]);
+});
+
+test('adds filler to a document that is too small, but only when asked', async ({ page }) => {
+  const requests = await open(page, '/presets/jee-main-certificate');
+  const button = page.getByRole('button', { name: 'Add filler' });
+  await add(page, 'src/engine/fixtures/pdf/photo.pdf');
+  await expect(result(page)).toContainText('Meets the checked requirements');
+  await expect(button).toBeHidden();
+
+  const small = await readFile('src/engine/fixtures/pdf/text.pdf');
+  await add(page, 'src/engine/fixtures/pdf/text.pdf');
+  await expect(result(page)).toContainText('File size: Fail.');
+  expect(await download(page)).toEqual(small);
+
+  await button.click();
+  await expect(result(page)).toContainText('Meets the checked requirements');
+  await expect(result(page)).toContainText('File size: Pass.');
+  await expect(result(page)).toContainText('Empty filler was added');
+  await expect(button).toBeHidden();
+  const padded = await download(page);
+  expect(padded.length).toBeGreaterThanOrEqual(50 * 1024);
+  expect(padded.length).toBeLessThanOrEqual(300 * 1000);
+  expect((await PDFDocument.load(padded)).getPageCount()).toBe(3);
+
+  // It opens, but only its password allows changes.
+  await add(page, 'src/engine/fixtures/pdf/restricted.pdf');
+  await button.click();
+  await expect(page.getByRole('alert')).toContainText('This PDF is protected');
   expect(requests).toEqual([]);
 });
 
