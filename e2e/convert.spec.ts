@@ -264,7 +264,7 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('turns and flips an AVIF just as the browser does', async ({ page }) => {
+test('turns and flips an AVIF just as the browser does', async ({ page, browserName }) => {
   test.slow();
   // Made from three files, by changing the numbers in them: 0 to 3 quarter turns, and 0 or 1 to flip.
   const variant = async (name: string, turn: number | null, flip: number | null) => {
@@ -294,20 +294,23 @@ test('turns and flips an AVIF just as the browser does', async ({ page }) => {
   ]);
 
   await page.goto('/');
-  const shows = await page.evaluate(
+  // The second file is stored 64 wide, and is 96 wide once it is turned.
+  const width = await page.evaluate(
     async (data) => {
       const image = new Image();
       image.src = URL.createObjectURL(
         new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))]),
       );
       return image.decode().then(
-        () => true,
-        () => false,
+        () => image.naturalWidth,
+        () => null,
       );
     },
-    files[0]?.buffer.toString('base64') ?? '',
+    files[1]?.buffer.toString('base64') ?? '',
   );
-  test.skip(!shows, 'This browser can’t show AVIF itself');
+  // Playwright's WebKit can't show AVIF on Windows, and doesn't turn it on Linux.
+  test.skip(browserName === 'webkit' && width !== 96, 'This WebKit doesn’t turn AVIF itself');
+  expect(width).toBe(96);
 
   await page.getByText('PNG', { exact: true }).click();
   await page.getByTestId('file-input').setInputFiles(files);
