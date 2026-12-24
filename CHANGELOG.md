@@ -2,7 +2,7 @@
 
 What changed in each version of Chameleon, with the pull requests that did it. Version numbers follow [Semantic Versioning](https://semver.org).
 
-## 1.0.0
+## 1.0.0 (26 December 2026)
 
 The first version. Everything runs in your browser, and no file is uploaded.
 
@@ -24,6 +24,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - Leaving a preset's pixel size takes a ticked box, with a warning that the portal may reject the file ([#12](https://github.com/SHARAJ379/Chameleon/pull/12)).
 - Every preset is tested through to its downloaded file. The Download button now fits a small phone ([#30](https://github.com/SHARAJ379/Chameleon/pull/30)).
 - A PDF under a form's smallest size can be filled up to it, when you ask for that ([#33](https://github.com/SHARAJ379/Chameleon/pull/33)).
+- The checklist says "Pass" only for a rule that was given and checked ([#37](https://github.com/SHARAJ379/Chameleon/pull/37)).
 
 ### Look and feel
 
@@ -40,6 +41,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 
 ### Project
 
+- The test of where Convert takes the page no longer depends on the speed of the computer ([#38](https://github.com/SHARAJ379/Chameleon/pull/38)).
 - Checks for the live site, a demo and launch notes ([#12](https://github.com/SHARAJ379/Chameleon/pull/12), [#28](https://github.com/SHARAJ379/Chameleon/pull/28)).
 - A roadmap, with what is planned and what isn't ([#20](https://github.com/SHARAJ379/Chameleon/pull/20)).
 - The hosting settings are in the repository ([#22](https://github.com/SHARAJ379/Chameleon/pull/22)).
