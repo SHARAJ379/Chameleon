@@ -5,7 +5,7 @@ import type { Preset } from '../../presets/types.ts';
 import { passes } from '../../presets/validate.ts';
 import { Codecs } from '../image/codecs.ts';
 import { detectFormat, inspect } from '../image/inspect.ts';
-import { loadAllModules } from '../image/modules.test-helpers.ts';
+import { isProgressive, loadAllModules } from '../image/modules.test-helpers.ts';
 import { readDpi, setDpi } from './jfif.ts';
 import { checkFile, makePicture, openForCrop, outputSizeFor } from './make.ts';
 import { arrange, makeSheet } from './sheet.ts';
@@ -105,6 +105,15 @@ describe('making a picture for a preset', () => {
     expect(inspect(bytes)).toMatchObject({ width: 240, height: 240 });
     expect(readDpi(bytes)).toBe(200);
     expect(output.warnings.join()).toContain('enlarged');
+  });
+
+  it('makes a large picture the thorough way, because its size limit is what counts', async () => {
+    const pixels = { minWidth: 1500, maxWidth: 1500, minHeight: 1875, maxHeight: 1875 };
+    const rules: Preset = { ...preset('ibps-photo'), pixels: { rule: 'required', ...pixels } };
+    const options = { crop: whole, size: null };
+    const large = { ...rules, sizeKB: {} };
+    const output = await makePicture(codecs, limits, fixture('detailed.jpg'), large, options);
+    expect(isProgressive(await bytesOf(made(output).blob))).toBe(true);
   });
 
   it('opens a picture for cropping at its real size', async () => {
