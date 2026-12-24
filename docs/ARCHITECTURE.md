@@ -72,6 +72,7 @@ Expected failures, such as a corrupt file, are returned as a `ConversionError`. 
 - Pictures are cropped, sized as the preset says, then saved at the quality that fits. The DPI is written into the JPG header.
 - A KB is counted as 1024 bytes for a minimum and 1000 for a maximum, because sources don't say which they mean.
 - Documents that already fit are left untouched. PDFs that are too big go through the compress engine.
+- A PDF under a preset's minimum gets filler only when the person asks for it. It is an unused object inside the document (`pdf/pad.ts`), not bytes after its end, which some checkers reject.
 - The preset pages share the image converter's worker file, for the same offline reason.
 
 ## Offline

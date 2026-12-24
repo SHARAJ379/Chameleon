@@ -236,6 +236,35 @@ test('leaves a document that already fits alone, and fails one that is too small
   expect(requests).toEqual([]);
 });
 
+test('adds filler to a document that is too small, but only when asked', async ({ page }) => {
+  const requests = await open(page, '/presets/jee-main-certificate');
+  const button = page.getByRole('button', { name: 'Add filler' });
+  await add(page, 'src/engine/fixtures/pdf/photo.pdf');
+  await expect(result(page)).toContainText('Meets the checked requirements');
+  await expect(button).toBeHidden();
+
+  const small = await readFile('src/engine/fixtures/pdf/text.pdf');
+  await add(page, 'src/engine/fixtures/pdf/text.pdf');
+  await expect(result(page)).toContainText('File size: Fail.');
+  expect(await download(page)).toEqual(small);
+
+  await button.click();
+  await expect(result(page)).toContainText('Meets the checked requirements');
+  await expect(result(page)).toContainText('File size: Pass.');
+  await expect(result(page)).toContainText('Empty filler was added');
+  await expect(button).toBeHidden();
+  const padded = await download(page);
+  expect(padded.length).toBeGreaterThanOrEqual(50 * 1024);
+  expect(padded.length).toBeLessThanOrEqual(300 * 1000);
+  expect((await PDFDocument.load(padded)).getPageCount()).toBe(3);
+
+  // It opens, but only its password allows changes.
+  await add(page, 'src/engine/fixtures/pdf/restricted.pdf');
+  await button.click();
+  await expect(page.getByRole('alert')).toContainText('This PDF is protected');
+  expect(requests).toEqual([]);
+});
+
 test('compresses a document that is too big, and turns a scan into a PDF', async ({ page }) => {
   const doc = await PDFDocument.create();
   const jpg = await readFile(PHOTO);

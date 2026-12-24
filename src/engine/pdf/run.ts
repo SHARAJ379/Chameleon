@@ -10,6 +10,7 @@ import { buildPdfs, checkPdf } from './build.ts';
 import { runEdit, frameOf } from './edit.ts';
 import { compressPictures, LIGHT_LEVELS, stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
+import { padPdf } from './pad.ts';
 import { openRenderer, type PdfAssets, type Renderer, type TextRun } from './render.ts';
 import { layoutText } from './text.ts';
 import { CannotClean, cleanImage, findImageMetadata } from '../metadata.ts';
@@ -80,6 +81,10 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
       return job.mode === 'light'
         ? compressLight(job.source, opened, job.targetBytes, name, codecs, context)
         : compressStrong(opened, job.targetBytes, name, codecs, context);
+    }
+    case 'pad': {
+      const bytes = await padPdf(await openPdf(job.source, limits.pdf), job);
+      return done([file(renamed(job.source.name, '-padded', 'pdf'), bytes, PDF)], []);
     }
     case 'grayscale': {
       const opened = await openPdf(job.source, limits.pdf);

@@ -46,6 +46,8 @@ export type PdfJob =
       mode: 'light' | 'strong';
       targetBytes: number | null;
     }
+  /** Adds empty filler, until the file has at least `min` bytes and at most `max`. */
+  | { kind: 'pad'; source: PdfSource; min: number; max: number }
   | { kind: 'grayscale'; source: PdfSource }
   | { kind: 'images'; source: PdfSource; format: 'jpg' | 'png'; dpi: number }
   | { kind: 'text'; source: PdfSource; format: 'txt' | 'md' }
