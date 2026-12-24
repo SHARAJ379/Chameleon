@@ -1,0 +1,53 @@
+# Changelog
+
+What changed in each version of Chameleon, with the pull requests that did it. Version numbers follow [Semantic Versioning](https://semver.org).
+
+## 1.0.0 (26 December 2026)
+
+The first version. Everything runs in your browser, and no file is uploaded.
+
+### Pictures
+
+- Convert JPG, PNG, WebP, AVIF, GIF, BMP and HEIC to JPG, PNG, WebP or AVIF, many at a time. Resize, set the quality or a target size, and adjust colors. Hidden details are removed unless you keep them ([#1](https://github.com/SHARAJ379/Chameleon/pull/1)).
+- Convert stays within reach on a phone, without scrolling past every setting ([#29](https://github.com/SHARAJ379/Chameleon/pull/29)).
+- AVIF pictures that ask to be turned or flipped now open upright ([#32](https://github.com/SHARAJ379/Chameleon/pull/32)).
+
+### PDFs
+
+- Merge, split, organize and compress PDFs, and turn pages into pictures or pictures into pages ([#2](https://github.com/SHARAJ379/Chameleon/pull/2)).
+- Sign, number, watermark and crop pages, and make a signature picture ([#13](https://github.com/SHARAJ379/Chameleon/pull/13)).
+- Protect and unlock with a password, save the text, remove or extract pages, and see and remove hidden details. All tools are in one menu with a search ([#21](https://github.com/SHARAJ379/Chameleon/pull/21)).
+
+### Exam and form presets
+
+- 15 presets with their official source and the date it was last checked, a crop tool, a checklist read from the finished file, and passport photo sheets ([#3](https://github.com/SHARAJ379/Chameleon/pull/3)).
+- Leaving a preset's pixel size takes a ticked box, with a warning that the portal may reject the file ([#12](https://github.com/SHARAJ379/Chameleon/pull/12)).
+- Every preset is tested through to its downloaded file. The Download button now fits a small phone ([#30](https://github.com/SHARAJ379/Chameleon/pull/30)).
+- A PDF under a form's smallest size can be filled up to it, when you ask for that ([#33](https://github.com/SHARAJ379/Chameleon/pull/33)).
+- The checklist says "Pass" only for a rule that was given and checked ([#37](https://github.com/SHARAJ379/Chameleon/pull/37)).
+
+### Look and feel
+
+- Buttons and controls that show what they are doing, and stay still if you prefer reduced motion ([#23](https://github.com/SHARAJ379/Chameleon/pull/23)).
+- A homepage that explains how it works, and a privacy page ([#24](https://github.com/SHARAJ379/Chameleon/pull/24)).
+- Pip, the chameleon who catches your files ([#27](https://github.com/SHARAJ379/Chameleon/pull/27)).
+
+### Fixes
+
+- Pages no longer jump under a tap while a preview is drawn ([#25](https://github.com/SHARAJ379/Chameleon/pull/25)).
+- The app recovers when a new version is only partly online, and never saves a mix of two versions for offline use ([#26](https://github.com/SHARAJ379/Chameleon/pull/26)).
+- Putting files in order quickly from the keyboard no longer drops them in the wrong place ([#28](https://github.com/SHARAJ379/Chameleon/pull/28)).
+- Adding the first file no longer restyles the whole page ([#31](https://github.com/SHARAJ379/Chameleon/pull/31)).
+
+### Project
+
+- The test of where Convert takes the page no longer depends on the speed of the computer ([#38](https://github.com/SHARAJ379/Chameleon/pull/38)).
+- Checks for the live site, a demo and launch notes ([#12](https://github.com/SHARAJ379/Chameleon/pull/12), [#28](https://github.com/SHARAJ379/Chameleon/pull/28)).
+- A roadmap, with what is planned and what isn't ([#20](https://github.com/SHARAJ379/Chameleon/pull/20)).
+- The hosting settings are in the repository ([#22](https://github.com/SHARAJ379/Chameleon/pull/22)).
+- Monthly dependency updates, which a person reviews ([#34](https://github.com/SHARAJ379/Chameleon/pull/34)).
+- This changelog ([#36](https://github.com/SHARAJ379/Chameleon/pull/36)).
+
+### Known limits
+
+See [what each tool can't do](README.md) in the README. The main ones: animated pictures keep only their first frame, CMYK JPGs can't be opened, and presets go out of date, so always confirm with the official notification.
