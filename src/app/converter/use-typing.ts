@@ -28,7 +28,8 @@ export function useTyping(area: RefObject<HTMLElement | null>): boolean {
       );
     };
 
-    check();
+    // Not before a field is chosen: a keyboard only comes after that, and measuring as the settings
+    // appear would make the browser lay out the page twice.
     document.addEventListener('focusin', check);
     document.addEventListener('focusout', check);
     (view ?? window).addEventListener('resize', check);

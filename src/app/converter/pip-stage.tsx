@@ -81,6 +81,8 @@ export function PipStage() {
 export function PipResult() {
   const drawing = useRef<SVGSVGElement>(null);
   const skin = useAppearance((state) => state.skin);
+  // Just after the files, so that no single frame has to draw both. Its place is kept until then.
+  const drawn = useDeferredValue(true, false);
 
   useEffect(() => {
     if (drawing.current === null) return;
@@ -101,11 +103,11 @@ export function PipResult() {
       stop();
       mine.destroy();
     };
-  }, []);
+  }, [drawn]);
 
   return (
     <div className="pip-stage pip-small" data-testid="pip-result">
-      <Pip ref={drawing} skin={skin} />
+      {drawn && <Pip ref={drawing} skin={skin} />}
     </div>
   );
 }
