@@ -50,7 +50,7 @@ describe('making a picture for a preset', () => {
       result = await make(id, crop, result.suggestion);
     }
     const output = made(result);
-    expect(output.checks.filter(({ status }) => status !== 'pass')).toEqual([]);
+    expect(output.checks.filter(({ status }) => !['pass', 'none'].includes(status))).toEqual([]);
     expect(passes(output.checks)).toBe(true);
     expect(detectFormat(await bytesOf(output.blob))).toBe('jpg');
   });
@@ -141,9 +141,9 @@ describe('checking a file as it is', () => {
     const result = made(await checkFile(codecs, preset('passport-india-photo'), file, 'a.png'));
     expect(passes(result.checks)).toBe(false);
     expect(result.checks.map(({ status, actual }) => [status, actual])).toEqual([
-      ['pass', 'PNG'],
+      ['none', 'PNG'],
       ['fail', '96×64'],
-      ['pass', '0.3 KB'],
+      ['none', '0.3 KB'],
       ['pass', 'colour'],
     ]);
   });
