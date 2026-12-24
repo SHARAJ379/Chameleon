@@ -6,8 +6,8 @@ import type { ConversionError, ImageOptions, InputFormat, OutputFormat, Result }
 import { Codecs } from './codecs.ts';
 import { createImageConverter } from './convert.ts';
 import { avifTurns, detectFormat } from './inspect.ts';
-import type { Raster } from './raster.ts';
-import { loadAllModules } from './modules.test-helpers.ts';
+import { flattenOnWhite, type Raster, type Size } from './raster.ts';
+import { isProgressive, loadAllModules } from './modules.test-helpers.ts';
 
 const INPUTS: readonly InputFormat[] = ['jpg', 'png', 'webp', 'avif', 'gif', 'bmp', 'heic'];
 const OUTPUTS: readonly OutputFormat[] = ['jpg', 'png', 'webp', 'avif'];
@@ -249,6 +249,54 @@ describe('adjustments', () => {
   });
 });
 
+describe('large pictures', () => {
+  // On either side of 2 million pixels.
+  const LARGE = { width: 1640, height: 1230 };
+  const NOT_LARGE = { width: 1620, height: 1215 };
+  const convertAt = async ({ width, height }: Size, format: OutputFormat) => {
+    const resize = { mode: 'pixels', width, height, stretch: true } as const;
+    return bytesOf(succeeded(await run(fixture('scene.png'), { format, resize, quality: 80 })));
+  };
+  const encodedAt = async (size: Size, format: OutputFormat, quick: boolean) => {
+    const raster = codecs.resize(await open('scene.png', 'png'), size);
+    if (format === 'jpg') flattenOnWhite(raster);
+    return codecs.encode(format, raster, 80, { quick });
+  };
+
+  test.each(['jpg', 'webp'] as const)('%s takes the quick way only above 2 MP', async (format) => {
+    const large = await convertAt(LARGE, format);
+    expect(large).toEqual(await encodedAt(LARGE, format, true));
+    expect(large).not.toEqual(await encodedAt(LARGE, format, false));
+    expect(await convertAt(NOT_LARGE, format)).toEqual(await encodedAt(NOT_LARGE, format, false));
+  });
+
+  test('under a size limit, the quick way is only for high quality', async () => {
+    const resize = { mode: 'pixels', ...LARGE, stretch: true } as const;
+    const underLimit = async (targetBytes: number) => {
+      const options = { format: 'jpg', targetBytes, allowShrink: false, resize } as const;
+      const result = succeeded(await run(fixture('scene.png'), options));
+      return { quality: result.quality, progressive: isProgressive(await bytesOf(result)) };
+    };
+    const low = await underLimit(24_000);
+    expect(low.quality).toBeLessThan(75);
+    expect(low.progressive).toBe(true);
+    const high = await underLimit(400_000);
+    expect(high.quality).toBeGreaterThanOrEqual(75);
+    expect(high.progressive).toBe(false);
+  });
+
+  test('the quick JPG is not progressive, and looks the same', async () => {
+    const quick = await encodedAt(LARGE, 'jpg', true);
+    const thorough = await encodedAt(LARGE, 'jpg', false);
+    expect([isProgressive(quick), isProgressive(thorough)]).toEqual([false, true]);
+    const [a, b] = await Promise.all(
+      [quick, thorough].map(async (bytes) => codecs.decode('jpg', new Uint8Array(bytes))),
+    );
+    if (a === undefined || b === undefined) throw new Error('Not decoded');
+    expect(difference(a.raster, b.raster)).toBeLessThan(1);
+  });
+});
+
 describe('target size', () => {
   test('keeps the dimensions when shrinking is allowed but not needed', async () => {
     const options = { format: 'jpg', targetBytes: 100_000, allowShrink: true } as const;
@@ -270,7 +318,9 @@ describe('target size', () => {
     else if (result.blob.size < targetBytes * 0.95) {
       // AVIF moves in coarse steps, so check that the next one really doesn't fit.
       const pixels = (await codecs.decode('png', input)).raster;
-      const next = await codecs.encode(format, pixels, (result.quality ?? 0) + 1, true);
+      const next = await codecs.encode(format, pixels, (result.quality ?? 0) + 1, {
+        evenSteps: true,
+      });
       expect(next.length).toBeGreaterThan(targetBytes);
     }
   });
@@ -290,7 +340,7 @@ describe('target size', () => {
   test.each(OUTPUTS)('%s explains a limit it can’t reach', async (format) => {
     const input = await detailedPng(640, 480);
     const pixels = (await codecs.decode('png', input)).raster;
-    const smallest = (await codecs.encode(format, pixels, 10, true)).length;
+    const smallest = (await codecs.encode(format, pixels, 10, { evenSteps: true })).length;
     const options = { format, targetBytes: Math.floor(smallest * 0.8), allowShrink: false };
     const result = await run(input, options);
     expect(result).toMatchObject({ ok: false, code: 'target-unreachable' });

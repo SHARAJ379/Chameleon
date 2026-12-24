@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { PDFDocument, PDFName, degrees } from '@cantoo/pdf-lib';
+import { PDFDocument, PDFName, PDFRawStream, degrees } from '@cantoo/pdf-lib';
 import { describe, expect, test } from 'vitest';
-import { loadAllModules } from '../image/modules.test-helpers.ts';
+import { Codecs } from '../image/codecs.ts';
+import { isProgressive, loadAllModules } from '../image/modules.test-helpers.ts';
+import { createRaster } from '../image/raster.ts';
 import { limitsFor } from '../registry.ts';
 import { parseRanges } from './build.ts';
 import { runPdfJob, type PdfContext } from './run.ts';
@@ -121,6 +123,23 @@ describe('building', () => {
     );
     expect(ok(result).warnings.join()).toContain('not password protected');
     expect((await open(result)).doc.isEncrypted).toBe(false);
+  });
+
+  test('stores a large picture the thorough way, because a PDF should stay small', async () => {
+    const raster = createRaster(1640, 1230);
+    raster.data.fill(200);
+    const jpg = await new Codecs(context.modules).encode('jpg', raster, 80, { quick: true });
+    const photo = { file: new Blob([new Uint8Array(jpg)]), name: 'photo.jpg' };
+    const { doc } = await open(await build([photo], [{ name: 'a.pdf', pages: pagesOf(0, 0) }]));
+    const pictures = doc.context
+      .enumerateIndirectObjects()
+      .flatMap(([, object]) =>
+        object instanceof PDFRawStream &&
+        object.dict.lookup(PDFName.of('Subtype')) === PDFName.of('Image')
+          ? [isProgressive(object.getContents())]
+          : [],
+      );
+    expect(pictures).toEqual([true]);
   });
 
   test('reads page ranges', () => {

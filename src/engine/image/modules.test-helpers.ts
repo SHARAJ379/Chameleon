@@ -51,3 +51,13 @@ export function loadAllModules(): Modules {
     ]),
   );
 }
+
+/** Whether a JPG is stored in several passes, which takes longer to make and is a little smaller. */
+export function isProgressive(jpg: Uint8Array): boolean {
+  const [BASELINE, PROGRESSIVE] = [0xc0, 0xc2];
+  for (let at = 2; at < jpg.length; at += 2 + (((jpg[at + 2] ?? 0) << 8) | (jpg[at + 3] ?? 0))) {
+    const marker = jpg[at + 1];
+    if (marker === BASELINE || marker === PROGRESSIVE) return marker === PROGRESSIVE;
+  }
+  throw new Error('Not a JPG');
+}

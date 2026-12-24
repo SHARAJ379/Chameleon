@@ -91,7 +91,7 @@ export function makePicture(
     }
 
     const encode = async (quality: number) => {
-      const bytes = await codecs.encode('jpg', raster, quality, true);
+      const bytes = await codecs.encode('jpg', raster, quality, { evenSteps: true });
       return preset.dpi === undefined ? bytes : setDpi(bytes, preset.dpi.value);
     };
     const { min, max } = byteRange(preset);

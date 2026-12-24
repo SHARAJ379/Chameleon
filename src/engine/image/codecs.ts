@@ -51,6 +51,17 @@ interface Libheif {
   HeifDecoder: new () => { decode: (data: Uint8Array) => HeifImage[] };
 }
 
+/** Both are off unless asked for. */
+export interface EncodeOptions {
+  /**
+   * Keeps the file size growing smoothly with quality, for finding a target size. Otherwise JPG
+   * stores color in more detail from quality 80, which makes the size jump.
+   */
+  evenSteps?: boolean;
+  /** Takes about half the time for a slightly larger JPG or WebP. The others aren't affected. */
+  quick?: boolean;
+}
+
 interface Decoded {
   raster: Raster;
   warnings: string[];
@@ -137,19 +148,15 @@ export class Codecs {
     });
   }
 
-  /**
-   * `evenSteps` keeps the file size growing smoothly with quality, for finding a target size.
-   * Otherwise JPG stores color in more detail from quality 80, which makes the size jump.
-   */
   async encode(
     format: OutputFormat,
     raster: Raster,
     quality: number,
-    evenSteps = false,
+    options: EncodeOptions = {},
   ): Promise<Uint8Array> {
     let bytes: Uint8Array | null;
     try {
-      bytes = await this.#encodePixels(format, raster, quality, evenSteps);
+      bytes = await this.#encodePixels(format, raster, quality, options);
     } catch (error) {
       // Anything else is a bug, and must not be passed off as the user's device being too small.
       if (!isOutOfMemory(error)) throw error;
@@ -164,7 +171,7 @@ export class Codecs {
     format: OutputFormat,
     { data, width, height }: Raster,
     quality: number,
-    evenSteps: boolean,
+    { evenSteps = false, quick = false }: EncodeOptions,
   ): Promise<Uint8Array | null> {
     switch (format) {
       case 'jpg': {
@@ -173,6 +180,7 @@ export class Codecs {
           ...jpegDefaults,
           quality,
           auto_subsample: !evenSteps,
+          progressive: !quick,
         });
       }
       case 'webp': {
@@ -181,6 +189,7 @@ export class Codecs {
         return encoder.encode(data, width, height, {
           ...webpDefaults,
           quality,
+          method: quick ? 2 : webpDefaults.method,
           use_sharp_yuv: 1,
         });
       }
