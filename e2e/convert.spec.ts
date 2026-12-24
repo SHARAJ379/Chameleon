@@ -6,6 +6,7 @@ import { preview } from 'vite';
 import {
   chooseTheme,
   expect,
+  formatButton,
   splitUnits,
   test,
   tightIcons,
@@ -40,7 +41,7 @@ const isJpg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && b
 test('converts every input type, without a single request', async ({ page }) => {
   await page.goto('/');
   await waitUntilSavedOffline(page);
-  await page.getByText('JPG', { exact: true }).click();
+  await formatButton(page, 'JPG').click();
   const names = INPUTS.map((format) => `scene.${format}`);
   await addFiles(page, ...names);
   await expect(page.getByRole('button', { name: 'Convert 7 files to JPG' })).toBeEnabled();
@@ -67,7 +68,7 @@ for (const [format, magic] of [
 ] as const) {
   test(`writes ${format}`, async ({ page }) => {
     await page.goto('/');
-    await page.getByText(format, { exact: true }).click();
+    await formatButton(page, format).click();
     await addFiles(page, 'scene.jpg');
     await convert(page, 1);
     const bytes = await download(page, 'scene.jpg');
@@ -126,7 +127,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
 test('keeps a file under the size limit and explains problems', async ({ page }) => {
   await page.goto('/');
-  await page.getByText('JPG', { exact: true }).click();
+  await formatButton(page, 'JPG').click();
   await addFiles(page, 'phone.jpg', 'cmyk.jpg');
   await page.getByLabel('Keep each file under a size').check();
   await page.getByLabel('Largest size in KB').fill('2');
@@ -254,7 +255,7 @@ test('converts with the server switched off', async ({ page }) => {
   }
   await page.reload();
   await addFiles(page, 'scene.heic', 'scene.png');
-  await page.getByText('AVIF', { exact: true }).click();
+  await formatButton(page, 'AVIF').click();
   await convert(page, 2);
 });
 
@@ -270,7 +271,7 @@ for (const width of [360, 768, 1440]) {
     if (width < 768) await page.getByRole('button', { name: /^File size and settings/ }).click();
     await page.getByLabel('Resize').selectOption('pixels');
     await page.getByLabel('Width').fill('50');
-    await page.getByText('JPG', { exact: true }).click();
+    await formatButton(page, 'JPG').click();
     await page.getByRole('button', { name: 'Convert 3 files to JPG' }).click();
     await expect(page.getByText('2 of 3 converted')).toBeVisible();
 
@@ -300,7 +301,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await addFiles(page, 'cutout.png', 'cmyk.jpg');
-    await page.getByText('JPG', { exact: true }).click();
+    await formatButton(page, 'JPG').click();
     await page.getByRole('button', { name: 'Convert 2 files to JPG' }).click();
     await expect(page.getByText('1 of 2 converted')).toBeVisible();
     const scan = () =>
@@ -362,7 +363,7 @@ test('turns and flips an AVIF just as the browser does', async ({ page, browserN
   test.skip(browserName === 'webkit' && width !== 96, 'This WebKit doesn’t turn AVIF itself');
   expect(width).toBe(96);
 
-  await page.getByText('PNG', { exact: true }).click();
+  await formatButton(page, 'PNG').click();
   await page.getByTestId('file-input').setInputFiles(files);
   await page.getByRole('button', { name: 'Convert 14 files to PNG' }).click();
   await expect(page.getByText('14 of 14 converted')).toBeVisible({ timeout: 60_000 });

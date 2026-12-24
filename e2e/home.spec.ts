@@ -2,15 +2,16 @@ import AxeBuilder from '@axe-core/playwright';
 import { FAQ } from '../src/app/home/faq.ts';
 import { CATEGORIES, TOOLS } from '../src/app/tools.ts';
 import { chooseTheme, expect, splitUnits, test, waitUntilSavedOffline } from './fixtures.ts';
+import { faintText, pieces, wordsOnDrawings } from './pixels.ts';
 
 const SITE = 'https://chameleon.sharajrsudp.workers.dev';
 
-test('lists every tool by category, and a card opens its tool at the top', async ({ page }) => {
+test('lists every tool by category, and a tile opens its tool at the top', async ({ page }) => {
   await page.goto('/');
-  const grid = page.getByRole('region', { name: 'More than pictures' });
+  const grid = page.getByRole('region', { name: `${String(TOOLS.length)} tools. No uploads.` });
   await expect(grid.getByRole('link')).toHaveCount(TOOLS.length);
   await expect(grid.getByRole('heading', { level: 3 })).toHaveText([...CATEGORIES]);
-  await expect(grid.getByText('Private, on your device')).toHaveCount(TOOLS.length);
+  await expect(grid.getByText('Private, on your device')).toHaveCount(1);
 
   await grid.getByRole('link', { name: /^Hidden details cleaner/ }).click();
   await expect(page).toHaveURL('/metadata');
@@ -19,6 +20,68 @@ test('lists every tool by category, and a card opens its tool at the top', async
 
   await page.getByRole('link', { name: 'Chameleon', exact: true }).click();
   await expect(page).toHaveTitle('Chameleon: the private file converter');
+});
+
+test('every exam on show has its year or cycle beside it', async ({ page }) => {
+  await page.goto('/');
+  const exams = page.getByRole('region', { name: 'The size the exam asks for' });
+  await expect(exams.getByText('Always confirm with the official notification.')).toBeVisible();
+  const names = await exams.locator('.exam-names li').allTextContents();
+  expect(names.length).toBeGreaterThan(5);
+  for (const name of names) expect(name).toMatch(/ (20\d\d|CRP \S+)$/);
+});
+
+test('the home page stays short on a phone, with the offline badge at the top', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await waitUntilSavedOffline(page);
+  await expect(page.getByRole('heading', { name: 'Questions' })).toBeAttached();
+  // Eleven screens. If a new part needs more, make room for it somewhere else first.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(8140);
+  const badge = await page.getByText('Works offline', { exact: true }).boundingBox();
+  const drop = await page.getByRole('heading', { name: 'Drop pictures here.' }).boundingBox();
+  expect(badge?.y).toBeLessThan(drop?.y ?? 0);
+});
+
+test('at every width, no words are on a drawing and nothing sticks out', async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Questions' })).toBeAttached();
+  for (const width of [
+    320, 360, 390, 480, 639, 640, 768, 900, 1023, 1024, 1152, 1279, 1280, 1440, 1920,
+  ]) {
+    // Tall enough for the whole page, so that the browser can say what is in every place.
+    await page.setViewportSize({ width, height: 9500 });
+    expect(await wordsOnDrawings(page), `${String(width)}px`).toEqual([]);
+    const wider = await page.evaluate(() =>
+      [document.documentElement, document.body].map((one) => one.scrollWidth - window.innerWidth),
+    );
+    expect(wider, `${String(width)}px`).toEqual([0, 0]);
+  }
+});
+
+test('camouflage never makes Pip look broken into pieces', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The drawing is the same in every browser');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const theme of ['light', 'dark'] as const) {
+    await chooseTheme(page, theme);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Questions' })).toBeAttached();
+    // Only Pip, on the plain color of the section.
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(
+        '.trunk, .limb, .long-limb, .photo-card, .tongue, .exam-example, .grounds :is(h2, h3, p, a) { visibility: hidden }',
+      );
+      document.adoptedStyleSheets = [sheet];
+    });
+    const drawings = page.locator('.perched > svg:not(.tongue), .nap > svg');
+    await expect(drawings).toHaveCount(8);
+    for (const drawing of await drawings.all()) expect(await pieces(drawing), theme).toBe(1);
+  }
 });
 
 test('the questions open by keyboard', async ({ page }) => {
@@ -36,7 +99,11 @@ test('the questions open by keyboard', async ({ page }) => {
 });
 
 for (const width of [360, 768, 1440]) {
-  test(`the whole home page fits ${String(width)}px and meets WCAG AA`, async ({ page }) => {
+  test(`the whole home page fits ${String(width)}px and meets WCAG AA`, async ({
+    page,
+    browserName,
+  }) => {
+    test.slow();
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ['light', 'dark'] as const) {
       await chooseTheme(page, theme);
@@ -59,6 +126,7 @@ for (const width of [360, 768, 1440]) {
       expect(await splitUnits(page)).toEqual([]);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations, theme).toEqual([]);
+      if (browserName === 'chromium') expect(await faintText(page), theme).toEqual([]);
     }
   });
 

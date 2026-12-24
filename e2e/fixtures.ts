@@ -32,6 +32,10 @@ export async function chooseTheme(page: Page, theme: 'light' | 'dark'): Promise<
   }, theme);
 }
 
+/** The button for an output format. The tiles further down name the formats too. */
+export const formatButton = (page: Page, name: string): Locator =>
+  page.getByRole('group', { name: 'Convert to' }).getByText(name, { exact: true });
+
 /** For tests that open an address that doesn't exist, which browsers report in the console. */
 export function forget404(consoleProblems: string[]): void {
   expect(consoleProblems.filter((text) => !text.includes('404'))).toEqual([]);

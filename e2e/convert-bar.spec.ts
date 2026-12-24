@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, splitUnits, test } from './fixtures.ts';
+import { expect, formatButton, splitUnits, test } from './fixtures.ts';
 
 // The offline copy has no part in this, and saving it takes a while in every test.
 test.use({ serviceWorkers: 'block' });
@@ -142,7 +142,7 @@ test('the folded row names every change, and works by keyboard', async ({ page }
     'File size and settings Under 50 KB, 200 × 230, grayscale',
   );
   // All of it can be seen, however long it is.
-  await page.getByText('JPG', { exact: true }).click();
+  await formatButton(page, 'JPG').click();
   await show(page, true);
   await page.getByLabel('Make the picture smaller').uncheck();
   await page.getByLabel('Stretch to exactly this size').check();
