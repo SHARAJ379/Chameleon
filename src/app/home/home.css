@@ -1,0 +1,307 @@
+/*
+ * The home page below the converter. Each section is as wide as the screen and in a color of its own,
+ * and one branch runs down through all of them.
+ */
+
+/* The colors go past the page's own width, and never let it scroll sideways. It takes both: what
+   <html> says goes to the window, and <body> then clips for itself. */
+html,
+body {
+  overflow-x: clip;
+}
+
+.grounds {
+  --trunk: 8px;
+  --bark: oklch(0.36 0.05 120);
+  --grain: oklch(0.5 0.06 115);
+  /* From the edge of the content to the middle of the branch. */
+  --gutter: 0.64rem;
+  --corner: 2.75rem;
+  position: relative;
+  margin-top: 3rem;
+  @media (width >= 40rem) {
+    --gutter: 1.64rem;
+  }
+  @media (width >= 64rem) {
+    --trunk: 22px;
+    --gutter: 1.48rem;
+    --corner: 9rem;
+    margin-top: 5rem;
+  }
+}
+
+.ground {
+  --ground: var(--skin);
+  --on-ground: var(--on-skin);
+  --edge: color-mix(in oklab, var(--ground), #10231b 26%);
+  --color-ring: var(--on-ground);
+  position: relative;
+  padding-block: 2.5rem 2.25rem;
+  color: var(--on-ground);
+  transition: color 400ms var(--ease);
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    /* It goes on under the round corner of the next one. */
+    inset: 0 calc(50% - 50vw) calc(var(--corner) * -1);
+    background: var(--ground);
+    border-top-left-radius: var(--corner);
+    transition: background-color 400ms var(--ease);
+  }
+  & ::selection {
+    background: var(--on-ground);
+    color: var(--ground);
+  }
+  & .footer-link {
+    text-decoration-color: currentColor;
+  }
+  @media (width >= 64rem) {
+    padding-block: 6.5rem 7rem;
+  }
+}
+
+/* In the dark, a deep shade of the same color: how strong it is, and its hue. */
+[data-ground='jpg'] {
+  --deep: 0.075 66;
+}
+[data-ground='png'] {
+  --deep: 0.07 232;
+}
+[data-ground='avif'] {
+  --deep: 0.09 352;
+}
+[data-ground='webp'] {
+  --deep: 0.07 155;
+}
+[data-ground='pale'] {
+  --skin: oklch(0.9 0.035 135);
+  --deep: 0.028 145;
+}
+[data-theme='dark'] {
+  & .grounds {
+    --bark: oklch(0.55 0.055 110);
+    --grain: oklch(0.42 0.05 112);
+  }
+  & .ground {
+    --ground: oklch(0.34 var(--deep));
+    --on-ground: oklch(0.96 0.014 125);
+    --edge: color-mix(in oklab, var(--ground), white 24%);
+  }
+}
+
+/* It is always night at the end of the page, down to the last line. */
+[data-ground='night'],
+[data-theme='dark'] [data-ground='night'] {
+  --ground: oklch(0.24 0.034 160);
+  --on-ground: oklch(0.96 0.014 125);
+  --bark: oklch(0.55 0.055 110);
+  --grain: oklch(0.42 0.05 112);
+}
+[data-theme='dark'] [data-ground='night'] {
+  --ground: oklch(0.15 0.02 165);
+}
+.ground[data-ground='night']::before {
+  bottom: 0;
+}
+footer[data-ground='night'] {
+  --muted-foreground: oklch(0.82 0.02 135);
+  --border: oklch(0.42 0.03 155);
+  --color-ring: var(--on-ground);
+  position: relative;
+  margin-top: 0;
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    /* A little more on top, so that no line shows between the two. */
+    inset: -2px calc(50% - 50vw) 0;
+    background: var(--ground);
+    transition: background-color 400ms var(--ease);
+  }
+}
+
+.ground-head {
+  max-width: 46rem;
+  & h2 {
+    font-size: clamp(2.9rem, 7vw, 6rem);
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+  }
+  & > p {
+    margin-top: 0.9rem;
+    max-width: 38ch;
+    font-size: 1.2rem;
+    line-height: 1.35;
+  }
+}
+
+.big-button {
+  display: inline-flex;
+  min-height: 3.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding-inline: 1.75rem;
+  background: var(--on-ground);
+  color: var(--ground);
+  font-size: 1.15rem;
+  font-weight: 700;
+  border-radius: 1.4rem 0.4rem;
+}
+
+.photo-card {
+  display: block;
+  padding: 0.4rem;
+  background: #fff;
+  border-radius: 1.1rem 0.3rem;
+  box-shadow: 0 0 0 3px #10231b;
+  & svg {
+    display: block;
+    width: 100%;
+    border-radius: 0.8rem 0.15rem;
+  }
+}
+
+/* The branch. */
+.trunk {
+  position: absolute;
+  top: 0;
+  right: -1rem;
+  width: 4.5rem;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  @media (width >= 40rem) {
+    right: -2rem;
+  }
+  @media (width >= 64rem) {
+    right: -3rem;
+    width: 19rem;
+  }
+}
+.bark,
+.grain {
+  fill: none;
+  stroke: var(--bark);
+  stroke-width: var(--trunk);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.grain {
+  stroke: var(--grain);
+  stroke-width: calc(var(--trunk) * 0.14);
+  stroke-dasharray: 46 30 12 60;
+}
+.branch-tip {
+  position: absolute;
+  /* It ends inside the first section. */
+  inset: auto 0 calc(100% - 0.5rem);
+  height: 20.5rem;
+  pointer-events: none;
+  & .leaf {
+    top: 0.2rem;
+    right: calc(var(--gutter) * -1 - 0.35rem);
+    background: color-mix(in oklab, var(--skin), #10231b 26%);
+    transform-origin: 100% 100%;
+    rotate: -58deg;
+    scale: 0.42;
+  }
+  /* This one grows inwards, since the branch is at the very edge of a phone's screen. */
+  & .leaf + .leaf {
+    top: 4.4rem;
+    right: calc(var(--gutter) * -1 + 0.1rem);
+    rotate: 32deg;
+    scale: 0.36;
+  }
+  @media (width >= 64rem) {
+    height: 16rem;
+    & .leaf {
+      top: -0.6rem;
+      right: calc(var(--gutter) * -1 - 0.6rem);
+      scale: 0.85;
+    }
+    & .leaf + .leaf {
+      top: 6.2rem;
+      right: calc(var(--gutter) * -1 + 0.4rem);
+      rotate: 24deg;
+      scale: 0.6;
+    }
+  }
+}
+.limb {
+  position: relative;
+  margin-right: calc(var(--gutter) * -1);
+  pointer-events: none;
+  & > svg {
+    display: block;
+    width: 100%;
+    height: 3rem;
+    overflow: visible;
+  }
+}
+.leaf {
+  position: absolute;
+  width: 3rem;
+  height: 1.7rem;
+  background: var(--edge);
+  border-radius: 1.6rem 0.15rem;
+}
+.leaf-a {
+  top: -0.9rem;
+  left: -2.2rem;
+  rotate: 14deg;
+}
+.leaf-b {
+  top: -0.75rem;
+  left: 17%;
+  rotate: -32deg;
+  scale: 0.75;
+}
+
+/*
+ * Pip on a side branch. The skin is exactly the color of the section, so the pattern, the eyes and the
+ * belly are what gives Pip away. A thin edge around the skin keeps every part joined to the rest.
+ */
+.perched {
+  --pip-skin: var(--ground);
+  --pip-dark: color-mix(in oklab, var(--pip-skin), #10231b 34%);
+  --pip-light: color-mix(in oklab, var(--pip-skin), white 52%);
+  --pip-line: color-mix(in oklab, var(--pip-skin), #10231b 55%);
+  position: relative;
+  z-index: 1;
+  width: var(--pip);
+  /* Pip's bottom edge is 28 of the drawing's 480 units above its end, and on top of the branch. */
+  margin-bottom: calc(var(--trunk) / 2 - 0.92rem - var(--pip) * 28 / 480);
+  pointer-events: none;
+  & > svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  & .pip-skin {
+    stroke: var(--pip-dark);
+    stroke-width: 9;
+    paint-order: stroke;
+  }
+}
+/* In a color of its own, Pip is as at the top of the page. */
+.perched[data-skin] {
+  --pip-skin: var(--skin);
+  --pip-dark: color-mix(in oklab, var(--pip-skin), #10231b 24%);
+  --pip-light: color-mix(in oklab, var(--pip-skin), white 45%);
+}
+[data-theme='dark'] .perched:not([data-skin]) {
+  --pip-dark: color-mix(in oklab, var(--pip-skin), white 26%);
+  --pip-light: color-mix(in oklab, var(--pip-skin), white 62%);
+}
+.eyes-shut :is([data-part='leftEye'], [data-part='rightEye']) {
+  display: none;
+}
+
+.pip-corner {
+  --pip: 9rem;
+  pointer-events: none;
+  @media (width >= 64rem) {
+    --pip: clamp(11.5rem, 18.9vw, 17rem);
+  }
+}

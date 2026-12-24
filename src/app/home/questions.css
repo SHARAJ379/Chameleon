@@ -1,0 +1,88 @@
+.faq {
+  margin-top: 0.75rem;
+  & details {
+    border-bottom: 2px solid var(--edge);
+    & p {
+      max-width: 62ch;
+      padding-bottom: 1.25rem;
+    }
+  }
+  & summary {
+    display: flex;
+    min-height: 3.25rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.6rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.3;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+}
+/* On a phone, the words about the project go around Pip. */
+.beside-faq {
+  margin-top: 1.5rem;
+  & .pip-corner {
+    float: right;
+    width: 7.75rem;
+    & .perched {
+      margin-left: calc(8.25rem - var(--pip));
+    }
+    & .leaf {
+      display: none;
+    }
+  }
+}
+.open-source {
+  & h3 {
+    font: 800 1.75rem/1.1 var(--font-display);
+  }
+  & p {
+    margin-top: 0.4rem;
+  }
+  & ul {
+    display: flex;
+    flex-wrap: wrap;
+    clear: both;
+    column-gap: 1.75rem;
+    padding-top: 0.4rem;
+  }
+}
+
+@media (width >= 64rem) {
+  .questions {
+    display: grid;
+    grid-template: auto 1fr / 1.35fr 1fr;
+    column-gap: 5rem;
+  }
+  .faq {
+    margin-top: 1.5rem;
+    & summary {
+      min-height: 3.75rem;
+      padding-block: 0.9rem;
+    }
+  }
+  .beside-faq {
+    grid-area: 1 / 2 / span 2;
+    margin-top: 6rem;
+    & .pip-corner {
+      float: none;
+      width: auto;
+      & .perched {
+        margin-left: calc(100% - var(--pip) - 4rem);
+      }
+      & .leaf {
+        display: block;
+      }
+    }
+  }
+  .open-source {
+    max-width: 24rem;
+    margin-top: 2.5rem;
+  }
+}
