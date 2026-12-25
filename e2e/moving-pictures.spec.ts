@@ -42,8 +42,13 @@ async function toShare(picture: Locator, share: number) {
   }, share);
 }
 
-// Tall enough for every picture to be on the screen as a whole when it starts.
-for (const { width, height } of [...SIZES.slice(0, 2), { width: 1440, height: 1300 }]) {
+// Tall enough for all of every picture to be on the screen until it has played. The browser would
+// scroll to one that isn't before it takes a picture of it, and it moves with the scrolling.
+for (const { width, height } of [
+  { width: 360, height: 780 },
+  { width: 820, height: 1180 },
+  { width: 1440, height: 1400 },
+]) {
   test(`each picture plays, and ends as it looks without motion, at ${String(width)}px`, async ({
     page,
     browserName,
@@ -62,6 +67,7 @@ for (const { width, height } of [...SIZES.slice(0, 2), { width: 1440, height: 13
       // The checks lie on a corner of the photo, and are done later.
       for (const share of [0.1, 0.5, name === 'crop' ? 1.8 : 1.1]) {
         await toShare(picture, share);
+        await expect(picture).toBeInViewport({ ratio: 1 });
         shots.push(await picture.screenshot());
       }
       const [first, middle, last] = shots as [Buffer, Buffer, Buffer];
