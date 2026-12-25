@@ -1,5 +1,5 @@
 import { FileText, ShieldCheck } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { CATEGORIES, TOOLS, type Tool } from '../tools.ts';
 import { Limb, Perched } from './branch.tsx';
@@ -7,6 +7,7 @@ import { Ground } from './ground.tsx';
 import { CompressArt, ConvertArt, HiddenArt, MergeArt, SignArt } from './tile-art.tsx';
 import { TOOL_ICONS } from './tool-icons.ts';
 import './tool-tiles.css';
+import { useMovingPictures } from './use-moving-pictures.ts';
 
 /** The tools with a tile of their own, in this order. The rest are in rows below. */
 const TILES: readonly { path: string; art: ReactNode }[] = [
@@ -18,6 +19,8 @@ const TILES: readonly { path: string; art: ReactNode }[] = [
 ];
 
 export function ToolTiles() {
+  const tiles = useRef<HTMLUListElement>(null);
+  useMovingPictures(tiles);
   const rest = TOOLS.filter((tool) => !TILES.some(({ path }) => path === tool.path));
   return (
     <Ground id="tools-heading" color="png">
@@ -46,7 +49,7 @@ export function ToolTiles() {
         />
         <Limb />
       </div>
-      <ul className="tiles">
+      <ul className="tiles" ref={tiles}>
         {TILES.map(({ path, art }) => {
           const tool = TOOLS.find((each) => each.path === path);
           return (

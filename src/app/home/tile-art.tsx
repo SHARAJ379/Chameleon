@@ -1,9 +1,36 @@
 import type { ReactNode } from 'react';
 import { Garden, type Palette } from './garden.tsx';
 
-/* What each big tile's tool does, in one small picture. All of it is decoration. */
+/*
+ * What each big tile's tool does, in one small picture that moves as it comes up the screen. All of it
+ * is decoration, and what is drawn here is how each one ends.
+ *
+ * The parts are pictures of the same size on top of each other. Moving a whole picture costs next to
+ * nothing, and moving something inside one makes the browser draw it again.
+ */
 
 const INK = '#10231b';
+
+function Art({ width, height, children }: { width: number; height: number; children: ReactNode }) {
+  return (
+    <span
+      className="tile-art moving-picture"
+      style={{ aspectRatio: `${String(width)} / ${String(height)}` }}
+      aria-hidden="true"
+    >
+      {children}
+    </span>
+  );
+}
+
+/** One of the parts. */
+function Part({ className = '', children }: { className?: string; children: ReactNode }) {
+  return (
+    <svg viewBox="0 0 260 190" className={className}>
+      {children}
+    </svg>
+  );
+}
 
 /** The garden in the color of each format. */
 const BANDS: readonly { skin: string; label: string; colors: Palette }[] = [
@@ -61,30 +88,31 @@ const BANDS: readonly { skin: string; label: string; colors: Palette }[] = [
   },
 ];
 
-/** One picture, in four formats. */
+/** One picture, in four formats. Each one comes in over the one before it. */
 export function ConvertArt() {
   return (
-    <svg viewBox="0 0 520 290" className="tile-art" aria-hidden="true">
+    <Art width={520} height={290}>
       {BANDS.map(({ skin, label, colors }, i) => {
-        // The outer ones go on past the edge of the tile.
-        const [left, right] = [i === 0 ? -40 : i * 130 + 18, i === 3 ? 580 : i * 130 + 142];
-        const [foot, end] = [i === 0 ? -40 : i * 130 - 18, i === 3 ? 580 : i * 130 + 106];
-        return (
-          <g key={skin} data-skin={skin} clipPath={`url(#band-${skin})`}>
-            <clipPath id={`band-${skin}`}>
-              <path d={`M${String(left)} 0H${String(right)}L${String(end)} 290H${String(foot)}Z`} />
-            </clipPath>
+        const picture = (
+          <svg key={skin} viewBox="0 0 520 290" className="moves" data-skin={skin}>
             <g transform={`translate(-6 ${String(-74 + (i % 2) * 14)}) scale(4.45)`}>
               <Garden colors={colors} />
             </g>
-            <rect x="-10" y="236" width="560" height="60" fill={INK} />
+            <rect y="236" width="520" height="60" fill={INK} />
             <text x={i * 130 + 60} y="273" textAnchor="middle" className="art-label">
               {label}
             </text>
-          </g>
+          </svg>
+        );
+        return i === 0 ? (
+          picture
+        ) : (
+          <span key={skin} className="band moves">
+            <span>{picture}</span>
+          </span>
         );
       })}
-    </svg>
+    </Art>
   );
 }
 
@@ -116,124 +144,167 @@ const Lines = ({ d }: { d: string }) => (
   <path d={d} stroke={INK} strokeWidth="6" strokeLinecap="round" opacity="0.75" />
 );
 
-/** The same page, pressed together. */
+/** A page that is pressed together. */
 export function CompressArt() {
   return (
-    <svg viewBox="0 0 260 190" className="tile-art" aria-hidden="true">
-      <path
-        d="M82 8H164L188 32V182H72V18Q72 8 82 8Z"
-        fill="none"
-        stroke={INK}
-        strokeWidth="3.5"
-        strokeDasharray="3 10"
-        strokeLinecap="round"
-        opacity="0.6"
-      />
-      <path
-        d="M66 82L58 92L66 102L58 112L66 122L58 132H202L194 122L202 112L194 102L202 92L194 82Z"
-        fill="#fff"
-        stroke={INK}
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M78 92H182M78 102H176M78 112H182M78 122H140"
-        stroke={INK}
-        strokeWidth="4"
-        strokeLinecap="round"
-        opacity="0.75"
-      />
-      <path d="M32 58Q32 48 44 48H228Q216 74 196 74H32Z" fill={INK} />
-      <path d="M228 156Q228 166 216 166H32Q44 140 64 140H228Z" fill={INK} />
-      <path
-        d="M130 16V36M120 28L130 38L140 28"
-        stroke={INK}
-        strokeWidth="5"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <Art width={260} height={190}>
+      <Part>
+        <path
+          d="M82 8H164L188 32V182H72V18Q72 8 82 8Z"
+          fill="none"
+          stroke={INK}
+          strokeWidth="3.5"
+          strokeDasharray="3 10"
+          strokeLinecap="round"
+          opacity="0.6"
+        />
+        <path
+          d="M130 16V36M120 28L130 38L140 28"
+          stroke={INK}
+          strokeWidth="5"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Part>
+      <Part className="page-whole moves">
+        <path
+          d="M82 8H164L188 32V182H72V18Q72 8 82 8Z"
+          fill="#fff"
+          stroke={INK}
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <Lines d="M88 43H172M88 78H167M88 112H172M88 147H138" />
+      </Part>
+      <Part className="page-pressed moves">
+        <path
+          d="M66 82L58 92L66 102L58 112L66 122L58 132H202L194 122L202 112L194 102L202 92L194 82Z"
+          fill="#fff"
+          stroke={INK}
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M78 92H182M78 102H176M78 112H182M78 122H140"
+          stroke={INK}
+          strokeWidth="4"
+          strokeLinecap="round"
+          opacity="0.75"
+        />
+      </Part>
+      <Part className="press-down moves">
+        <path d="M32 58Q32 48 44 48H228Q216 74 196 74H32Z" fill={INK} />
+      </Part>
+      <Part className="press-up moves">
+        <path d="M228 156Q228 166 216 166H32Q44 140 64 140H228Z" fill={INK} />
+      </Part>
+    </Art>
   );
 }
 
 /** Pages and a picture that become one. */
 export function MergeArt() {
   return (
-    <svg viewBox="0 0 260 190" className="tile-art" aria-hidden="true">
-      <g data-skin="avif">
-        <Page place="translate(18 42) rotate(-15 46 61)">
-          <Lines d="M16 42h60M16 58h60M16 74h60M16 90h33" />
+    <Art width={260} height={190}>
+      <Part className="merge-left moves">
+        <g data-skin="avif">
+          <Page place="translate(18 42) rotate(-15 46 61)">
+            <Lines d="M16 42h60M16 58h60M16 74h60M16 90h33" />
+          </Page>
+        </g>
+      </Part>
+      <Part className="merge-right moves">
+        <g transform="translate(150 50) rotate(14 46 60)">
+          <rect width="98" height="112" rx="8" fill="#fff" stroke={INK} strokeWidth="4" />
+          <svg
+            x="8"
+            y="8"
+            width="82"
+            height="72"
+            viewBox="12 0 96 84"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            <Garden />
+          </svg>
+        </g>
+      </Part>
+      <Part className="merge-middle moves">
+        <Page place="translate(84 22)" width={98} height={140}>
+          <Lines d="M16 42h64M16 58h64M16 74h64M16 90h64M16 106h35" />
         </Page>
-      </g>
-      <g transform="translate(150 50) rotate(14 46 60)">
-        <rect width="98" height="112" rx="8" fill="#fff" stroke={INK} strokeWidth="4" />
-        <svg
-          x="8"
-          y="8"
-          width="82"
-          height="72"
-          viewBox="12 0 96 84"
-          preserveAspectRatio="xMidYMid slice"
-        >
-          <Garden />
-        </svg>
-      </g>
-      <Page place="translate(84 22)" width={98} height={140}>
-        <Lines d="M16 42h64M16 58h64M16 74h64M16 90h64M16 106h35" />
-      </Page>
-      <path d="M96 176h74" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-    </svg>
+        <path d="M96 176h74" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+      </Part>
+    </Art>
   );
 }
 
 /** A name being written. */
 export function SignArt() {
   return (
-    <svg viewBox="0 0 260 190" className="tile-art" aria-hidden="true">
-      <path
-        d="M22 26H238V150Q238 172 216 172H22Z"
-        fill="#fff"
-        stroke={INK}
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M42 52h120M42 70h84"
-        stroke={INK}
-        strokeWidth="6"
-        strokeLinecap="round"
-        opacity="0.3"
-      />
-      <path
-        d="M44 146h170"
-        stroke={INK}
-        strokeWidth="3"
-        strokeDasharray="2 8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M58 142C60 108 66 90 78 90C96 90 90 118 66 118C84 116 96 118 98 134C102 118 108 116 108 130C110 140 118 134 120 118M120 104v2M122 160C126 134 130 118 142 116C156 116 152 138 132 134C152 138 166 130 190 122"
-        fill="none"
-        stroke={INK}
-        strokeWidth="5.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <g transform="translate(190 122) rotate(38)" data-skin="webp">
-        <path d="M0 0L-10 -26H10Z" fill={INK} />
+    <Art width={260} height={190}>
+      <Part>
         <path
-          d="M-10 -26H10V-88Q10 -100 0 -100Q-10 -100 -10 -88Z"
-          className="art-skin"
+          d="M22 26H238V150Q238 172 216 172H22Z"
+          fill="#fff"
           stroke={INK}
           strokeWidth="4"
           strokeLinejoin="round"
         />
-        <path d="M-10 -76H10" stroke={INK} strokeWidth="4" />
-      </g>
-    </svg>
+        <path
+          d="M42 52h120M42 70h84"
+          stroke={INK}
+          strokeWidth="6"
+          strokeLinecap="round"
+          opacity="0.3"
+        />
+        <path
+          d="M44 146h170"
+          stroke={INK}
+          strokeWidth="3"
+          strokeDasharray="2 8"
+          strokeLinecap="round"
+        />
+      </Part>
+      <Part className="signature">
+        {NAME.map((d) => (
+          <path
+            key={d}
+            className="drawn moves"
+            pathLength="1"
+            d={d}
+            fill="none"
+            stroke={INK}
+            strokeWidth="5.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+        {/* It goes along the same lines, in tool-tiles.css. */}
+        <g className="pen moves" transform="translate(190 122)" data-skin="webp">
+          <g transform="rotate(38)">
+            <path d="M0 0L-10 -26H10Z" fill={INK} />
+            <path
+              d="M-10 -26H10V-88Q10 -100 0 -100Q-10 -100 -10 -88Z"
+              className="art-skin"
+              stroke={INK}
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+            <path d="M-10 -76H10" stroke={INK} strokeWidth="4" />
+          </g>
+        </g>
+      </Part>
+    </Art>
   );
 }
+
+/** The name on the page: three lines, and between them the pen is lifted. */
+const NAME = [
+  'M58 142C60 108 66 90 78 90C96 90 90 118 66 118C84 116 96 118 98 134C102 118 108 116 108 130C110 140 118 134 120 118',
+  'M120 104v2',
+  'M122 160C126 134 130 118 142 116C156 116 152 138 132 134C152 138 166 130 190 122',
+];
 
 const TAGS = [
   {
@@ -251,25 +322,27 @@ const TAGS = [
   },
 ];
 
-/** A photo, and what it gives away. */
+/** A photo, and what it gives away until that is crossed out. */
 export function HiddenArt() {
   return (
-    <svg viewBox="0 0 400 190" className="tile-art" aria-hidden="true">
-      <g transform="translate(16 22) rotate(-3 80 70)">
-        <rect width="172" height="142" rx="10" fill="#fff" />
-        <svg
-          x="10"
-          y="10"
-          width="152"
-          height="122"
-          viewBox="0 0 120 90"
-          preserveAspectRatio="xMidYMid slice"
-        >
-          <Garden />
-        </svg>
-      </g>
+    <Art width={400} height={190}>
+      <svg viewBox="0 0 400 190">
+        <g transform="translate(16 22) rotate(-3 80 70)">
+          <rect width="172" height="142" rx="10" fill="#fff" />
+          <svg
+            x="10"
+            y="10"
+            width="152"
+            height="122"
+            viewBox="0 0 120 90"
+            preserveAspectRatio="xMidYMid slice"
+          >
+            <Garden />
+          </svg>
+        </g>
+      </svg>
       {TAGS.map(({ word, x, y, icon }, i) => (
-        <g key={word} data-skin="avif">
+        <svg key={word} viewBox="0 0 400 190" className="hidden-tag moves" data-skin="avif">
           <path
             d={`M178 ${String(52 + i * 40)}Q${String(x - 10)} ${String(y + 34)} ${String(x)} ${String(y + 17)}`}
             className="art-thread"
@@ -285,10 +358,10 @@ export function HiddenArt() {
             <text x="48" y="23.5" className="art-tag">
               {word}
             </text>
-            <path d="M44 17.5H124" className="art-strike" />
+            <path d="M44 17.5H124" pathLength="1" className="art-strike drawn moves" />
           </g>
-        </g>
+        </svg>
       ))}
-    </svg>
+    </Art>
   );
 }
