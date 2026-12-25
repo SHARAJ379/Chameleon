@@ -37,7 +37,7 @@ export function Exams() {
   const example = useRef<HTMLDivElement>(null);
   useMovingPictures(example);
   return (
-    <Ground id="exam-heading" color="avif">
+    <Ground id="exam-heading" color="avif" pattern="scales">
       <div className="exams">
         <div className="ground-head">
           <h2 id="exam-heading">The size the exam asks for</h2>
@@ -53,7 +53,7 @@ export function Exams() {
             ))}
           </ul>
         </div>
-        <div className="pip-corner">
+        <div className="pip-corner seat">
           <Perched
             pattern="scales"
             pose={{

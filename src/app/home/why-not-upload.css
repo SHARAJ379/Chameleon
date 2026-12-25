@@ -20,16 +20,17 @@
   position: relative;
 }
 .lane-away {
+  --ground: #3f4a45;
   color: oklch(0.93 0.014 125);
   &::before {
     content: '';
     position: absolute;
     z-index: -1;
     inset: 0 calc(50% - 50vw);
-    background: #3f4a45;
+    background: var(--ground);
   }
-  [data-theme='dark'] &::before {
-    background: #252b28;
+  [data-theme='dark'] & {
+    --ground: #252b28;
   }
   & .lane-scene {
     display: flex;

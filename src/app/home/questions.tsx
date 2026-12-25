@@ -15,7 +15,7 @@ const PROJECT_LINKS = [
 
 export function Questions() {
   return (
-    <Ground id="faq-heading" color="pale">
+    <Ground id="faq-heading" color="pale" pattern="lines">
       <div className="questions">
         <div className="ground-head">
           <h2 id="faq-heading">Questions</h2>
@@ -45,7 +45,7 @@ export function Questions() {
           ))}
         </div>
         <div className="beside-faq">
-          <div className="pip-corner">
+          <div className="pip-corner seat">
             <Perched
               pattern="lines"
               pose={{
