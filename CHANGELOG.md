@@ -35,6 +35,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - Pip, the chameleon who catches your files ([#27](https://github.com/SHARAJ379/Chameleon/pull/27)).
 - Pip's eyes follow the pointer, and glance at a tap on phones ([#42](https://github.com/SHARAJ379/Chameleon/pull/42), [#45](https://github.com/SHARAJ379/Chameleon/pull/45)).
 - The home page is in color. One branch leads down it, and Pip sits there in every section, in camouflage. Each exam is shown with its year or cycle ([#46](https://github.com/SHARAJ379/Chameleon/pull/46)).
+- A sheet of color sweeps off each new tool, one color for each category. Pip snaps up an upload that drifts by, and wakes when you come near at the end of the home page ([#49](https://github.com/SHARAJ379/Chameleon/pull/49)).
 
 ### Fixes
 
