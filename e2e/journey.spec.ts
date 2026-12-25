@@ -8,6 +8,7 @@ import { pieces, wordsOnDrawings } from './pixels.ts';
  */
 
 const PHONE = { width: 360, height: 740 };
+const TALL = { width: 820, height: 1180 };
 const DESKTOP = { width: 1440, height: 900 };
 
 async function open(page: Page, size: { width: number; height: number }) {
@@ -15,6 +16,14 @@ async function open(page: Page, size: { width: number; height: number }) {
   await page.goto('/');
   await expect(page.locator('.grounds[data-motion]')).toBeAttached();
   await page.evaluate(() => document.fonts.ready);
+}
+
+/** Makes the browser say that it can't tie an animation to the scrolling. */
+async function withoutTimelines(page: Page) {
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (condition: string) => !condition.includes('timeline') && supports(condition);
+  });
 }
 
 /** Scrolls to a part of the story: at 0 the picture stops on the screen, at 1 it moves on. */
@@ -54,13 +63,23 @@ function steps(page: Page) {
   });
 }
 
-for (const size of [PHONE, { width: 768, height: 1024 }, DESKTOP]) {
-  test(`Pip is in one place at a time, and never on a word, at ${String(size.width)}px`, async ({
+for (const { size, motion } of [
+  ...[PHONE, { width: 640, height: 900 }, { width: 768, height: 1024 }, TALL, DESKTOP].map(
+    (size) => ({ size, motion: 'scroll' }),
+  ),
+  ...[PHONE, TALL].map((size) => ({ size, motion: 'steps' })),
+]) {
+  test(`Pip is in one place at a time, and never on a word, at ${String(size.width)}px (${motion})`, async ({
     page,
   }) => {
     test.slow();
+    if (motion === 'steps') await withoutTimelines(page);
     await open(page, size);
+    await expect(page.locator('.traveler > svg').first()).toBeAttached();
     const found = await page.evaluate(async () => {
+      const frames = () =>
+        new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const steps = document.querySelector('.grounds[data-motion="steps"]') !== null;
       // Pip can't be clicked, and then the browser wouldn't say where he is.
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(
@@ -103,7 +122,15 @@ for (const size of [PHONE, { width: 768, height: 1024 }, DESKTOP]) {
       const end = document.documentElement.scrollHeight - innerHeight;
       for (let y = first; y < end; y += 47) {
         scrollTo({ top: y, behavior: 'instant' });
-        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        await frames();
+        // What follows a step takes a moment, and only where it leads to counts.
+        for (let round = 0; steps && round < 3; round++) {
+          await frames();
+          for (const animation of document.getAnimations()) {
+            const { endTime } = animation.effect?.getComputedTiming() ?? {};
+            if (animation.playState === 'running' && endTime !== Infinity) animation.finish();
+          }
+        }
         const places = new Map<unknown, number>();
         const seen = pips.flatMap((pip) => {
           const at = box(pip);
@@ -144,6 +171,44 @@ for (const size of [PHONE, { width: 768, height: 1024 }, DESKTOP]) {
     expect(found).toEqual({ covered: [], twice: [], missing: [] });
   });
 }
+
+test('at every width, both eyes are on the screen, and the lines end before Pip on the branch', async ({
+  page,
+}) => {
+  await open(page, PHONE);
+  await expect(page.locator('.traveler > svg').first()).toBeAttached();
+  const wrong: string[] = [];
+  for (let width = 320; width <= 1600; width += 8) {
+    await page.setViewportSize({ width, height: 800 });
+    const found = await page.evaluate(() => {
+      const edge = document.documentElement.clientWidth;
+      const boxes = (which: string) =>
+        [...document.querySelectorAll(which)]
+          .map((one) => one.getBoundingClientRect())
+          .filter((box) => box.width > 0);
+      const eyes = boxes('.traveler :is([data-part="leftEye"], [data-part="rightEye"])');
+      const reach = Math.min(...eyes.map(({ left }) => left));
+      const cut = Math.max(...eyes.map(({ right }) => right)) > edge ? ['an eye'] : [];
+      const grounds = document.querySelector('.grounds');
+      if (grounds === null || eyes.length === 0) throw new Error('no Pip');
+      const walk = document.createTreeWalker(grounds, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode() !== null) {
+        const word = walk.currentNode as Text;
+        const parent = word.parentElement;
+        // He doesn't climb past the sizes in the story, and not through the last section.
+        if (word.data.trim() === '' || parent?.checkVisibility() !== true) continue;
+        if (parent.closest('.story-size, [data-ground="night"]') !== null) continue;
+        const range = document.createRange();
+        range.selectNodeContents(word);
+        const end = Math.max(...[...range.getClientRects()].map(({ right }) => right));
+        if (end > reach + 0.5) cut.push(word.data.trim().slice(0, 40));
+      }
+      return cut;
+    });
+    wrong.push(...found.map((what) => `${what} at ${String(width)}px`));
+  }
+  expect(wrong).toEqual([]);
+});
 
 for (const [size, longest] of [
   [PHONE, 0.6],
@@ -287,10 +352,7 @@ for (const size of [PHONE, DESKTOP]) {
   test(`without scroll-driven animations, it plays step by step at ${String(size.width)}px`, async ({
     page,
   }) => {
-    await page.addInitScript(() => {
-      const supports = CSS.supports.bind(CSS);
-      CSS.supports = (condition: string) => !condition.includes('timeline') && supports(condition);
-    });
+    await withoutTimelines(page);
     await open(page, size);
     await expect(page.locator('.grounds')).toHaveAttribute('data-motion', 'steps');
     const pips = async () => (await steps(page)).pips;
