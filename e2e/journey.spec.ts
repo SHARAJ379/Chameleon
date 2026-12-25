@@ -177,14 +177,11 @@ test('at every width, both eyes are on the screen, and the lines end before Pip 
 }) => {
   await open(page, PHONE);
   await expect(page.locator('.traveler > svg').first()).toBeAttached();
-  // He and the pictures as they look beside each other. What hasn't come in yet can't be seen, and
+  // The pictures as they look when he is beside them. What hasn't come in yet can't be seen, and
   // WebKit goes on measuring it where it was before the window changed its size.
   await page.evaluate(() => {
     const finished = new CSSStyleSheet();
-    finished.replaceSync(`
-      .traveler > svg { display: block !important; }
-      .moves { animation: none !important; }
-    `);
+    finished.replaceSync('.moves { animation: none !important; }');
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, finished];
   });
   const wrong: string[] = [];
@@ -218,34 +215,6 @@ test('at every width, both eyes are on the screen, and the lines end before Pip 
     wrong.push(...found.map((what) => `${what} at ${String(width)}px`));
   }
   expect(wrong).toEqual([]);
-});
-
-test('only the sections near the screen have a climbing Pip', async ({ page }) => {
-  await open(page, DESKTOP);
-  const far = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-  for (let top = 0; top <= far; top += 300) {
-    await page.evaluate((y) => {
-      scrollTo({ top: y, behavior: 'instant' });
-    }, top);
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const wrong: string[] = [];
-          for (const ground of document.querySelectorAll('.ground')) {
-            const pip = ground.querySelector('.traveler > svg');
-            if (pip === null) continue;
-            const { top, bottom } = ground.getBoundingClientRect();
-            const away = Math.max(top - innerHeight, -bottom) / innerHeight;
-            const drawn = pip.checkVisibility();
-            const name = ground.getAttribute('aria-labelledby') ?? '';
-            if (away <= 0.2 && !drawn) wrong.push(`${name} has none`);
-            if (away >= 0.3 && drawn) wrong.push(`${name} still has one`);
-          }
-          return wrong;
-        }),
-      )
-      .toEqual([]);
-  }
 });
 
 for (const [size, longest] of [

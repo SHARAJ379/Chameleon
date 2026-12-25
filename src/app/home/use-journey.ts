@@ -21,7 +21,7 @@ export function useJourney(ref: RefObject<HTMLElement | null>) {
       const follows =
         CSS.supports('animation-timeline: view()') && CSS.supports('timeline-scope: --a');
       root.dataset['motion'] = follows ? 'scroll' : 'steps';
-      stop = follows ? showNearby(root) : goInSteps(root);
+      if (!follows) stop = goInSteps(root);
     };
     choose();
     calm.addEventListener('change', choose);
@@ -30,27 +30,6 @@ export function useJourney(ref: RefObject<HTMLElement | null>) {
       stop?.();
     };
   }, [ref]);
-}
-
-/**
- * Every section has a climbing Pip of its own, and moving one costs time in every frame, also where
- * nobody sees him. So this marks the sections that are near the screen, and only those have theirs.
- */
-function showNearby(root: HTMLElement): () => void {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const { target, isIntersecting } of entries) {
-        target.toggleAttribute('data-near', isIntersecting);
-      }
-    },
-    { rootMargin: '25% 0px' },
-  );
-  const grounds = root.querySelectorAll('.ground');
-  for (const ground of grounds) observer.observe(ground);
-  return () => {
-    observer.disconnect();
-    for (const ground of grounds) ground.removeAttribute('data-near');
-  };
 }
 
 /** For browsers that can't tie an animation to the scrolling: what is on the screen says what plays. */
