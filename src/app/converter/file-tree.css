@@ -690,3 +690,10 @@
     translate: 0 -8px;
   }
 }
+
+/* The twig hangs beside those words here, so it keeps to the left as well. */
+@media (1200px <= width < 1360px) {
+  .file-tree {
+    translate: -10px -8px;
+  }
+}
