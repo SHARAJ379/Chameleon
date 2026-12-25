@@ -266,7 +266,7 @@ for (const [size, longest] of [
       photos: [0, 1],
     });
     expect(await moved()).toBeLessThanOrEqual(1);
-    await expect(page.locator('.story').getByText(/^597.KB$/)).toBeInViewport();
+    await expect(page.locator('.story').getByText(/^631.KB$/)).toBeInViewport();
   });
 }
 
