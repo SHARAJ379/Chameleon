@@ -12,8 +12,6 @@ body {
 
 .grounds {
   --trunk: 8px;
-  --bark: oklch(0.36 0.05 120);
-  --grain: oklch(0.5 0.06 115);
   /* From the edge of the content to the middle of the branch. */
   --gutter: 0.64rem;
   --corner: 2.75rem;
@@ -81,10 +79,6 @@ body {
   --deep: 0.028 145;
 }
 [data-theme='dark'] {
-  & .grounds {
-    --bark: oklch(0.55 0.055 110);
-    --grain: oklch(0.42 0.05 112);
-  }
   & .ground {
     --ground: oklch(0.34 var(--deep));
     --on-ground: oklch(0.96 0.014 125);
@@ -181,14 +175,6 @@ footer[data-ground='night'] {
     width: 19rem;
   }
 }
-.bark,
-.grain {
-  fill: none;
-  stroke: var(--bark);
-  stroke-width: var(--trunk);
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
 /* The pieces overlap a little, so that no line shows between them. */
 .ground > .trunk {
   top: -1px;
@@ -196,11 +182,6 @@ footer[data-ground='night'] {
   & > .bark {
     stroke-linecap: butt;
   }
-}
-.grain {
-  stroke: var(--grain);
-  stroke-width: calc(var(--trunk) * 0.14);
-  stroke-dasharray: 46 30 12 60;
 }
 .branch-tip {
   position: absolute;
@@ -248,13 +229,6 @@ footer[data-ground='night'] {
     height: 3rem;
     overflow: visible;
   }
-}
-.leaf {
-  position: absolute;
-  width: 3rem;
-  height: 1.7rem;
-  background: var(--edge);
-  border-radius: 1.6rem 0.15rem;
 }
 .leaf-a {
   top: -0.9rem;

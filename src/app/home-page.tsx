@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { DropPanel } from './converter/drop-panel.tsx';
+import { FileTree } from './converter/file-tree.tsx';
 import { PipStage } from './converter/pip-stage.tsx';
 import { PrivacyPanel } from './privacy-panel.tsx';
 import { Workbench } from './converter/workbench.tsx';
@@ -11,7 +12,8 @@ const More = lazy(() => part(import('./home/more.tsx')).then((m) => ({ default: 
 export function HomePage() {
   return (
     <>
-      <div className="grid gap-x-12 pt-6 sm:pt-10 lg:grid-cols-[1fr_auto]">
+      <div className="relative grid gap-x-12 pt-6 sm:pt-10 lg:grid-cols-[1fr_auto]">
+        <FileTree />
         <div className="lg:pb-12">
           <h1 className="max-w-[14ch] text-[clamp(2.75rem,7vw,6.25rem)] leading-[0.92] tracking-[-0.035em]">
             Convert your files without uploading them.

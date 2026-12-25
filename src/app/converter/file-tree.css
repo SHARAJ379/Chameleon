@@ -1,0 +1,543 @@
+/*
+ * The branch beside the headline, and the files on it. Places count from the right edge of the text
+ * and the top of the hero, in pixels: where a file is fixed to the wood, and how long its stem is.
+ */
+.file-tree {
+  --trunk: 6px;
+  --edge: color-mix(in oklab, var(--skin), #10231b 26%);
+  --w: 34px;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wood {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  & > g {
+    display: none;
+  }
+  & .twig {
+    stroke-width: calc(var(--trunk) * 0.42);
+  }
+  & .grain.twig {
+    stroke-width: calc(var(--trunk) * 0.09);
+  }
+}
+.hanging {
+  --x: 0;
+  --y: 0;
+  --stem: 20;
+  --tilt: 0deg;
+  position: absolute;
+  top: calc(var(--y) * 1px);
+  right: calc(var(--x) * 1px);
+  display: none;
+  width: 0;
+  transform-origin: 0 0;
+  rotate: var(--tilt);
+}
+.stem {
+  position: absolute;
+  left: calc(var(--stalk) / -2);
+  width: var(--stalk);
+  height: calc(var(--stem) * 1px + 3px);
+  background: var(--bark);
+  --stalk: clamp(2px, var(--w) * 0.045, 4px);
+}
+.file {
+  --line: clamp(1.5px, var(--w) * 0.034, 3px);
+  position: absolute;
+  top: calc(var(--stem) * 1px);
+  left: calc(var(--w) / -2);
+  display: flex;
+  flex-direction: column;
+  width: var(--w);
+  height: calc(var(--w) * 1.2);
+  padding: calc(var(--w) * 0.09);
+  background: var(--skin);
+  color: var(--on-skin);
+  border-radius: calc(var(--w) * 0.26) calc(var(--w) * 0.07);
+  box-shadow: 0 0 0 var(--line) #10231b;
+  & > svg {
+    width: 100%;
+    border-radius: calc(var(--w) * 0.18) calc(var(--w) * 0.04);
+  }
+  & > b {
+    margin: auto;
+    font-family: var(--font-display);
+    font-size: calc(var(--w) * 0.29);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  &[data-skin='paper'] {
+    --skin-lightness: 0.985;
+    --skin-chroma: 0.008;
+    --skin-hue: 125;
+    & > svg {
+      padding: calc(var(--w) * 0.05);
+    }
+  }
+}
+
+.file-tree > .leaf {
+  /* It grows out of the wood with its upper right corner. */
+  top: calc(var(--y) * 1px);
+  right: calc(var(--x) * 1px);
+  transform-origin: 100% 0;
+}
+.leaf-3 {
+  display: none;
+}
+
+@media (width < 350px) {
+  .file-tree {
+    --w: 42px;
+  }
+  .wood > .wood-tiny {
+    display: block;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 88;
+    --y: 157;
+    --stem: 16;
+    --tilt: 3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 24;
+    --y: 160;
+    --stem: 28;
+    --tilt: -3deg;
+  }
+  .leaf-1 {
+    --x: 118;
+    --y: 166;
+    rotate: 46deg;
+    scale: 0.42;
+  }
+  .leaf-2 {
+    --x: 56;
+    --y: 156;
+    rotate: 64deg;
+    scale: 0.36;
+  }
+}
+@media (350px <= width < 640px) {
+  .wood > .wood-phone {
+    display: block;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 40;
+    --y: 5;
+    --stem: 16;
+    --tilt: 3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 4;
+    --y: 5;
+    --stem: 28;
+    --tilt: -3deg;
+  }
+  .leaf-1 {
+    --x: 50;
+    --y: 8;
+    rotate: 46deg;
+    scale: 0.26;
+  }
+  .leaf-2 {
+    --x: 24;
+    --y: 2;
+    rotate: 66deg;
+    scale: 0.28;
+  }
+}
+@media (350px <= width < 375px) {
+  .file-tree {
+    --w: 28px;
+  }
+}
+@media (375px <= width < 400px) {
+  .file-tree {
+    --w: 35px;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 50;
+    --y: 6;
+    --stem: 17;
+    --tilt: 3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 8;
+    --y: 5;
+    --stem: 30;
+    --tilt: -3deg;
+  }
+  .leaf-1 {
+    --x: 66;
+    --y: 11;
+    rotate: 46deg;
+    scale: 0.36;
+  }
+}
+@media (400px <= width < 480px) {
+  .file-tree {
+    --w: 40px;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 60;
+    --y: 8;
+    --stem: 16;
+    --tilt: 3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 12;
+    --y: 5;
+    --stem: 32;
+    --tilt: -3deg;
+  }
+  .leaf-1 {
+    --x: 66;
+    --y: 11;
+    rotate: 46deg;
+    scale: 0.4;
+  }
+}
+@media (480px <= width < 640px) {
+  .file-tree {
+    --w: 52px;
+  }
+  .wood > .wood-large {
+    display: block;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 92;
+    --y: 8;
+    --stem: 18;
+    --tilt: 3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 24;
+    --y: 6;
+    --stem: 34;
+    --tilt: -3deg;
+  }
+  .leaf-1 {
+    --x: 116;
+    --y: 16;
+    rotate: 46deg;
+    scale: 0.5;
+  }
+  .leaf-2 {
+    --x: 58;
+    --y: 3;
+    rotate: 64deg;
+    scale: 0.42;
+  }
+}
+@media (640px <= width < 1024px) {
+  .file-tree {
+    --trunk: 12px;
+    --w: 58px;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 190;
+    --y: 17;
+    --stem: 42;
+    --tilt: 3deg;
+  }
+  .hanging-png {
+    display: block;
+    --x: 112;
+    --y: 13;
+    --stem: 22;
+    --tilt: -3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 34;
+    --y: 13;
+    --stem: 46;
+    --tilt: -3deg;
+  }
+}
+@media (640px <= width < 768px) {
+  .wood > .wood-tablet {
+    display: block;
+  }
+  .leaf-1 {
+    --x: 222;
+    --y: 25;
+    rotate: 46deg;
+    scale: 0.6;
+  }
+  .leaf-2 {
+    --x: 150;
+    --y: 9;
+    rotate: 64deg;
+    scale: 0.5;
+  }
+  .leaf-3 {
+    display: block;
+    --x: 70;
+    --y: 8;
+    rotate: 70deg;
+    scale: 0.4;
+  }
+}
+@media (768px <= width < 1024px) {
+  .wood > .wood-wide {
+    display: block;
+  }
+  .hanging-pdf {
+    display: block;
+    --x: 268;
+    --y: 19;
+    --stem: 22;
+    --tilt: 3deg;
+  }
+  .leaf-1 {
+    --x: 300;
+    --y: 28;
+    rotate: 46deg;
+    scale: 0.6;
+  }
+  .leaf-2 {
+    --x: 230;
+    --y: 10;
+    rotate: 64deg;
+    scale: 0.5;
+  }
+  .leaf-3 {
+    display: block;
+    --x: 74;
+    --y: 8;
+    rotate: 70deg;
+    scale: 0.45;
+  }
+}
+@media (width >= 1024px) {
+  .file-tree {
+    --trunk: 22px;
+    --w: 72px;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 438;
+    --y: 14;
+    --stem: 42;
+    --tilt: 3deg;
+  }
+  .hanging-pdf {
+    display: block;
+    --x: 374;
+    --y: 190;
+    --stem: 18;
+    --tilt: 3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 286;
+    --y: 166;
+    --stem: 18;
+    --tilt: -3deg;
+  }
+}
+@media (1024px <= width < 1180px) {
+  .wood > .wood-small {
+    display: block;
+  }
+  .leaf-1 {
+    --x: 480;
+    --y: 20;
+    rotate: 46deg;
+    scale: 0.8;
+  }
+  .leaf-2 {
+    --x: 410;
+    --y: 3;
+    rotate: 62deg;
+    scale: 0.8;
+  }
+  .leaf-3 {
+    display: block;
+    --x: 150;
+    --y: 3;
+    rotate: 70deg;
+    scale: 0.7;
+  }
+}
+@media (width >= 1180px) {
+  .file-tree {
+    --w: 78px;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 554;
+    --y: 14;
+    --stem: 40;
+    --tilt: 3deg;
+  }
+  .hanging-png {
+    display: block;
+    --x: 464;
+    --y: 10;
+    --stem: 82;
+    --tilt: -2deg;
+  }
+  .hanging-pdf {
+    display: block;
+    --x: 402;
+    --y: 184;
+    --stem: 30;
+    --tilt: 3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 296;
+    --y: 168;
+    --stem: 20;
+    --tilt: -3deg;
+  }
+}
+@media (1180px <= width < 1360px) {
+  .wood > .wood-medium {
+    display: block;
+  }
+  .leaf-1 {
+    --x: 582;
+    --y: 22;
+    rotate: 46deg;
+    scale: 0.85;
+  }
+  .leaf-2 {
+    --x: 520;
+    --y: 0;
+    rotate: 62deg;
+    scale: 0.85;
+  }
+  .leaf-3 {
+    display: block;
+    --x: 180;
+    --y: 3;
+    rotate: 70deg;
+    scale: 0.75;
+  }
+}
+@media (width >= 1360px) {
+  .file-tree {
+    --w: 88px;
+  }
+  .wood > .wood-full {
+    display: block;
+  }
+  .hanging-jpg {
+    display: block;
+    --x: 672;
+    --y: 15;
+    --stem: 42;
+    --tilt: 3deg;
+  }
+  .hanging-png {
+    display: block;
+    --x: 568;
+    --y: 9;
+    --stem: 90;
+    --tilt: 2deg;
+  }
+  .hanging-heic {
+    display: block;
+    --x: 456;
+    --y: 11;
+    --stem: 38;
+    --tilt: -2deg;
+  }
+  .hanging-pdf {
+    display: block;
+    --x: 436;
+    --y: 188;
+    --stem: 36;
+    --tilt: 3deg;
+  }
+  .hanging-webp {
+    display: block;
+    --x: 306;
+    --y: 168;
+    --stem: 22;
+    --tilt: -3deg;
+  }
+  .leaf-1 {
+    --x: 694;
+    --y: 22;
+    rotate: 46deg;
+    scale: 0.95;
+  }
+  .leaf-2 {
+    --x: 612;
+    --y: 1;
+    rotate: 62deg;
+    scale: 0.9;
+  }
+  .leaf-3 {
+    display: block;
+    --x: 200;
+    --y: 3;
+    rotate: 70deg;
+    scale: 0.8;
+  }
+}
+
+/* The skin of the drop box: scales in the empty part, which fade before they reach any words. */
+.scales {
+  --scale: color-mix(in oklab, var(--skin), #10231b 15%);
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(ellipse 27px 24px at 50% 0, transparent 90%, var(--scale) 92% 99%, transparent),
+    radial-gradient(ellipse 27px 24px at 50% 0, transparent 90%, var(--scale) 92% 99%, transparent);
+  background-size: 54px 48px;
+  background-position:
+    0 0,
+    27px 24px;
+  mask-image: radial-gradient(ellipse 7rem 5rem at 100% 7.75rem, #000 30%, transparent);
+  pointer-events: none;
+  /* From here on "Drop pictures here." is one line, or two, or three: the scales start after it. */
+  @media (width >= 400px) {
+    mask-image: radial-gradient(ellipse 10rem 3.4rem at 100% 7.1rem, #000 35%, transparent);
+  }
+  @media (width >= 640px) {
+    mask-image: linear-gradient(to right, transparent 28.5rem, #000 35rem);
+  }
+  @media (width >= 660px) {
+    mask-image: linear-gradient(to right, transparent 35rem, #000 42rem);
+  }
+  @media (width >= 1024px) {
+    --words: transparent 26.5rem, #000 33rem;
+    mask-image:
+      linear-gradient(to right, var(--words)),
+      radial-gradient(
+        ellipse 18.5rem 9.5rem at calc(100% - 16.4rem) calc(100% - 6.6rem),
+        transparent 72%,
+        #000
+      );
+    mask-composite: intersect;
+  }
+  @media (width >= 1170px) {
+    --words: transparent 36rem, #000 43rem;
+  }
+}

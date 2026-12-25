@@ -3,6 +3,7 @@ import type { Skin } from '@/ui/appearance.ts';
 import { PatternFill, type Pattern } from '@/ui/mascot/pip-pattern.tsx';
 import type { Pose } from '@/ui/mascot/pip-pose.ts';
 import { Pip } from '@/ui/mascot/pip.tsx';
+import { Bark } from './bark.tsx';
 
 /*
  * One branch for the whole page. It stays in the page's right margin, so it never covers anything,
@@ -15,15 +16,6 @@ const WAYS = {
   sway: 'M92 0C92 160 95.5 260 91 420S92 820 92 1000',
   end: 'M92 0C92 300 94 700 92 1000',
 } as const;
-
-function Bark({ d }: { d: string }) {
-  return (
-    <>
-      <path d={d} className="bark" />
-      <path d={d} className="grain" />
-    </>
-  );
-}
 
 export function Trunk({ way = 'sway' }: { way?: keyof typeof WAYS }) {
   return (

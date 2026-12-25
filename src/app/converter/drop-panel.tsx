@@ -70,9 +70,10 @@ export function DropPanel() {
       aria-labelledby="drop-heading"
       data-over={over}
       data-skin={worn ?? undefined}
-      className="drop-panel leaf-lg bg-primary text-on-skin"
+      className="drop-panel leaf-lg relative bg-primary text-on-skin"
     >
-      <div className="grid gap-x-12 p-7 sm:p-12 lg:grid-cols-[1fr_auto] lg:items-end lg:p-16">
+      <span className="scales" aria-hidden="true" />
+      <div className="relative grid gap-x-12 p-7 sm:p-12 lg:grid-cols-[1fr_auto] lg:items-end lg:p-16">
         <div>
           <h2 id="drop-heading" className="text-4xl leading-none sm:text-6xl">
             {over ? 'Let go. It’s hungry.' : 'Drop pictures here.'}
