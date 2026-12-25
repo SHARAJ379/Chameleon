@@ -52,7 +52,8 @@
     width: 52%;
     aspect-ratio: 200 / 230;
     outline: 3px solid #10231b;
-    box-shadow: 0 0 0 100rem rgb(16 35 27 / 0.55);
+    /* As far as the edges of the photo. */
+    box-shadow: 0 0 0 40rem rgb(16 35 27 / 0.55);
   }
   & b {
     position: absolute;
@@ -115,15 +116,21 @@
     inset-block: 0;
     background: oklch(0.78 0.165 150);
   }
+  /* From the mark to the end of the scale. */
   & b {
     position: absolute;
     top: -0.45rem;
-    width: 0.55rem;
-    height: 1.8rem;
-    margin-left: -0.27rem;
-    background: #fff;
-    border: 2px solid #10231b;
-    border-radius: 0.3rem 0.1rem;
+    right: 0;
+    &::before {
+      content: '';
+      display: block;
+      width: 0.55rem;
+      height: 1.8rem;
+      margin-left: -0.27rem;
+      background: #fff;
+      border: 2px solid #10231b;
+      border-radius: 0.3rem 0.1rem;
+    }
   }
   & span {
     position: absolute;
@@ -131,6 +138,58 @@
     translate: -50%;
     font-size: 0.875rem;
     white-space: nowrap;
+  }
+}
+
+/* The frame finds the face. The file gets smaller until it is within its limits, and one rule after
+   the other is ticked off. */
+@keyframes find-face {
+  from {
+    translate: -19% 26%;
+    scale: 1.3;
+  }
+  50% {
+    translate: 3% 15%;
+    scale: 1.3;
+  }
+}
+@keyframes get-smaller {
+  from {
+    translate: 100%;
+  }
+}
+.exam-crop > i {
+  --from: 0;
+  --to: 100;
+}
+.exam-scale > b {
+  --from: 28;
+  --to: 62;
+}
+.exam-checks li {
+  --from: 0;
+  --to: 12;
+  &:nth-child(2) {
+    --from: 14;
+    --to: 26;
+  }
+  &:nth-child(3) {
+    --from: 64;
+    --to: 76;
+  }
+  &:nth-child(4) {
+    --from: 82;
+    --to: 94;
+  }
+}
+@media screen {
+  [data-moves] {
+    & .exam-crop > i {
+      animation-name: find-face;
+    }
+    & .exam-scale > b {
+      animation-name: get-smaller;
+    }
   }
 }
 
