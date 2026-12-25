@@ -205,6 +205,8 @@ test.describe('when part of the app is missing', () => {
     await page.getByTestId('file-input').setInputFiles('src/engine/fixtures/scene.jpg');
     await openMerge(page);
     await expect(message(page)).toBeVisible();
+    // The rest of the page arrives a little later, and moves its end.
+    await expect(page.getByRole('heading', { name: 'Open source' })).toBeAttached();
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
