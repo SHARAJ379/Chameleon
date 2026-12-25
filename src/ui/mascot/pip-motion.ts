@@ -63,12 +63,20 @@ const HOLD = 55;
 const PULL = 190;
 const SWALLOW = 420;
 
+/** When the cloud comes, at the earliest, and how long it drifts until the tongue gets it. */
+const ARRIVAL = 900;
+const DRIFT = 1900;
+
 /** How long the eyes stay on the last place that the pointer was, and on a tap. */
 const POINTER = 2500;
 const TAP = 1200;
 
 const clamp = (value: number, limit = 1) => Math.max(-limit, Math.min(limit, value));
 const px = (value: number) => `${value.toFixed(1)}px`;
+const middleOf = (element: HTMLElement): Point => {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { x: left + width / 2, y: top + height / 2 };
+};
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const still = () => reducedMotion.matches;
 
@@ -97,6 +105,9 @@ export class PipMotion {
   #noticed: Point | null = null;
   #watchedUntil = 0;
   #watching: ReturnType<typeof setTimeout> | undefined;
+  /** An upload that is still to come, or on its way, and what to do once it comes. */
+  #cloud: HTMLElement | null = null;
+  #came: () => void = () => undefined;
 
   constructor(svg: SVGSVGElement) {
     this.#svg = svg;
@@ -157,43 +168,83 @@ export class PipMotion {
   }
 
   /** Every few seconds a glance or a blink, and nothing at all to draw in between. */
-  #rest(): void {
-    this.#idle = setTimeout(
-      () => {
-        this.#rest();
-        if (this.#watching !== undefined || this.#occupied() || still() || this.#hidden()) return;
-        const blink = [
-          {
-            at: 0,
-            run: () => {
-              this.#aim({ ...this.#goal, blink: 1 });
-            },
-          },
-          {
-            at: 110,
-            run: () => {
-              this.#aim({ ...this.#goal, blink: 0 });
-            },
-          },
-        ];
-        // Each eye picks a place of its own, or one of them stays where it is.
-        const any = () => Math.random() * 1.8 - 0.9;
-        const glance = { ...IDLE, leftX: any(), leftY: any() * 0.6 };
-        if (Math.random() < 0.7) Object.assign(glance, { rightX: any(), rightY: any() * 0.6 });
-        const back = {
-          at: 1500,
+  #rest(wait = 2200 + Math.random() * 2600): void {
+    this.#idle = setTimeout(() => {
+      this.#rest();
+      if (this.#occupied() || still() || this.#hidden()) return;
+      if (this.#cloud !== null) {
+        this.#drift(this.#cloud);
+        return;
+      }
+      if (this.#watching !== undefined) return;
+      const blink = [
+        {
+          at: 0,
           run: () => {
-            this.#aim(IDLE);
+            this.#aim({ ...this.#goal, blink: 1 });
           },
-        };
-        if (Math.random() < 0.4) this.#schedule(blink);
-        else {
-          this.#aim(glance);
-          this.#schedule([back]);
-        }
-      },
-      2200 + Math.random() * 2600,
-    );
+        },
+        {
+          at: 110,
+          run: () => {
+            this.#aim({ ...this.#goal, blink: 0 });
+          },
+        },
+      ];
+      // Each eye picks a place of its own, or one of them stays where it is.
+      const any = () => Math.random() * 1.8 - 0.9;
+      const glance = { ...IDLE, leftX: any(), leftY: any() * 0.6 };
+      if (Math.random() < 0.7) Object.assign(glance, { rightX: any(), rightY: any() * 0.6 });
+      const back = {
+        at: 1500,
+        run: () => {
+          this.#aim(IDLE);
+        },
+      };
+      if (Math.random() < 0.4) this.#schedule(blink);
+      else {
+        this.#aim(glance);
+        this.#schedule([back]);
+      }
+    }, wait);
+  }
+
+  /**
+   * An upload, as a small cloud that drifts in. It is hidden until Pip has nothing else to do. The
+   * eyes go with it, and then the tongue gets it. Files matter more, and chase it away.
+   */
+  invite(cloud: HTMLElement, came: () => void): void {
+    this.#cloud = cloud;
+    this.#came = came;
+    clearTimeout(this.#idle);
+    this.#rest(ARRIVAL);
+  }
+
+  #drift(cloud: HTMLElement): void {
+    this.#svg.dataset['busy'] = '';
+    cloud.dataset['state'] = 'drifting';
+    this.#came();
+    const snap = () => {
+      this.#box = null;
+      const [at, box] = [middleOf(cloud), this.#where()];
+      // It stays right there from now on, but for what the tongue does to it.
+      cloud.dataset['state'] = 'caught';
+      if (this.#hidden()) {
+        this.#stopCatching();
+        this.#aim(IDLE);
+        return;
+      }
+      // Beside the drawing, where both move with the page. The place counts from its corner.
+      const overlay = document.createElement('div');
+      overlay.className = 'pip-overlay';
+      cloud.before(overlay);
+      this.#overlay = overlay;
+      this.#fetch(at, cloud, { x: box.left, y: box.top }, () => {
+        cloud.dataset['state'] = 'gone';
+        this.#cloud = null;
+      });
+    };
+    this.#schedule([{ at: DRIFT, run: snap }]);
   }
 
   #hidden(): boolean {
@@ -211,6 +262,7 @@ export class PipMotion {
       return;
     }
     if (this.#seen === 0) this.#seen = performance.now();
+    this.#shoo();
     this.#plan = [];
     delete this.#svg.dataset['mood'];
     this.#svg.dataset['busy'] = '';
@@ -239,11 +291,15 @@ export class PipMotion {
       swallowed();
       return;
     }
-    this.#catching = true;
     this.#svg.dataset['busy'] = '';
+    this.#fetch(at, this.#file(at), { x: 0, y: 0 }, swallowed);
+  }
+
+  /** The overlay with the tongue is there already, and `corner` is where it is on the screen. */
+  #fetch(at: Point, thing: HTMLElement, corner: Point, swallowed: () => void): void {
+    this.#catching = true;
     const gaze = this.#gaze(at);
     const lean = this.#lean(at, 1);
-    const file = this.#file(at);
 
     // Down and away first, like a spring being pressed.
     this.#aim({
@@ -274,7 +330,7 @@ export class PipMotion {
             open: 40,
             tail: 14,
           });
-          this.#shoot(at, file);
+          this.#shoot(at, thing, corner);
         },
       },
       {
@@ -346,7 +402,14 @@ export class PipMotion {
     this.#stopCatching();
   }
 
+  /** The cloud is gone, whether it was there already or not. */
+  #shoo(): void {
+    if (this.#cloud !== null) this.#cloud.dataset['state'] = 'gone';
+    this.#cloud = null;
+  }
+
   #stopCatching(): void {
+    this.#shoo();
     this.#plan = [];
     this.#overlay?.remove();
     this.#overlay = null;
@@ -421,7 +484,7 @@ export class PipMotion {
     return file;
   }
 
-  #shoot(at: Point, file: HTMLElement): void {
+  #shoot(at: Point, file: HTMLElement, corner: Point): void {
     if (this.#overlay === null) return;
     const tongue = document.createElement('div');
     tongue.className = 'pip-tongue';
@@ -430,8 +493,16 @@ export class PipMotion {
     const tip = document.createElement('span');
     tongue.append(strip, tip);
     this.#overlay.prepend(tongue);
-    const box = this.#where();
-    this.#shot = { at, file, tongue, strip, tip, box, started: performance.now() };
+    const { left, top, width, height } = this.#where();
+    this.#shot = {
+      at: { x: at.x - corner.x, y: at.y - corner.y },
+      file,
+      tongue,
+      strip,
+      tip,
+      box: new DOMRect(left - corner.x, top - corner.y, width, height),
+      started: performance.now(),
+    };
   }
 
   /**
@@ -502,6 +573,16 @@ export class PipMotion {
       this.#goal = { ...IDLE, ...this.#gaze(this.#noticed) };
     }
     this.#noticed = null;
+    if (this.#cloud?.dataset['state'] === 'drifting') {
+      const at = middleOf(this.#cloud);
+      this.#goal = {
+        ...IDLE,
+        ...this.#gaze(at),
+        ...this.#lean(at, 0.5),
+        pupil: 1.12,
+        smile: 22,
+      };
+    }
     let moving = this.#plan.length > 0;
     if (!this.#visible && !this.#catching) {
       // Nobody sees it, so it is where it was going. It is drawn there when it is back in view.

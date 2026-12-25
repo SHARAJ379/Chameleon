@@ -49,9 +49,13 @@ export function catchFile(at: Point, type: string | undefined): void {
   });
 }
 
+/** Whether the cloud has been here. It comes once each time that the site is opened. */
+let clouded = false;
+
 /** Pip, holding the top edge of whatever comes right after this, and catching files. */
 export function PipStage() {
   const drawing = useRef<SVGSVGElement>(null);
+  const cloud = useRef<HTMLSpanElement>(null);
   const skin = useAppearance((state) => state.skin);
   // Just after the panel, so that no single frame has to recolor both.
   const worn = useDeferredValue(useAppearance((state) => state.worn));
@@ -60,6 +64,11 @@ export function PipStage() {
     if (drawing.current === null) return;
     const mine = new PipMotion(drawing.current);
     motion = mine;
+    if (cloud.current !== null && !clouded && useConverter.getState().items.length === 0) {
+      mine.invite(cloud.current, () => {
+        clouded = true;
+      });
+    }
     return () => {
       mine.destroy();
       motion = null;
@@ -70,7 +79,30 @@ export function PipStage() {
   return (
     <div className="pip-stage" data-testid="pip" data-skin={worn ?? undefined}>
       <Pip ref={drawing} skin={worn === null || worn === 'pale' ? skin : worn} />
+      <span ref={cloud} className="pip-cloud" aria-hidden="true">
+        <UploadCloud />
+      </span>
     </div>
+  );
+}
+
+/** What this site doesn't do, as something to eat. */
+function UploadCloud() {
+  return (
+    <svg
+      viewBox="0 0 120 84"
+      fill="none"
+      stroke="#10231b"
+      strokeWidth="6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        fill="#fff"
+        d="M32 74C14 74 6 62 6 51C6 39 15 31 26 31C28 16 41 6 56 6C71 6 82 15 86 28C102 27 114 37 114 51C114 65 103 74 90 74Z"
+      />
+      <path d="M60 62V36M48 46L60 34L72 46" />
+    </svg>
   );
 }
 
