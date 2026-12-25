@@ -95,7 +95,7 @@ export function Perched({
         ? {}
         : { print: paint };
   return (
-    <div className={`perched ${className}`} data-skin={skin} aria-hidden="true">
+    <div className={`perched camouflaged ${className}`} data-skin={skin} aria-hidden="true">
       <Pip skin="webp" pose={pose} {...worn}>
         {pattern !== 'stripes' && <PatternFill id={id} pattern={pattern} />}
       </Pip>

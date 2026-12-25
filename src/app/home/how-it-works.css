@@ -2,11 +2,17 @@
   --pip: 9rem;
   --photo: 8.5rem;
   position: relative;
-  margin-top: 1rem;
-  & > .limb {
+  & .acts {
+    position: relative;
+    margin-top: 1rem;
+  }
+  & .acts > .limb,
+  & .moving,
+  & .story-mark,
+  & .steps {
     display: none;
   }
-  & > ol {
+  & ol {
     display: grid;
     gap: 1.25rem;
   }
@@ -126,8 +132,10 @@
     --pip: clamp(11.5rem, 18.9vw, 17rem);
     --photo: calc(var(--pip) * 1.03);
     --scene: calc(var(--pip) * 1.28 + 3rem);
-    margin-top: 1.5rem;
-    & > .limb {
+    & .acts {
+      margin-top: 1.5rem;
+    }
+    & .acts > .limb {
       display: block;
       position: absolute;
       top: calc(var(--scene) - 3rem);
@@ -137,7 +145,7 @@
         left: 66%;
       }
     }
-    & > ol {
+    & ol {
       grid-template-columns: 1.45fr 1fr 0.95fr;
       gap: 0;
     }

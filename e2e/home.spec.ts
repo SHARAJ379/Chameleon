@@ -89,7 +89,9 @@ test('camouflage never makes Pip look broken into pieces', async ({ page, browse
       );
       document.adoptedStyleSheets = [sheet];
     });
-    const drawings = page.locator('.perched > svg:not(.tongue), .nap > svg');
+    const drawings = page
+      .locator('.perched > svg:not(.tongue), .nap > svg')
+      .filter({ visible: true });
     await expect(drawings).toHaveCount(8);
     for (const drawing of await drawings.all()) expect(await pieces(drawing), theme).toBe(1);
   }

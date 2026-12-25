@@ -23,7 +23,7 @@ export function ToolTiles() {
   useMovingPictures(tiles);
   const rest = TOOLS.filter((tool) => !TILES.some(({ path }) => path === tool.path));
   return (
-    <Ground id="tools-heading" color="png">
+    <Ground id="tools-heading" color="png" pattern="checks">
       <div className="ground-head">
         <h2 id="tools-heading">
           <span className="block">{TOOLS.length} tools.</span>{' '}
@@ -34,7 +34,7 @@ export function ToolTiles() {
           Private, on your device
         </p>
       </div>
-      <div className="pip-corner">
+      <div className="pip-corner seat">
         <Perched
           pattern="checks"
           pose={{

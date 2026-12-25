@@ -1,0 +1,955 @@
+/*
+ * Pip on the move. Everything here depends on `data-motion`, which use-journey.ts sets unless the
+ * person prefers reduced motion. Without it, what the other files draw is complete.
+ */
+
+/* On the way down. Each section shows him only within its own edges, so he changes where it does. */
+.way {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset: 0 calc(50% - 50vw);
+  /* As far up as the section's piece of the branch goes, so that none of it lies on his back. */
+  clip-path: inset(-1px 0 0);
+  pointer-events: none;
+}
+.traveler {
+  position: fixed;
+  top: calc(var(--above) + var(--screen) * 0.42);
+  /* On the branch, in the right margin of the page. */
+  left: calc(50% + min(50%, 45rem) - var(--edge-of-page) + var(--gutter));
+  display: grid;
+  width: var(--traveler);
+  translate: -50% -50%;
+  & > svg {
+    grid-area: 1 / 1;
+    /* The hands and feet move, which would put them in front of his face. */
+    &:last-child {
+      z-index: 1;
+    }
+  }
+}
+.grounds {
+  /* On a taller screen, two of his places could be on it together. So all of it happens in the middle
+     part, as on a screen of this height. */
+  --screen: min(100vh, 60rem);
+  --above: calc((100vh - var(--screen)) / 2);
+  --traveler: 3.25rem;
+  --edge-of-page: 1rem;
+  @media (width >= 40rem) {
+    --traveler: 5rem;
+    --edge-of-page: 2rem;
+  }
+  @media (width >= 64rem) {
+    --traveler: 5.75rem;
+    --edge-of-page: 3rem;
+  }
+  /* From here on, there is room for him beside the page. */
+  @media (width >= 98rem) {
+    --traveler: 7rem;
+  }
+}
+
+/* A side branch that he sits on for a while: how far it is from there to the trunk. */
+.seat {
+  --rest: -0.5rem;
+  --past: var(--gutter);
+  --walk: calc(var(--rest) + var(--pip) / 2 + var(--past));
+  --arrive: arrive;
+  & > .perched {
+    transform-origin: 50% 93%;
+  }
+  .exams > & {
+    --seat: --exams;
+    @media (width >= 40rem) {
+      --rest: 0rem;
+    }
+    @media (width >= 64rem) {
+      --rest: calc(15.5rem - var(--pip));
+    }
+  }
+  [data-ground='png'] > & {
+    --seat: --tools;
+    @media (width >= 64rem) {
+      --rest: calc(22.5rem - var(--pip));
+    }
+  }
+  .lane-home > & {
+    --seat: --lane;
+    --rest: calc(54cqw - var(--pip));
+    container-type: inline-size;
+    @media (width >= 40rem) {
+      --rest: calc(58cqw - var(--pip));
+      --past: calc(var(--gutter) + 10.5rem);
+      --arrive: arrive-below-words;
+      --low: 0.24;
+    }
+    @media (width >= 64rem) {
+      --past: calc(var(--gutter) + 16rem);
+      --low: 0.32;
+    }
+  }
+  .beside-faq > & {
+    --seat: --questions;
+    @media (width >= 64rem) {
+      --rest: 4rem;
+    }
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: var(--walk) 0;
+    scale: 0.34;
+  }
+  10% {
+    opacity: 1;
+  }
+  25% {
+    translate: calc(var(--walk) * 0.72) -0.9rem;
+    scale: 0.55;
+    rotate: -7deg;
+  }
+  45% {
+    translate: calc(var(--walk) * 0.45) 0;
+    scale: 0.74;
+    rotate: 5deg;
+  }
+  65% {
+    translate: calc(var(--walk) * 0.2) -0.9rem;
+    scale: 0.9;
+    rotate: -5deg;
+  }
+  85% {
+    translate: 0 0;
+    scale: 1.04 0.94;
+    rotate: 0deg;
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+/* The same, but small until the words above the branch are behind him. */
+@keyframes arrive-below-words {
+  from {
+    opacity: 0;
+    translate: var(--walk) 0;
+    scale: var(--low);
+  }
+  10% {
+    opacity: 1;
+  }
+  24% {
+    translate: calc(var(--walk) * 0.68) 0;
+    scale: var(--low);
+    rotate: -7deg;
+  }
+  45% {
+    translate: calc(var(--walk) * 0.34) 0;
+    scale: var(--low);
+    rotate: 5deg;
+  }
+  67% {
+    translate: calc(var(--walk) * 0.17) -0.9rem;
+    scale: 0.8;
+    rotate: -5deg;
+  }
+  85% {
+    translate: 0 0;
+    scale: 1.04 0.94;
+    rotate: 0deg;
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+/* From the last side branch, which is higher up by then. */
+@keyframes set-out {
+  from {
+    opacity: 0;
+    translate: -50% calc(-50% - var(--screen) * 0.34);
+  }
+  10% {
+    opacity: 1;
+  }
+  to {
+    translate: -50% -50%;
+  }
+}
+/* Off the trunk while he sits on a side branch, and back on it from there. */
+@keyframes aside {
+  4%,
+  66% {
+    opacity: 0;
+    translate: -50% -50%;
+  }
+  66.1% {
+    opacity: 0;
+    translate: -50% calc(-50% - var(--screen) * 0.34);
+  }
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes stay {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes reach {
+  from,
+  to {
+    translate: 0 -2.4%;
+  }
+  50% {
+    translate: 0 2.4%;
+  }
+}
+@keyframes reach-late {
+  from,
+  to {
+    translate: 0 2.4%;
+  }
+  50% {
+    translate: 0 -2.4%;
+  }
+}
+@keyframes sway {
+  25% {
+    rotate: 2.5deg;
+  }
+  75% {
+    rotate: -2.5deg;
+  }
+}
+
+/* Paper stays as it is. */
+@media screen {
+  .grounds[data-motion] {
+    timeline-scope: --story-end, --tools, --exams, --lane, --questions, --asleep;
+    & .way {
+      display: block;
+    }
+    /* Where he climbs past them, the lines end a little earlier. */
+    & :is(.tool-rows ul, .open-source > :is(p, ul)) {
+      padding-right: calc(var(--traveler) / 2 - var(--gutter));
+    }
+    @media (width < 64rem) {
+      &
+        :is(
+          .ground-head > :is(h2, p),
+          .story-text > :is(h3, p),
+          .exam-names,
+          .exam-note,
+          .compare :is(th, td):last-child,
+          .faq summary,
+          .faq p
+        ) {
+        padding-right: calc(var(--traveler) / 2 - var(--gutter));
+      }
+      & .tool-rows ul {
+        column-gap: 0.8rem;
+      }
+      /* It is so close to where he sleeps that he goes straight there. */
+      & .beside-faq > .seat {
+        display: none;
+      }
+    }
+    @media (width < 40rem) {
+      & .lane-home > .lane-says {
+        padding-right: calc(var(--traveler) / 2 - var(--gutter));
+      }
+    }
+  }
+
+  .grounds[data-motion='scroll'] {
+    & .story {
+      view-timeline: --story-end block;
+      view-timeline-inset: var(--above);
+    }
+    & .seat > .limb {
+      view-timeline: var(--seat) block;
+      view-timeline-inset: var(--above);
+    }
+    & .seat > .perched {
+      animation:
+        var(--arrive) linear both,
+        var(--arrive) linear forwards reverse;
+      animation-timeline: var(--seat);
+      animation-range:
+        cover 47% cover 60%,
+        cover 82% cover 92%;
+    }
+    /* From the last one he goes to sleep, and on a tall screen both places are on it together. */
+    @media (width >= 64rem) and (height >= 56rem) {
+      & .beside-faq > .seat > .perched {
+        animation-timeline: --questions, --asleep;
+        animation-range:
+          cover 47% cover 60%,
+          entry 0% entry 20%;
+      }
+    }
+    & .nap {
+      view-timeline: --asleep block;
+      & > svg {
+        animation: appear linear both;
+        animation-timeline: --asleep;
+        animation-range: entry 5% entry 35%;
+      }
+    }
+    & .traveler {
+      animation:
+        set-out linear backwards,
+        aside linear,
+        aside linear,
+        aside linear,
+        aside linear,
+        stay linear forwards,
+        sway linear 60;
+      animation-timeline:
+        --story-end, --tools, --exams, --lane, --questions, --asleep, scroll(root);
+      animation-range:
+        cover 90.5% cover 115%,
+        cover 45% cover 115%,
+        cover 45% cover 115%,
+        cover 45% cover 115%,
+        cover 45% cover 115%,
+        entry 0% entry 20%,
+        normal;
+      @media (width >= 64rem) and (height >= 56rem) {
+        animation-timeline: --story-end, --tools, --exams, --lane, none, --questions, scroll(root);
+        animation-range:
+          cover 90.5% cover 115%,
+          cover 45% cover 115%,
+          cover 45% cover 115%,
+          cover 45% cover 115%,
+          normal,
+          cover 45% cover 48%,
+          normal;
+      }
+    }
+    /* He climbs as fast as the page moves. */
+    & .reach {
+      animation: reach linear 60;
+      animation-timeline: scroll(root);
+    }
+    & .reach-late {
+      animation-name: reach-late;
+    }
+  }
+
+  .grounds[data-motion='steps'] {
+    & .seat > .perched,
+    &[data-seated] .traveler,
+    & .nap:not([data-here]) > svg {
+      opacity: 0;
+    }
+    /* He has left the story by then, even if it is still on the screen. */
+    &:has(:is(.seat, .nap)[data-here]) .story :is(.perched, .changing, .tongue, .photo-card) {
+      visibility: hidden;
+    }
+    & .seat[data-here] > .perched {
+      opacity: 1;
+      animation: var(--arrive) 700ms linear;
+    }
+    & .traveler,
+    & .nap > svg {
+      transition: opacity 200ms;
+    }
+  }
+}
+
+/*
+ * The story: Pip catches a photo, his body ripples with color, and he hands back a smaller file. The
+ * stage stays in the middle of the screen for the length of `--pin`, and every percentage below is of
+ * that length.
+ */
+@keyframes flick {
+  from,
+  7% {
+    opacity: 0;
+    transform: scaleX(0);
+    animation-timing-function: ease-out;
+  }
+  7.1% {
+    opacity: 1;
+  }
+  15%,
+  16% {
+    transform: scaleX(1);
+    animation-timing-function: ease-in;
+  }
+  30% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  30.1%,
+  to {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+@keyframes caught {
+  16% {
+    translate: 0 0;
+    scale: 1;
+    rotate: -5deg;
+    animation-timing-function: ease-in;
+  }
+  30% {
+    opacity: 1;
+    translate: var(--photo-x) var(--photo-y);
+    scale: 0.05;
+    rotate: 24deg;
+  }
+  30.1%,
+  to {
+    opacity: 0;
+    translate: var(--photo-x) var(--photo-y);
+    scale: 0.05;
+  }
+}
+@keyframes catches {
+  3% {
+    rotate: 0deg;
+  }
+  7% {
+    rotate: 5deg;
+  }
+  10%,
+  16% {
+    rotate: -5deg;
+  }
+  26% {
+    rotate: 0deg;
+  }
+  30% {
+    opacity: 1;
+  }
+  30.1%,
+  to {
+    opacity: 0;
+  }
+}
+/* From the first place to the second, and later on to the third. On a phone he hops on the spot. */
+@keyframes swallows {
+  from,
+  30% {
+    opacity: 0;
+    translate: var(--hop-in) 0;
+    scale: 1.09 0.86;
+  }
+  30.1% {
+    opacity: 1;
+  }
+  33% {
+    scale: 0.95 1.07;
+  }
+  36% {
+    translate: var(--hop-in) 0;
+    scale: 1.04 0.95;
+    rotate: 0deg;
+  }
+  39% {
+    translate: calc(var(--hop-in) * 0.75) var(--hop-up);
+    scale: 0.98 1.03;
+    rotate: 5deg;
+  }
+  42% {
+    translate: calc(var(--hop-in) * 0.5) 0;
+    scale: 1.05 0.94;
+    rotate: 0deg;
+  }
+  45% {
+    translate: calc(var(--hop-in) * 0.2) var(--hop-up);
+    scale: 0.98 1.03;
+    rotate: 5deg;
+  }
+  48%,
+  69% {
+    translate: 0 0;
+    scale: 1;
+    rotate: 0deg;
+  }
+  72% {
+    translate: calc(var(--hop-out) * 0.25) var(--hop-up);
+    scale: 0.98 1.03;
+    rotate: 5deg;
+  }
+  75% {
+    translate: calc(var(--hop-out) * 0.5) 0;
+    scale: 1.05 0.94;
+    rotate: 0deg;
+  }
+  78% {
+    translate: calc(var(--hop-out) * 0.8) var(--hop-up);
+    scale: 0.98 1.03;
+    rotate: 5deg;
+  }
+  81% {
+    opacity: 1;
+    translate: var(--hop-out) 0;
+    scale: 1.06 0.92;
+    rotate: 0deg;
+  }
+  81.1%,
+  to {
+    opacity: 0;
+    translate: var(--hop-out) 0;
+  }
+}
+/* A round window goes up over Pip, and the picture in it goes down as much, so it stays where he is. */
+@keyframes rise {
+  from {
+    translate: 0 var(--below);
+  }
+}
+@keyframes sink {
+  from {
+    translate: 0 calc(var(--below) * -1);
+  }
+}
+@keyframes gives {
+  from,
+  81% {
+    opacity: 0;
+    scale: 1.06 0.92;
+  }
+  81.1% {
+    opacity: 1;
+  }
+  85% {
+    scale: 0.96 1.06;
+  }
+  88% {
+    scale: 1;
+  }
+}
+@keyframes given {
+  from,
+  82% {
+    opacity: 0;
+    translate: var(--result-x) var(--result-y);
+    scale: 0.1;
+    rotate: -40deg;
+    animation-timing-function: ease-out;
+  }
+  83% {
+    opacity: 1;
+  }
+  90% {
+    translate: 0 -0.5rem;
+    scale: 1.2;
+    rotate: 14deg;
+  }
+  94% {
+    translate: 0 0;
+    scale: 1;
+    rotate: 8deg;
+  }
+}
+@keyframes counts {
+  from,
+  83% {
+    scale: 0.82;
+  }
+  90% {
+    scale: 1.08;
+  }
+  94% {
+    scale: 1;
+  }
+}
+@keyframes first-step {
+  from {
+    scale: 0 1;
+  }
+  35%,
+  to {
+    scale: 1;
+  }
+}
+@keyframes second-step {
+  from,
+  35% {
+    scale: 0 1;
+  }
+  74%,
+  to {
+    scale: 1;
+  }
+}
+@keyframes last-step {
+  from,
+  74% {
+    scale: 0 1;
+  }
+  96%,
+  to {
+    scale: 1;
+  }
+}
+@keyframes first-words {
+  33% {
+    opacity: 1;
+  }
+  36%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes second-words {
+  from,
+  36% {
+    opacity: 0;
+  }
+  39%,
+  73% {
+    opacity: 1;
+  }
+  76%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes last-words {
+  from,
+  76% {
+    opacity: 0;
+  }
+  79% {
+    opacity: 1;
+  }
+}
+
+@media screen and (width < 64rem) and (height >= 30rem), screen and (height >= 39rem) {
+  .grounds[data-motion] .story {
+    /* How long it takes to scroll through, and what is in the picture for that long. */
+    --pin: 55svh;
+    --head: calc(var(--title) * 0.92 + 5.3rem);
+    --scene: 11.75rem;
+    --words: 8.75rem;
+    --stage: calc(var(--head) + var(--scene) + var(--words));
+    /* In the middle of the screen. On one that is too short, the heading has just left it. */
+    --spare: calc(100svh - var(--stage));
+    --off: calc(1.5rem - var(--head));
+    --top: max(
+      var(--off),
+      min((var(--spare) + 1.5rem) * 999 + var(--off), max(0px, var(--spare) / 2))
+    );
+    --place: 45%;
+    --hop-in: 0rem;
+    --hop-out: 0rem;
+    --hop-up: -0.7rem;
+    /* Beside Pip, so that his tongue gets there. It ends up in his mouth. */
+    --photo-left: max(-0.25rem, 45cqw - var(--photo) - 0.975rem);
+    --photo-x: calc(45cqw + var(--pip) * 0.3875 - var(--photo-left) - var(--photo) / 2);
+    --photo-y: 1.8rem;
+    --result-x: calc(var(--pip) * -0.61);
+    --result-y: 3.8rem;
+    height: calc(var(--stage) + var(--pin));
+    /* Exactly for as long as the stage stays. */
+    view-timeline: --story block;
+    view-timeline-inset: var(--top) calc(100svh - var(--top) - var(--stage));
+    /* Where the branch is once the page moves on. */
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(var(--pin) + var(--head) + var(--scene) - 3rem);
+      height: 3rem;
+      view-timeline: --story-end block;
+      view-timeline-inset: var(--above);
+    }
+    & .story-mark {
+      display: block;
+      position: absolute;
+      /* It passes the middle of the screen at that share of the way. */
+      top: calc(50svh - var(--top) + var(--pin) * var(--at));
+      width: 1px;
+      height: 1px;
+    }
+    & .stage {
+      position: sticky;
+      top: var(--top);
+      height: var(--stage);
+      container-type: inline-size;
+    }
+    & .ground-head {
+      height: var(--head);
+    }
+    & .acts {
+      margin: 0;
+    }
+    & .still {
+      display: none;
+    }
+    & .moving {
+      display: block;
+    }
+    & .perched,
+    & .changing {
+      transform-origin: calc(var(--pip) * 0.43) 93%;
+    }
+    & .changing {
+      position: relative;
+      transform-origin: calc(var(--place) + var(--pip) * 0.43) 93%;
+      & > .wash {
+        --below: calc(var(--pip) * 1.1);
+        position: absolute;
+        z-index: 2;
+        top: calc(var(--pip) * -0.21);
+        left: calc(var(--place) + var(--pip) * -0.67);
+        width: calc(var(--pip) * 2.2);
+        aspect-ratio: 1;
+        overflow: hidden;
+        border-radius: 50%;
+        & > .perched {
+          position: absolute;
+          top: calc(var(--pip) * 0.21);
+          left: calc(var(--pip) * 0.67);
+          margin: 0;
+        }
+      }
+      & > .wash-png {
+        --from: 47;
+        --to: 59;
+      }
+      & > .wash-avif {
+        --from: 51;
+        --to: 63;
+      }
+      & > .wash-webp {
+        --from: 55;
+        --to: 68;
+      }
+    }
+    & .photo-before {
+      z-index: 2;
+    }
+    & .tongue-first {
+      position: absolute;
+      z-index: 3;
+      /* Where Pip is. */
+      bottom: calc(3rem + var(--trunk) / 2 - 0.92rem - var(--pip) * 28 / 480);
+      left: var(--place);
+      width: var(--pip);
+      aspect-ratio: 480 / 428;
+      & > .tongue {
+        transform-origin: 38.75% 58.9%;
+      }
+    }
+    & .story-size {
+      transform-origin: 0 100%;
+    }
+    & .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+      & i {
+        height: 0.3rem;
+        overflow: hidden;
+        background: var(--edge);
+        border-radius: 0.3rem 0.1rem;
+        &::after {
+          content: '';
+          display: block;
+          height: 100%;
+          background: var(--on-ground);
+          transform-origin: 0 50%;
+        }
+      }
+    }
+
+    @media (width < 22.5rem) {
+      --head: 9.75rem;
+    }
+    @media (width >= 40rem) {
+      --scene: 13.5rem;
+      --photo-y: 2.66rem;
+      --result-y: 3.26rem;
+    }
+    @media (width < 64rem) {
+      & ol {
+        grid-template: var(--scene) auto / minmax(0, 1fr);
+        gap: 1.9rem 0;
+      }
+      & li {
+        display: contents;
+      }
+      & .scene {
+        grid-area: 1 / 1;
+        align-self: end;
+        padding: 0;
+      }
+      & .scene .perched {
+        margin-left: var(--place);
+      }
+      & li:not(:first-child) .limb {
+        visibility: hidden;
+      }
+      & .photo-before {
+        left: var(--photo-left);
+      }
+      & .photo-after {
+        right: auto;
+        left: calc(var(--place) + var(--pip) * 0.86);
+      }
+      & .story-size {
+        transform-origin: 100% 100%;
+      }
+      & .story-text {
+        display: grid;
+        grid-area: 2 / 1;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 1rem;
+        align-content: start;
+        align-items: end;
+        margin: 0;
+        & h3 {
+          grid-column: 1 / -1;
+        }
+      }
+      & .steps {
+        position: absolute;
+        inset: calc(var(--scene) + 0.6rem) 0 auto;
+      }
+    }
+    @media (width >= 64rem) {
+      --pin: 110svh;
+      --head: calc(var(--title) * 0.92 + 5.6rem);
+      --scene: calc(var(--pip) * 1.28 + 3rem);
+      --words: 14rem;
+      --hop-in: -25.71cqw;
+      --hop-out: 29.24cqw;
+      --hop-up: -1.5rem;
+      --photo-x: calc(20.47cqw - var(--pip) * 0.128 + 0.5rem);
+      --photo-y: calc(var(--pip) * 0.417 - 2.77rem);
+      --result-x: calc(var(--pip) * -0.62);
+      --result-y: calc(var(--pip) * 0.455 - 2.77rem);
+      & li:first-child {
+        --place: 48%;
+      }
+      & li:not(:first-child) {
+        --place: 12%;
+      }
+      & .steps {
+        position: absolute;
+        inset: calc(var(--scene) + 0.4rem) 0 auto;
+        grid-template-columns: 1.45fr 1fr 0.95fr;
+        gap: 0;
+        & i {
+          margin-right: 2rem;
+        }
+      }
+      & .story-text {
+        padding-top: 1.75rem;
+      }
+    }
+
+    & .tongue-first > .tongue {
+      animation-name: flick;
+    }
+    & .photo-before {
+      animation-name: caught;
+    }
+    & li:nth-child(1) > .scene > .perched {
+      animation-name: catches;
+    }
+    & .changing {
+      animation-name: swallows;
+    }
+    & .wash {
+      animation-name: rise;
+      & > .perched {
+        animation-name: sink;
+      }
+    }
+    & li:nth-child(3) > .scene > .perched {
+      animation-name: gives;
+    }
+    & .photo-after {
+      animation-name: given;
+    }
+    & li:nth-child(3) .story-size {
+      animation-name: counts;
+    }
+    & .steps i:nth-child(1)::after {
+      animation-name: first-step;
+    }
+    & .steps i:nth-child(2)::after {
+      animation-name: second-step;
+    }
+    & .steps i:nth-child(3)::after {
+      animation-name: last-step;
+    }
+    @media (width < 64rem) {
+      & li:nth-child(1) > .story-text {
+        animation-name: first-words;
+      }
+      & li:nth-child(2) > .story-text {
+        animation-name: second-words;
+      }
+      & li:nth-child(3) > .story-text {
+        animation-name: last-words;
+      }
+    }
+    & :is(.tongue, .photo-card, .perched, .changing, .wash, .story-text, .story-size),
+    & .steps i::after {
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+    }
+  }
+  .grounds[data-motion='scroll'] .story {
+    & :is(.tongue, .photo-card, .perched, .changing, .wash, .story-text, .story-size),
+    & .steps i::after {
+      animation-timeline: --story;
+      animation-range: contain;
+    }
+    & :is(.wash, .wash > .perched) {
+      animation-range: contain calc(var(--from) * 1%) contain calc(var(--to) * 1%);
+    }
+  }
+  .grounds[data-motion='steps'] .story {
+    & :is(.tongue, .photo-card, .perched, .changing, .wash, .story-text, .story-size),
+    & .steps i::after {
+      animation-duration: 3200ms;
+      animation-play-state: paused;
+    }
+    & :is(.wash, .wash > .perched) {
+      animation-delay: calc(var(--from) * 32ms);
+      animation-duration: calc((var(--to) - var(--from)) * 32ms);
+    }
+  }
+  /* He leaves over the branch, once the page moves on. */
+  .grounds[data-motion='scroll'] .story li:nth-child(3) > .scene > .perched {
+    --walk: calc(55cqw - var(--pip) / 2 + var(--gutter));
+    animation:
+      gives linear both,
+      arrive linear forwards reverse;
+    animation-timeline: --story, --story-end;
+    animation-range:
+      contain,
+      cover 82% cover 92%;
+    @media (width >= 64rem) {
+      --walk: calc(24.59cqw - var(--pip) / 2 + var(--gutter));
+    }
+  }
+  /* The photo goes with him, and doesn't stay in the air. */
+  .grounds[data-motion='scroll'] .story .photo-after {
+    animation:
+      given linear both,
+      stay linear forwards;
+    animation-timeline: --story, --story-end;
+    animation-range:
+      contain,
+      cover 82% cover 86%;
+  }
+}
