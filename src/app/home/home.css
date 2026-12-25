@@ -17,6 +17,8 @@ body {
   /* From the edge of the content to the middle of the branch. */
   --gutter: 0.64rem;
   --corner: 2.75rem;
+  /* The size of a section's heading. */
+  --title: clamp(2.9rem, 7vw, 6rem);
   position: relative;
   margin-top: 3rem;
   @media (width >= 40rem) {
@@ -124,7 +126,7 @@ footer[data-ground='night'] {
 .ground-head {
   max-width: 46rem;
   & h2 {
-    font-size: clamp(2.9rem, 7vw, 6rem);
+    font-size: var(--title);
     line-height: 0.92;
     letter-spacing: -0.035em;
   }
@@ -186,6 +188,14 @@ footer[data-ground='night'] {
   stroke-width: var(--trunk);
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+}
+/* The pieces overlap a little, so that no line shows between them. */
+.ground > .trunk {
+  top: -1px;
+  height: calc(100% + 1px);
+  & > .bark {
+    stroke-linecap: butt;
+  }
 }
 .grain {
   stroke: var(--grain);
@@ -259,19 +269,14 @@ footer[data-ground='night'] {
 }
 
 /*
- * Pip on a side branch. The skin is exactly the color of the section, so the pattern, the eyes and the
+ * Pip in camouflage. The skin is exactly the color of the section, so the pattern, the eyes and the
  * belly are what gives Pip away. A thin edge around the skin keeps every part joined to the rest.
  */
-.perched {
+.camouflaged {
   --pip-skin: var(--ground);
   --pip-dark: color-mix(in oklab, var(--pip-skin), #10231b 34%);
   --pip-light: color-mix(in oklab, var(--pip-skin), white 52%);
   --pip-line: color-mix(in oklab, var(--pip-skin), #10231b 55%);
-  position: relative;
-  z-index: 1;
-  width: var(--pip);
-  /* Pip's bottom edge is 28 of the drawing's 480 units above its end, and on top of the branch. */
-  margin-bottom: calc(var(--trunk) / 2 - 0.92rem - var(--pip) * 28 / 480);
   pointer-events: none;
   & > svg {
     display: block;
@@ -285,14 +290,22 @@ footer[data-ground='night'] {
   }
 }
 /* In a color of its own, Pip is as at the top of the page. */
-.perched[data-skin] {
+.camouflaged[data-skin] {
   --pip-skin: var(--skin);
   --pip-dark: color-mix(in oklab, var(--pip-skin), #10231b 24%);
   --pip-light: color-mix(in oklab, var(--pip-skin), white 45%);
 }
-[data-theme='dark'] .perched:not([data-skin]) {
+[data-theme='dark'] .camouflaged:not([data-skin]) {
   --pip-dark: color-mix(in oklab, var(--pip-skin), white 26%);
   --pip-light: color-mix(in oklab, var(--pip-skin), white 62%);
+}
+/* On a side branch. */
+.perched {
+  position: relative;
+  z-index: 1;
+  width: var(--pip);
+  /* Pip's bottom edge is 28 of the drawing's 480 units above its end, and on top of the branch. */
+  margin-bottom: calc(var(--trunk) / 2 - 0.92rem - var(--pip) * 28 / 480);
 }
 .eyes-shut :is([data-part='leftEye'], [data-part='rightEye']) {
   display: none;

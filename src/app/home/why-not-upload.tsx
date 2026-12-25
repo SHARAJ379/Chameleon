@@ -2,6 +2,7 @@ import { unbroken } from '../units.ts';
 import { Limb, Perched } from './branch.tsx';
 import { Garden, PhotoCard } from './garden.tsx';
 import { Ground } from './ground.tsx';
+import { Traveler } from './traveler.tsx';
 import './why-not-upload.css';
 
 const TYPICAL = 'Typical upload-based converter';
@@ -23,6 +24,7 @@ export function WhyNotUpload() {
       </div>
       <div className="lanes">
         <div className="lane lane-away">
+          <Traveler />
           <p className="lane-who">{TYPICAL}</p>
           <div className="lane-scene" aria-hidden="true">
             <Laptop />
@@ -42,7 +44,7 @@ export function WhyNotUpload() {
         </div>
         <div className="lane lane-home">
           <p className="lane-who">Chameleon</p>
-          <div className="lane-scene" aria-hidden="true">
+          <div className="lane-scene seat" aria-hidden="true">
             <Perched
               pose={{
                 leftX: -0.9,
