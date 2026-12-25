@@ -51,6 +51,12 @@ for (const { width, height } of [...SIZES.slice(0, 2), { width: 1440, height: 13
     test.skip(browserName === 'webkit', 'WebKit logs an error for every picture that a test takes');
     test.slow();
     await open(page, { width, height });
+    // Pip sits so close to the photo that his crest is in its corner, and he isn't what this is about.
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('.perched, .traveler { visibility: hidden !important }');
+      document.adoptedStyleSheets = [sheet];
+    });
     for (const { name, picture } of pictures(page)) {
       const shots: Buffer[] = [];
       // The checks lie on a corner of the photo, and are done later.

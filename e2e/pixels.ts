@@ -192,8 +192,9 @@ export async function pieces(drawing: Locator): Promise<number> {
 }
 
 /**
- * How much of two pictures of the same size is clearly different, in squares of eight by eight pixels.
+ * How much of two pictures of one thing is clearly different, in squares of eight by eight pixels.
  * Browsers smooth the edges of letters and drawings that move differently, and that doesn't count.
+ * What isn't at a whole pixel can be a pixel larger or lower in one of them, so they are lined up.
  */
 export async function differentParts(page: Page, one: Buffer, other: Buffer): Promise<number> {
   return page.evaluate(
@@ -211,25 +212,31 @@ export async function differentParts(page: Page, one: Buffer, other: Buffer): Pr
         }),
       );
       if (first === undefined || second === undefined) return NaN;
-      const { width, height } = first;
-      if (width !== second.width || height !== second.height) return NaN;
-      let count = 0;
-      for (let top = 0; top + 8 <= height; top += 8) {
-        for (let left = 0; left + 8 <= width; left += 8) {
-          const apart = [0, 1, 2].map((color) => {
-            let sum = 0;
-            for (let y = top; y < top + 8; y++) {
-              for (let x = left; x < left + 8; x++) {
-                const at = (y * width + x) * 4 + color;
-                sum += (first.data[at] ?? 0) - (second.data[at] ?? 0);
+      const width = Math.min(first.width, second.width);
+      const height = Math.min(first.height, second.height);
+      if (Math.max(first.width, second.width) > width + 1) return NaN;
+      if (Math.max(first.height, second.height) > height + 1) return NaN;
+      const compare = (lower: number) => {
+        let count = 0;
+        for (let top = 8; top + 16 <= height; top += 8) {
+          for (let left = 0; left + 8 <= width; left += 8) {
+            const apart = [0, 1, 2].map((color) => {
+              let sum = 0;
+              for (let y = top; y < top + 8; y++) {
+                for (let x = left; x < left + 8; x++) {
+                  const at = (picture: ImageData, row: number) =>
+                    picture.data[(row * picture.width + x) * 4 + color] ?? 0;
+                  sum += at(first, y) - at(second, y + lower);
+                }
               }
-            }
-            return Math.abs(sum / 64);
-          });
-          if (Math.max(...apart) > 40) count++;
+              return Math.abs(sum / 64);
+            });
+            if (Math.max(...apart) > 40) count++;
+          }
         }
-      }
-      return count;
+        return count;
+      };
+      return Math.min(...[-1, 0, 1].map(compare));
     },
     [one.toString('base64'), other.toString('base64')],
   );
