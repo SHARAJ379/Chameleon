@@ -14,7 +14,8 @@ ffmpeg -f concat -i frames.txt -vf "fps=20,scale=800:-1:flags=lanczos,split[a][b
 
 - It's in real time, and the sizes are what the site really made. The script stops with an error if the page sends anything.
 - The pointer and the small photo it carries are drawn on top, because a browser without a window has neither.
-- Keep it under 5 MB. It's 2 MB now. If it grows, lower `fps`, then `max_colors`.
+- The home page shows the sizes from this recording. If they change, change them there too: `src/app/home/how-it-works.tsx`, and the README's description of the GIF. A test compares the two.
+- Keep it under 5 MB. It's 2.4 MB now. If it grows, lower `fps`, then `max_colors`.
 
 **The photo** is [Blue Butterfly Pea 01](https://commons.wikimedia.org/wiki/File:Blue_Butterfly_Pea_01.jpg) by Kryesmin, their own work, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). It's named `garden.jpg` in the recording. Use a photo like this one: yours or freely licensed, without people in it.
 
