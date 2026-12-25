@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CATEGORIES, search, TOOLS } from './tools.ts';
+import { CATEGORIES, search, toolAt, TOOLS } from './tools.ts';
 
 describe('the tool list', () => {
   test('has no two tools at one address or with one name', () => {
@@ -19,6 +19,19 @@ describe('the tool list', () => {
     expect(names).toEqual(
       expect.arrayContaining(['Remove pages', 'Extract pages', 'Organize pages']),
     );
+  });
+});
+
+describe('the tool at an address', () => {
+  test('is found for every tool, and for a page that belongs to it', () => {
+    for (const tool of TOOLS) expect(toolAt(`/${tool.path}`)).toBe(tool);
+    expect(toolAt('/merge/')?.name).toBe('Merge PDF');
+    expect(toolAt('/presets/upsc')?.path).toBe('presets');
+  });
+
+  test('is nothing for other pages', () => {
+    expect(toolAt('/privacy')).toBeUndefined();
+    expect(toolAt('/no-such-page')).toBeUndefined();
   });
 });
 
