@@ -177,6 +177,13 @@ test('at every width, both eyes are on the screen, and the lines end before Pip 
 }) => {
   await open(page, PHONE);
   await expect(page.locator('.traveler > svg').first()).toBeAttached();
+  // The pictures as they look when he is beside them. What hasn't come in yet can't be seen, and
+  // WebKit goes on measuring it where it was before the window changed its size.
+  await page.evaluate(() => {
+    const finished = new CSSStyleSheet();
+    finished.replaceSync('.moves { animation: none !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, finished];
+  });
   const wrong: string[] = [];
   for (let width = 320; width <= 1600; width += 8) {
     await page.setViewportSize({ width, height: 800 });
