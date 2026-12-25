@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useDeferredValue, type CSSProperties, type ReactNode } from 'react';
 import { unbroken } from '../units.ts';
 import { Limb, Perched, Tongue } from './branch.tsx';
 import { PhotoCard } from './garden.tsx';
@@ -49,15 +49,7 @@ const STEPS: readonly { title: string; text: string; size?: string; scene: React
     scene: (
       <>
         <Perched pattern="ripple" className="eyes-shut still" pose={DELIGHTED} />
-        {/* While it moves, the colors spread one after the other instead. */}
-        <div className="moving changing">
-          <Perched pattern="blocks" className="eyes-shut" pose={DELIGHTED} />
-          {(['png', 'avif', 'webp'] as const).map((skin) => (
-            <div key={skin} className={`wash wash-${skin}`}>
-              <Perched skin={skin} className="eyes-shut" pose={DELIGHTED} />
-            </div>
-          ))}
-        </div>
+        <Changing />
       </>
     ),
   },
@@ -86,6 +78,22 @@ const STEPS: readonly { title: string; text: string; size?: string; scene: React
     ),
   },
 ];
+
+/** While it moves, the colors spread one after the other instead. Drawn after the rest of the page. */
+function Changing() {
+  const drawn = useDeferredValue(true, false);
+  return (
+    <div className="moving changing">
+      <Perched pattern="blocks" className="eyes-shut" pose={DELIGHTED} />
+      {drawn &&
+        (['png', 'avif', 'webp'] as const).map((skin) => (
+          <div key={skin} className={`wash wash-${skin}`}>
+            <Perched skin={skin} className="eyes-shut" pose={DELIGHTED} />
+          </div>
+        ))}
+    </div>
+  );
+}
 
 export function HowItWorks() {
   return (
