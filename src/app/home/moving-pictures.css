@@ -1,0 +1,50 @@
+/*
+ * Small pictures that play once on their way up the screen. use-moving-pictures.ts says how. Without
+ * it, on paper too, each one is complete, which is also how it looks once it has played.
+ *
+ * Each part says when it moves, in percent of the time that its picture takes: `--from` and `--to`.
+ */
+@media screen {
+  :where([data-moves] .moves) {
+    animation-fill-mode: both;
+    animation-timing-function: ease-in-out;
+  }
+  [data-moves='scroll'] {
+    & .moving-picture {
+      view-timeline: --picture block;
+    }
+    & .moves {
+      /* From where all of it is on the screen to the middle. */
+      animation-timeline: --picture;
+      animation-range: cover calc(28% + var(--from) * 0.24%) cover calc(28% + var(--to) * 0.24%);
+    }
+  }
+  [data-moves='time'] {
+    & .moves {
+      animation-delay: calc(var(--from) * 16ms);
+      animation-duration: calc((var(--to) - var(--from)) * 16ms);
+      animation-play-state: paused;
+    }
+    & [data-reached] .moves {
+      animation-play-state: running;
+    }
+  }
+}
+
+/* A line that draws itself. It has a `pathLength` of 1. */
+@keyframes draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  1% {
+    opacity: 1;
+  }
+}
+@media screen {
+  [data-moves] .drawn {
+    animation-name: draw;
+    animation-timing-function: linear;
+    stroke-dasharray: 1.002 2;
+  }
+}

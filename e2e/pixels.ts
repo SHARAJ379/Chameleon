@@ -190,3 +190,47 @@ export async function pieces(drawing: Locator): Promise<number> {
     return count;
   }, picture);
 }
+
+/**
+ * How much of two pictures of the same size is clearly different, in squares of eight by eight pixels.
+ * Browsers smooth the edges of letters and drawings that move differently, and that doesn't count.
+ */
+export async function differentParts(page: Page, one: Buffer, other: Buffer): Promise<number> {
+  return page.evaluate(
+    async (pictures) => {
+      const [first, second] = await Promise.all(
+        pictures.map(async (picture) => {
+          const bytes = Uint8Array.from(atob(picture), (one) => one.charCodeAt(0));
+          const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+          const canvas = document.createElement('canvas');
+          [canvas.width, canvas.height] = [image.width, image.height];
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          if (context === null) throw new Error('no canvas');
+          context.drawImage(image, 0, 0);
+          return context.getImageData(0, 0, image.width, image.height);
+        }),
+      );
+      if (first === undefined || second === undefined) return NaN;
+      const { width, height } = first;
+      if (width !== second.width || height !== second.height) return NaN;
+      let count = 0;
+      for (let top = 0; top + 8 <= height; top += 8) {
+        for (let left = 0; left + 8 <= width; left += 8) {
+          const apart = [0, 1, 2].map((color) => {
+            let sum = 0;
+            for (let y = top; y < top + 8; y++) {
+              for (let x = left; x < left + 8; x++) {
+                const at = (y * width + x) * 4 + color;
+                sum += (first.data[at] ?? 0) - (second.data[at] ?? 0);
+              }
+            }
+            return Math.abs(sum / 64);
+          });
+          if (Math.max(...apart) > 40) count++;
+        }
+      }
+      return count;
+    },
+    [one.toString('base64'), other.toString('base64')],
+  );
+}

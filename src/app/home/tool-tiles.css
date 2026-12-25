@@ -32,7 +32,8 @@
   grid-template-columns: minmax(0, 1fr) 40%;
   align-items: center;
   gap: 0.75rem;
-  overflow: hidden;
+  /* Not `hidden`: that would be a scroller of its own, and the pictures follow the page. */
+  overflow: clip;
   padding: 1.15rem 1.1rem 1.15rem 1.4rem;
   background: var(--tile);
   color: #10231b;
@@ -77,8 +78,15 @@
 }
 .tile-art {
   display: block;
+  position: relative;
   width: 100%;
   min-height: 0;
+  & > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
 }
 :is(.tile, .tool-rows a):hover {
   &:is(a:not(.tile)),
@@ -122,6 +130,245 @@
   stroke: var(--skin);
   stroke-width: 4;
   stroke-linecap: round;
+}
+
+/* The formats: slanted windows, and what is in them stands still while they come in from the right. */
+.band {
+  --slant: 7.08deg;
+  --gap: 1.16%;
+  --way: calc(104% - var(--at));
+  position: absolute;
+  inset: 0 auto 0 var(--at);
+  width: 100%;
+  transform: skewX(calc(var(--slant) * -1));
+  /* The gap goes on a little below the window, so that nothing shines through where they meet. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--gap) + 0.4%);
+    background: var(--tile);
+  }
+  & > span {
+    position: absolute;
+    inset: 0 auto 0 var(--gap);
+    width: 100%;
+    overflow: hidden;
+  }
+  & svg {
+    position: absolute;
+    inset: 0 auto 0 calc((var(--at) + var(--gap)) * -1);
+    width: 100%;
+    height: 100%;
+    transform: skewX(var(--slant));
+  }
+  &:nth-child(2) {
+    --at: 23.85%;
+    --from: 0;
+    --to: 52;
+  }
+  &:nth-child(3) {
+    --at: 48.85%;
+    --from: 28;
+    --to: 76;
+  }
+  &:nth-child(4) {
+    --at: 73.85%;
+    --from: 56;
+    --to: 100;
+  }
+}
+@keyframes come-in {
+  from {
+    transform: translateX(var(--way)) skewX(calc(var(--slant) * -1));
+  }
+}
+@keyframes stand-still {
+  from {
+    transform: skewX(var(--slant)) translateX(calc(var(--way) * -1));
+  }
+}
+
+/* The page: whole at first, and then the pressed one takes over, as tall as the whole one is by then. */
+.page-whole {
+  opacity: 0;
+}
+:is(.page-whole, .page-pressed, .press-down, .press-up) {
+  --from: 0;
+  --to: 85;
+}
+@keyframes press-whole {
+  from,
+  54% {
+    opacity: 1;
+  }
+  54.1%,
+  to {
+    opacity: 0;
+  }
+  to {
+    translate: 0 6.3%;
+    scale: 1.2 0.287;
+  }
+}
+@keyframes press-pressed {
+  from {
+    translate: 0 -6.3%;
+    scale: 0.83 3.48;
+  }
+  from,
+  44% {
+    opacity: 0;
+  }
+  54% {
+    opacity: 1;
+  }
+}
+@keyframes press-down {
+  from {
+    translate: 0 -25.3%;
+  }
+}
+@keyframes press-up {
+  from {
+    translate: 0 12.6%;
+  }
+}
+
+/* The three things to merge: side by side at first. */
+.merge-left {
+  --from: 0;
+  --to: 80;
+  transform-origin: 24.6% 54.2%;
+}
+.merge-right {
+  --from: 10;
+  --to: 90;
+  transform-origin: 75.4% 57.9%;
+}
+.merge-middle {
+  --from: 20;
+  --to: 100;
+  transform-origin: 51.2% 48.4%;
+}
+@keyframes merge-left {
+  from {
+    transform: translate(-8.5%, -1.6%) rotate(15deg) scale(0.72);
+  }
+}
+@keyframes merge-right {
+  from {
+    transform: translate(7.6%, -3.7%) rotate(-14deg) scale(0.72);
+  }
+}
+@keyframes merge-middle {
+  from {
+    transform: translate(-1.2%, 1.6%) scale(0.72);
+  }
+}
+
+/* The name: the pen is always at the end of the line that it draws. */
+.pen {
+  --from: 0;
+  --to: 100;
+}
+.signature > .drawn {
+  --from: 0;
+  --to: 48.04;
+  &:nth-child(2) {
+    --from: 51.38;
+    --to: 51.86;
+  }
+  &:nth-child(3) {
+    --from: 64.74;
+    --to: 100;
+  }
+}
+@keyframes write {
+  from {
+    offset-distance: 0%;
+  }
+}
+
+/* What the photo gives away: it comes out of it, and is crossed out. */
+.hidden-tag {
+  --from: 0;
+  --to: 26;
+  transform-origin: 44% 48%;
+  & .drawn {
+    --from: 52;
+    --to: 66;
+  }
+  .hidden-tag + & {
+    --from: 12;
+    --to: 38;
+    & .drawn {
+      --from: 68;
+      --to: 82;
+    }
+  }
+  .hidden-tag + .hidden-tag + & {
+    --from: 24;
+    --to: 50;
+    & .drawn {
+      --from: 84;
+      --to: 98;
+    }
+  }
+}
+@keyframes come-out {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media screen {
+  [data-moves] {
+    & .band {
+      animation-name: come-in;
+      & svg {
+        animation-name: stand-still;
+      }
+    }
+    & .page-whole {
+      animation-name: press-whole;
+    }
+    & .page-pressed {
+      transform-origin: 50% 56.3%;
+      animation-name: press-pressed;
+    }
+    & .press-down {
+      animation-name: press-down;
+    }
+    & .press-up {
+      animation-name: press-up;
+    }
+    & .merge-left {
+      animation-name: merge-left;
+    }
+    & .merge-right {
+      animation-name: merge-right;
+    }
+    & .merge-middle {
+      animation-name: merge-middle;
+    }
+    & .pen {
+      transform: none;
+      offset: path(
+          'M58 142C60 108 66 90 78 90C96 90 90 118 66 118C84 116 96 118 98 134C102 118 108 116 108 130C110 140 118 134 120 118L120 104v2L122 160C126 134 130 118 142 116C156 116 152 138 132 134C152 138 166 130 190 122'
+        )
+        100% 0deg;
+      animation-name: write;
+      animation-timing-function: linear;
+    }
+    & .hidden-tag {
+      animation-name: come-out;
+    }
+  }
 }
 
 .tool-rows {
