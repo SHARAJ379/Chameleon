@@ -104,32 +104,6 @@
   display: none;
 }
 
-/* A card that Pip took: for the tongue to bring back, drawn around its own middle. */
-.taken-file {
-  position: absolute;
-  will-change: transform;
-  & > .file {
-    top: calc(var(--w) * -0.6);
-    left: calc(var(--w) * -0.5);
-    /* Small as soon as the tongue has it, so that it gets past the words on its way. */
-    animation: tree-shrink 150ms ease-in 240ms forwards;
-  }
-}
-@keyframes tree-shrink {
-  to {
-    scale: 0.4;
-  }
-}
-.hanging[data-state='taken'] {
-  & .file {
-    visibility: hidden;
-  }
-  & .stem {
-    scale: 1 0.3;
-    transition: scale 240ms var(--ease);
-  }
-}
-
 /* Everything here moves without a new layout, and nothing does with reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   .hanging {
@@ -153,9 +127,6 @@
   /* Out of sight, in a hidden tab, and while there is a file: stopped. */
   .file-tree[data-still] .hanging {
     animation-play-state: paused;
-  }
-  .hanging[data-state='new'] > .swing {
-    animation: tree-drop 560ms both;
   }
   .file-tree[data-still] .swing {
     animation: none;

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAppearance, type Skin } from '@/ui/appearance.ts';
-import type { Point, Snack } from '@/ui/mascot/pip-motion.ts';
 import { Bark } from '../home/bark.tsx';
 import { useConverter } from './store.ts';
 import { TreeMotion } from './tree-motion.ts';
@@ -40,14 +39,8 @@ const WOOD = {
   ],
 } as const;
 
-/** The tree on the page, for Pip to eat from. */
-let motion: TreeMotion | null = null;
-
 /** Whether it has grown already. It does that once each time that the site is opened. */
 let grown = false;
-
-/** A card for Pip, if there is one that he can get from there. */
-export const offerCard = (mouth: Point): Snack | null => motion?.offer(mouth) ?? null;
 
 export function FileTree() {
   const tree = useRef<HTMLDivElement>(null);
@@ -56,8 +49,7 @@ export function FileTree() {
   useEffect(() => {
     if (tree.current === null) return;
     grown = true;
-    const mine = new TreeMotion(tree.current, useAppearance.getState().skin);
-    motion = mine;
+    const mine = new TreeMotion(tree.current);
     // Still while a file is held or being caught, when every frame counts, and once files are added.
     const hush = () => {
       mine.hush(useConverter.getState().items.length > 0 || useAppearance.getState().worn !== null);
@@ -73,7 +65,6 @@ export function FileTree() {
     return () => {
       for (const stop of stops) stop();
       mine.destroy();
-      motion = null;
     };
   }, []);
 

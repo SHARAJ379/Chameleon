@@ -1,5 +1,4 @@
-import { SKINS, type Skin } from '@/ui/appearance.ts';
-import type { Point, Snack } from '@/ui/mascot/pip-motion.ts';
+import type { Skin } from '@/ui/appearance.ts';
 
 interface Card {
   /** Fixed to the wood at its top. CSS makes it sway. */
@@ -7,9 +6,8 @@ interface Card {
   /** Turns around the same place, by what the pointer does. */
   readonly swing: HTMLElement;
   readonly file: HTMLElement;
-  readonly label: HTMLElement;
-  /** The color it came with. One that Pip has swapped has none of its own, but the format's. */
-  own: string | undefined;
+  /** The color it came with. */
+  readonly own: string | undefined;
   /** In degrees, and in degrees per second. */
   turn: number;
   speed: number;
@@ -20,8 +18,7 @@ const STIFFNESS = 42;
 const DAMPING = 2.6;
 const FURTHEST = 6;
 
-/** Milliseconds: from being taken to the next card, and how a new color goes from card to card. */
-const REGROW = 1050;
+/** Milliseconds: how a new color goes from card to card. */
 const STEP = 85;
 const WORN = 460;
 
@@ -29,11 +26,10 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const still = () => reducedMotion.matches;
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
-/** Moves the files on the branch, and gives Pip one now and then. It only runs while one moves. */
+/** Moves the files on the branch. It only runs while one moves. */
 export class TreeMotion {
   readonly #tree: HTMLElement;
   readonly #cards: Card[];
-  #skin: Skin;
   #quiet = false;
   #visible = true;
   readonly #sight: IntersectionObserver;
@@ -44,19 +40,16 @@ export class TreeMotion {
   #wind = 0;
   #places = new Map<Card, DOMRect>();
   #measured = 0;
-  #eaten: Card | null = null;
   readonly #timers = new Set<ReturnType<typeof setTimeout>>();
   readonly #wave = new Set<ReturnType<typeof setTimeout>>();
 
-  constructor(tree: HTMLElement, skin: Skin) {
+  constructor(tree: HTMLElement) {
     this.#tree = tree;
-    this.#skin = skin;
     this.#cards = [...tree.querySelectorAll<HTMLElement>('.hanging')].flatMap((hanging) => {
       const swing = hanging.querySelector<HTMLElement>('.swing');
       const file = hanging.querySelector<HTMLElement>('.file');
-      const label = hanging.querySelector('b');
-      if (swing === null || file === null || label === null) return [];
-      return [{ hanging, swing, file, label, own: file.dataset['skin'], turn: 0, speed: 0 }];
+      if (swing === null || file === null) return [];
+      return [{ hanging, swing, file, own: file.dataset['skin'], turn: 0, speed: 0 }];
     });
     this.#sight = new IntersectionObserver(([entry]) => {
       this.#visible = entry?.isIntersecting ?? false;
@@ -65,7 +58,7 @@ export class TreeMotion {
     this.#sight.observe(tree);
     document.addEventListener('visibilitychange', this.#update);
     addEventListener('pointermove', this.#pointed, { passive: true });
-    // It has grown by then, and a card that Pip swaps later drops in with the same movement.
+    // It has grown by then.
     this.#later(1200, () => {
       delete tree.dataset['grow'];
     });
@@ -79,7 +72,6 @@ export class TreeMotion {
 
   /** The color of a newly chosen format goes through the cards, from Pip's side to the end. */
   wear(skin: Skin): void {
-    this.#skin = skin;
     for (const timer of this.#wave) clearTimeout(timer);
     this.#wave.clear();
     const cards = this.#cards.filter(({ own }) => own !== 'paper');
@@ -89,8 +81,7 @@ export class TreeMotion {
     }
     cards.reverse().forEach((card, index) => {
       const put = () => {
-        if (card.own === undefined) this.#dress(card);
-        else card.file.dataset['skin'] = skin;
+        card.file.dataset['skin'] = skin;
         this.#push(card, 26);
       };
       this.#later(index * STEP, put, this.#wave);
@@ -102,21 +93,6 @@ export class TreeMotion {
         this.#wave,
       );
     });
-  }
-
-  /** A picture that Pip can get from here without passing over a word. */
-  offer(mouth: Point): Snack | null {
-    if (this.#resting()) return null;
-    const free = this.#cards.filter(
-      (card) =>
-        card.own !== 'paper' &&
-        card.hanging.dataset['state'] === undefined &&
-        this.#reachable(card, mouth),
-    );
-    const others = free.filter((card) => card !== this.#eaten);
-    const from = others.length > 0 ? others : free;
-    const card = from[Math.floor(Math.random() * from.length)];
-    return card === undefined ? null : { seen: card.file, take: () => this.#take(card) };
   }
 
   destroy(): void {
@@ -155,64 +131,9 @@ export class TreeMotion {
     among.add(timer);
   }
 
-  /** Its own color, or the format's and its name. */
+  /** Back to its own color. */
   #dress(card: Card): void {
-    card.file.dataset['skin'] = card.own ?? this.#skin;
-    if (card.own !== undefined) return;
-    card.label.dataset['label'] = SKINS.find(({ id }) => id === this.#skin)?.label ?? '';
-  }
-
-  /** What the tongue brings back: the card as it hangs there, drawn around its own middle. */
-  #take(card: Card): HTMLElement {
-    this.#eaten = card;
-    const taken = document.createElement('div');
-    taken.className = 'taken-file';
-    taken.style.setProperty('--w', getComputedStyle(this.#tree).getPropertyValue('--w'));
-    const copy = card.file.cloneNode(true) as HTMLElement;
-    const sway = Number.parseFloat(getComputedStyle(card.hanging).rotate) || 0;
-    copy.style.rotate = `${String(sway + card.turn)}deg`;
-    taken.append(copy);
-    card.hanging.dataset['state'] = 'taken';
-    // Whatever happens to that one, another takes its place.
-    this.#later(REGROW, () => {
-      card.own = undefined;
-      this.#dress(card);
-      card.hanging.dataset['state'] = 'new';
-      this.#push(card, -30);
-      this.#later(700, () => {
-        delete card.hanging.dataset['state'];
-      });
-    });
-    return taken;
-  }
-
-  #reachable(card: Card, mouth: Point): boolean {
-    const box = card.file.getBoundingClientRect();
-    const [w, h] = [box.width / 2, box.height / 2];
-    if (w === 0 || box.top < 0 || box.bottom > innerHeight || box.right > innerWidth) return false;
-    const words = [...(this.#tree.parentElement?.querySelectorAll('h1, p') ?? [])].flatMap(
-      (text) => {
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        return [...range.getClientRects()];
-      },
-    );
-    const from = { x: box.left + w, y: box.top + h };
-    for (let way = 0; way <= 1; way += 0.05) {
-      const x = from.x + (mouth.x - from.x) * way;
-      const y = from.y + (mouth.y - from.y) * way;
-      // As small as it is by then, or smaller: see .taken-file in file-tree.css.
-      const size = Math.max(0.4, 1 - way * 3);
-      const covers = words.some(
-        (word) =>
-          x + w * size > word.left &&
-          x - w * size < word.right &&
-          y + h * size > word.top &&
-          y - h * size < word.bottom,
-      );
-      if (covers) return false;
-    }
-    return true;
+    card.file.dataset['skin'] = card.own;
   }
 
   /** A finger that moves is scrolling. */
