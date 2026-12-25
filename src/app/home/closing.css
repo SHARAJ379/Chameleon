@@ -24,6 +24,52 @@
     margin: 0 auto calc(var(--sleeper) * -72 / 640 - var(--nap) * 0.2) 1.5rem;
   }
 }
+/* Chin down and eyes shut. Awake, he lifts his head and opens one eye after the other. */
+.nap-head {
+  transform: translate(2px, 44px) rotate(-13deg);
+  transform-origin: 190px 256px;
+  transition: transform 1100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.nap {
+  & :is([data-part='leftEye'], [data-part='rightEye']) {
+    opacity: 0;
+    transform: scale(1, 0.05);
+    transition:
+      transform 700ms ease-in,
+      opacity 1ms 700ms;
+  }
+  & :is([data-part='leftLid'], [data-part='rightLid']) {
+    transition: opacity 1ms 700ms;
+  }
+  & :is([data-part='leftPupil'], [data-part='rightPupil']) {
+    transform: translate(calc(var(--look-x, 0) * 11px), calc(var(--look-y, 0) * 11px));
+    transition: transform 220ms var(--ease);
+  }
+  /* The two eyes never move alike. */
+  & [data-part='rightPupil'] {
+    transition-duration: 550ms;
+  }
+  &[data-awake] {
+    & .nap-head {
+      transform: translate(4px, 24px) rotate(-4deg);
+      transition: transform 450ms cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+    & :is([data-part='leftEye'], [data-part='rightEye']) {
+      opacity: 1;
+      transform: none;
+      transition:
+        transform 220ms var(--ease),
+        opacity 1ms;
+    }
+    & :is([data-part='leftLid'], [data-part='rightLid']) {
+      opacity: 0;
+      transition: opacity 1ms;
+    }
+    & :is([data-part='leftEye'], [data-part='leftLid']) {
+      transition-delay: 160ms;
+    }
+  }
+}
 .long-limb {
   position: relative;
   margin-right: calc(var(--gutter) * -1);

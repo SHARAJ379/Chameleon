@@ -1,4 +1,5 @@
-import { CircleCheck, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
+import { useRef } from 'react';
 import { Link } from 'react-router';
 import { cycleOf } from '@/presets/cycle.ts';
 import { PRESETS } from '@/presets/index.ts';
@@ -7,6 +8,7 @@ import { Limb, Perched } from './branch.tsx';
 import './exams.css';
 import { Face } from './face.tsx';
 import { Ground } from './ground.tsx';
+import { useMovingPictures } from './use-moving-pictures.ts';
 
 /** The exams on show, in this order, each with one of its presets. */
 const SHOWN = (
@@ -32,6 +34,8 @@ const EXAMPLE = PRESETS.find(({ id }) => id === 'ibps-photo');
 const RESULT = 27.9;
 
 export function Exams() {
+  const example = useRef<HTMLDivElement>(null);
+  useMovingPictures(example);
   return (
     <Ground id="exam-heading" color="avif" pattern="scales">
       <div className="exams">
@@ -74,15 +78,15 @@ export function Exams() {
             Requirements change every cycle. Always confirm with the official notification.
           </p>
         </div>
-        <div className="exam-example">
-          <div className="exam-crop" aria-hidden="true">
+        <div className="exam-example" ref={example}>
+          <div className="exam-crop moving-picture" aria-hidden="true">
             <svg viewBox="0 0 560 520" preserveAspectRatio="xMidYMin slice">
               <rect width="560" height="520" fill="#eef1ee" />
               <g transform="translate(80 20)">
                 <Face />
               </g>
             </svg>
-            <i>
+            <i className="moves">
               <b />
               <b />
               <b />
@@ -105,7 +109,7 @@ function Checklist({ preset: { name, pixels, sizeKB } }: { preset: (typeof PRESE
     ['Color: Pass.', '', ''],
   ] as const;
   return (
-    <div className="exam-checks">
+    <div className="exam-checks moving-picture">
       <p className="exam-checks-title">
         {/* What is in brackets stays in one piece. */}
         {name.split(/(\(.+?\))/).map((part) => (
@@ -117,14 +121,14 @@ function Checklist({ preset: { name, pixels, sizeKB } }: { preset: (typeof PRESE
       {/* From nothing to 100 KB. */}
       <div className="exam-scale" aria-hidden="true">
         <i style={{ left: `${String(min)}%`, right: `${String(100 - max)}%` }} />
-        <b style={{ left: `${String(RESULT)}%` }} />
+        <b className="moves" style={{ left: `${String(RESULT)}%` }} />
         <span style={{ left: `${String(min)}%` }}>{min}</span>
         <span style={{ left: `${String(max)}%` }}>{unbroken(`${String(max)} KB`)}</span>
       </div>
       <ul>
         {checks.map(([label, value, rule]) => (
           <li key={label}>
-            <CircleCheck className="size-5 shrink-0 translate-y-0.5" aria-hidden="true" />
+            <Tick />
             <span>
               <b>{label}</b> {unbroken(value)} <small>{unbroken(rule)}</small>
             </span>
@@ -132,5 +136,24 @@ function Checklist({ preset: { name, pixels, sizeKB } }: { preset: (typeof PRESE
         ))}
       </ul>
     </div>
+  );
+}
+
+/** The check mark of the rest of the app, with a tick that can be drawn. */
+function Tick() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0 translate-y-0.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path className="drawn moves" pathLength="1" d="M8 12l2.5 2.5L16 9" />
+    </svg>
   );
 }

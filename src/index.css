@@ -398,6 +398,53 @@
       border-radius: 50%;
     }
   }
+  /* The tongue that gets the cloud is beside the drawing, in the same coordinates. */
+  .pip-stage > .pip-overlay {
+    z-index: auto;
+    overflow: visible;
+  }
+  /* It is caught beside his mouth. On a small screen it comes down between the words and his head,
+     where there is just enough room, and on a wide one from the left. All in widths of the drawing. */
+  .pip-cloud {
+    --cloud: 0.2;
+    --x: 0.03;
+    --from-x: 0;
+    --from-y: -0.42;
+    position: absolute;
+    left: calc(var(--pip) * (var(--x) - var(--cloud) / 2));
+    top: calc(var(--pip) * (0.56 - var(--cloud) * 0.35));
+    width: calc(var(--pip) * var(--cloud));
+    visibility: hidden;
+    @media (width >= 64rem) {
+      --cloud: 0.25;
+      --x: -0.3;
+      --from-x: -0.6;
+      --from-y: 0;
+    }
+    &:is([data-state='drifting'], [data-state='caught']) {
+      visibility: visible;
+    }
+    &[data-state='drifting'] {
+      animation: drift 1900ms cubic-bezier(0.3, 0.3, 0.5, 1) both;
+      & > svg {
+        animation: bob 950ms ease-in-out infinite alternate;
+      }
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translate(calc(var(--pip) * var(--from-x)), calc(var(--pip) * var(--from-y)));
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+  @keyframes bob {
+    to {
+      transform: translateY(-9%);
+    }
+  }
   /* A page with a folded corner and two lines of text. */
   .pip-file {
     position: absolute;

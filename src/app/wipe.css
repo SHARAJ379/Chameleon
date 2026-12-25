@@ -1,0 +1,50 @@
+/* One sheet of color. wipe.tsx moves it. */
+.wipe {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  & > i {
+    position: absolute;
+    /* Its sides are slanted, and straight on every shape of screen. The top and bottom are a tenth of
+       the height further left or right than the middle, so it is wider than the screen by that. */
+    inset: 0 -12vh;
+    background: var(--sheet);
+    border-left: 4vh solid color-mix(in oklab, var(--sheet), var(--stripe, #10231b) 26%);
+    /* Out of sight. */
+    transform: translateX(-100%) skewX(-12deg);
+  }
+  /* The colors of the tiles on the home page, and in the dark, of its sections. */
+  & > [data-category='Convert'] {
+    --sheet: oklch(0.78 0.165 150);
+    --deep: 0.07 155;
+  }
+  & > [data-category='Optimize'] {
+    --sheet: oklch(0.81 0.15 74);
+    --deep: 0.075 66;
+  }
+  & > [data-category='Organize'] {
+    --sheet: oklch(0.77 0.12 228);
+    --deep: 0.07 232;
+  }
+  & > [data-category='Edit'] {
+    --sheet: oklch(0.75 0.155 352);
+    --deep: 0.09 352;
+  }
+  & > [data-category='Security'] {
+    --sheet: oklch(0.24 0.034 160);
+    --deep: 0.028 145;
+    --stripe: white;
+  }
+}
+[data-theme='dark'] .wipe > i {
+  --sheet: oklch(0.4 var(--deep));
+  --stripe: white;
+}
+/* Its colors would be replaced here, and with them its point. */
+@media (forced-colors: active) {
+  .wipe {
+    display: none;
+  }
+}
