@@ -25,8 +25,8 @@ addEventListener(
 /**
  * From one tool to the next, a sheet in the color of its category is over the new page from its first
  * frame on, and sweeps off it. The page is there all the time: nothing waits for this, and taps go
- * through it. The view transitions of browsers can't do that. While they prepare, and in some
- * browsers until they end, a tap is lost.
+ * through it. The view transitions of browsers can hide a page like this too, but lose taps: Chromium
+ * all along, Firefox while it gets ready, and WebKit while it runs.
  */
 export function Wipe() {
   const sheet = useRef<HTMLElement>(null);
