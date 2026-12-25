@@ -23,6 +23,8 @@ async function drag(page: Page, type: 'dragover' | 'drop', x: number, y: number)
 
 /** Notes whether the tongue is ever shown. It is gone again in half a second. */
 async function watchForTongue(page: Page): Promise<() => Promise<boolean>> {
+  // A test can pick a file before Pip is there to catch it. The rest of the page comes after him.
+  await expect(page.getByRole('heading', { name: 'Open source' })).toBeAttached();
   await page.evaluate(() => {
     new MutationObserver((changes) => {
       const added = changes.flatMap((change) => [...change.addedNodes]);
