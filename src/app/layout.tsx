@@ -9,6 +9,7 @@ import { REPO_URL } from './links.ts';
 import { titleFor } from './site.ts';
 import { ToolMenu } from './tool-menu.tsx';
 import { UpdateMessage } from './update-message.tsx';
+import { Wipe } from './wipe.tsx';
 
 export function Layout() {
   const main = useRef<HTMLElement>(null);
@@ -46,6 +47,7 @@ export function Layout() {
       </main>
       <Footer atHome={pathname === '/'} />
       <UpdatePrompt />
+      <Wipe />
       <Announcer />
     </div>
   );

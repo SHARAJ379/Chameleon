@@ -3,7 +3,10 @@ import { Head } from './pip.tsx';
 
 const CLOSED = frame({ ...IDLE, shut: 1, smile: 15, wide: 30 });
 
-/** Pip curled up along a branch, chin down, with the tail around the front. The branch is at 300. */
+/**
+ * Pip curled up along a branch, chin down, with the tail around the front. The branch is at 300. The
+ * stylesheet of the page puts the head in its place, and opens the eyes.
+ */
 export function PipAsleep({ className }: { className?: string }) {
   return (
     <svg
@@ -29,7 +32,7 @@ export function PipAsleep({ className }: { className?: string }) {
         <path className="pip-skin" d={TAIL.ribbon} />
         <path className="pip-dark" d={TAIL.stripes} />
       </g>
-      <g transform="translate(2 44) rotate(-13 190 256)">
+      <g className="nap-head">
         <Head parts={CLOSED} />
       </g>
       {/* One hand under the chin, one that hangs. */}

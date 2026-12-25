@@ -3,7 +3,7 @@ import { expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const SCENE = 'src/engine/fixtures/scene.png';
 const panel = (page: Page) => page.locator('.drop-panel');
-const drawing = (page: Page) => page.getByTestId('pip').locator('svg');
+const drawing = (page: Page) => page.getByTestId('pip').locator('> svg');
 const small = (page: Page) => page.getByTestId('pip-result').locator('svg');
 
 /** Holds or drops a JPG somewhere on the page. */
@@ -184,6 +184,9 @@ async function openStill(page: Page): Promise<void> {
   await page.goto('/');
   await expect(drawing(page)).toBeVisible();
   await page.clock.pauseAt(60_000);
+  // The cloud comes and goes first. With reduced motion there is none.
+  await page.clock.runFor(4000);
+  await expect(page.locator('.pip-cloud')).toBeHidden();
   expect(await gaze(page)).toEqual(AT_REST);
 }
 
@@ -269,6 +272,134 @@ const wave = async (page: Page) => {
     await page.clock.runFor(60);
   }
 };
+
+const cloud = (page: Page) => page.locator('.pip-cloud');
+
+test('once, an upload drifts by as a cloud, the eyes go with it, and the tongue gets it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(cloud(page)).toHaveAttribute('data-state', 'drifting');
+  await expect(cloud(page)).toBeVisible();
+  // It comes from the left here. Both eyes find it, each in its own time.
+  await expect.poll(async () => (await gaze(page)).every(({ x }) => x < -5)).toBe(true);
+  // The headline and everything else is there already, and can be used.
+  await page.getByText('JPG', { exact: true }).first().click();
+  await expect(page.getByRole('radio', { name: 'JPG' })).toBeChecked();
+
+  // For less than half a second, so this looks in every frame.
+  await page.waitForFunction(() => document.querySelector('.pip-stage .pip-tongue') !== null);
+  await expect(cloud(page)).toHaveAttribute('data-state', 'gone');
+  await expect(cloud(page)).toBeHidden();
+  await expect(page.locator('.pip-tongue')).toHaveCount(0);
+  await expect(drawing(page)).not.toHaveAttribute('data-busy');
+
+  // Not again after a visit to another tool, and nothing is stored to remember that.
+  await page.getByRole('button', { name: 'All tools' }).click();
+  await page.getByRole('link', { name: 'Merge PDF' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: /merge/i })).toBeVisible();
+  await page.goBack();
+  await expect(drawing(page)).toBeVisible();
+  await page.waitForTimeout(2000);
+  expect(await cloud(page).getAttribute('data-state')).toBeNull();
+  await expect(cloud(page)).toBeHidden();
+  const stored = () => [localStorage.length, sessionStorage.length, document.cookie];
+  expect(await page.evaluate(stored)).toEqual([0, 0, '']);
+});
+
+for (const [width, height] of [
+  [320, 640],
+  [360, 740],
+  [390, 844],
+  [430, 932],
+  [540, 800],
+  [768, 1024],
+  [1024, 768],
+  [1440, 900],
+] as const) {
+  test(`the cloud and the tongue touch no words at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(drawing(page)).toBeVisible();
+    const { frames, touched } = await page.evaluate(async () => {
+      const cloud = document.querySelector<HTMLElement>('.pip-cloud');
+      if (cloud === null) throw new Error('no cloud');
+      const words = () => {
+        const found: [string, DOMRect][] = [];
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let node = walk.nextNode(); node !== null; node = walk.nextNode()) {
+          if (node.textContent?.trim() === '') continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const box of range.getClientRects()) found.push([node.textContent ?? '', box]);
+        }
+        for (const one of document.querySelectorAll('a, button, input')) {
+          found.push([one.outerHTML.slice(0, 80), one.getBoundingClientRect()]);
+        }
+        return found.filter(([, box]) => box.width > 1 && box.top < innerHeight);
+      };
+      const touched = new Set<string>();
+      let frames = 0;
+      while (cloud.dataset['state'] !== 'gone') {
+        await new Promise(requestAnimationFrame);
+        if (cloud.dataset['state'] === undefined) continue;
+        frames++;
+        const parts = document.querySelectorAll('.pip-cloud > svg, .pip-stage .pip-tongue > *');
+        const boxes = [...parts].map((part) => part.getBoundingClientRect());
+        for (const [text, box] of words()) {
+          const near = boxes.some(
+            (part) =>
+              box.left < part.right &&
+              box.right > part.left &&
+              box.top < part.bottom &&
+              box.bottom > part.top,
+          );
+          if (near) touched.add(text);
+        }
+        if (document.documentElement.scrollWidth > innerWidth) touched.add('sideways scrolling');
+      }
+      return { frames, touched: [...touched] };
+    });
+    expect(frames).toBeGreaterThan(20);
+    expect(touched).toEqual([]);
+  });
+}
+
+test('a file chases the cloud away', async ({ page }) => {
+  await page.goto('/');
+  await expect(cloud(page)).toHaveAttribute('data-state', 'drifting');
+  await drag(page, 'dragover', 200, 500);
+  await expect(cloud(page)).toHaveAttribute('data-state', 'gone');
+  await expect(cloud(page)).toBeHidden();
+  await expect(panel(page)).toHaveAttribute('data-skin', 'jpg');
+  await drag(page, 'drop', 200, 500);
+  await expect(page.locator('.pip-file')).toBeAttached();
+  await expect(page.getByRole('listitem').filter({ hasText: 'holiday.jpg' })).toBeVisible();
+  await expect(page.locator('.pip-overlay')).toHaveCount(0);
+});
+
+test('the cloud waits until Pip can be seen, and stays away with reduced motion', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Open source' })).toBeAttached();
+  await page.evaluate(() => {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+  });
+  await page.waitForTimeout(1500);
+  expect(await cloud(page).getAttribute('data-state')).toBeNull();
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await expect(cloud(page)).toHaveAttribute('data-state', 'drifting', { timeout: 6000 });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(drawing(page)).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await cloud(page).getAttribute('data-state')).toBeNull();
+  await expect(cloud(page)).toBeHidden();
+});
 
 test('nothing is drawn for a pointer when Pip can’t be seen', async ({ page }) => {
   await openStill(page);
@@ -525,6 +656,40 @@ test('following the pointer stays smooth on a CPU slowed six times', async ({
   console.log(report);
   info.annotations.push({ type: 'performance', description: report });
   expect(Math.min(...p95)).toBeLessThan(34);
+});
+
+test('the cloud drifts and is caught smoothly on a CPU slowed six times', async ({
+  page,
+  browserName,
+}, info) => {
+  test.skip(browserName !== 'chromium', 'CPU throttling is a Chromium feature');
+  // Saved for offline use beforehand, so that only the page itself is measured.
+  await page.goto('/');
+  await waitUntilSavedOffline(page);
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const p95: number[] = [];
+  for (let round = 0; round < 3; round++) {
+    await page.reload();
+    const lengths = await page.evaluate(async () => {
+      const frame = () => new Promise<number>((done) => requestAnimationFrame(done));
+      const state = () => document.querySelector<HTMLElement>('.pip-cloud')?.dataset['state'];
+      while (state() === undefined) await frame();
+      const lengths: number[] = [];
+      let last = await frame();
+      while (state() !== 'gone') {
+        const now = await frame();
+        lengths.push(now - last);
+        last = now;
+      }
+      return lengths.sort((a, b) => a - b);
+    });
+    p95.push(lengths[Math.floor((lengths.length - 1) * 0.95)] ?? 0);
+  }
+  const report = `6x CPU, cloud: p95 ${p95.map((ms) => ms.toFixed(1)).join(', ')}ms`;
+  console.log(report);
+  info.annotations.push({ type: 'performance', description: report });
+  expect(Math.min(...p95)).toBeLessThan(51);
 });
 
 test('catching a file stays smooth on a CPU slowed six times', async ({

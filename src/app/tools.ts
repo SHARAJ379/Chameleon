@@ -156,6 +156,12 @@ export const TOOLS: readonly Tool[] = [
   },
 ];
 
+/** The tool that an address belongs to. The address of a preset belongs to the presets. */
+export function toolAt(pathname: string): Tool | undefined {
+  const first = pathname.split('/')[1];
+  return TOOLS.find(({ path }) => path === first);
+}
+
 /** What matches a search, by name, category, words and description. An empty search matches all. */
 export function search(tools: readonly Tool[], query: string): Tool[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
