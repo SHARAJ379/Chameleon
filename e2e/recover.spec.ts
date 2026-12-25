@@ -205,6 +205,8 @@ test.describe('when part of the app is missing', () => {
     await page.getByTestId('file-input').setInputFiles('src/engine/fixtures/scene.jpg');
     await openMerge(page);
     await expect(message(page)).toBeVisible();
+    // The lower part of the home page comes a moment later. Before that, its end isn't the end.
+    await expect(page.getByRole('heading', { name: 'Questions' })).toBeAttached();
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
