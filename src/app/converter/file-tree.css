@@ -40,8 +40,14 @@
   transform-origin: 0 0;
   rotate: var(--tilt);
 }
+/* Its own layer, so that a card that swings is not drawn again. */
+.swing {
+  transform-origin: 0 0;
+  will-change: transform;
+}
 .stem {
   position: absolute;
+  transform-origin: 50% 0;
   left: calc(var(--stalk) / -2);
   width: var(--stalk);
   height: calc(var(--stem) * 1px + 3px);
@@ -60,6 +66,7 @@
   padding: calc(var(--w) * 0.09);
   background: var(--skin);
   color: var(--on-skin);
+  transition: background-color 220ms var(--ease);
   border-radius: calc(var(--w) * 0.26) calc(var(--w) * 0.07);
   box-shadow: 0 0 0 var(--line) #10231b;
   & > svg {
@@ -73,6 +80,9 @@
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.01em;
+    &::after {
+      content: attr(data-label);
+    }
   }
   &[data-skin='paper'] {
     --skin-lightness: 0.985;
@@ -92,6 +102,143 @@
 }
 .leaf-3 {
   display: none;
+}
+
+/* A card that Pip took: for the tongue to bring back, drawn around its own middle. */
+.taken-file {
+  position: absolute;
+  will-change: transform;
+  & > .file {
+    top: calc(var(--w) * -0.6);
+    left: calc(var(--w) * -0.5);
+    /* Small as soon as the tongue has it, so that it gets past the words on its way. */
+    animation: tree-shrink 150ms ease-in 240ms forwards;
+  }
+}
+@keyframes tree-shrink {
+  to {
+    scale: 0.4;
+  }
+}
+.hanging[data-state='taken'] {
+  & .file {
+    visibility: hidden;
+  }
+  & .stem {
+    scale: 1 0.3;
+    transition: scale 240ms var(--ease);
+  }
+}
+
+/* Everything here moves without a new layout, and nothing does with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .hanging {
+    animation: tree-sway 3.4s ease-in-out -1s infinite alternate;
+  }
+  .hanging-png {
+    animation-duration: 4.1s;
+  }
+  .hanging-heic {
+    animation-duration: 3.7s;
+    animation-delay: -2.6s;
+  }
+  .hanging-pdf {
+    animation-duration: 4.4s;
+    animation-delay: -3.5s;
+  }
+  .hanging-webp {
+    animation-duration: 3.1s;
+    animation-delay: -2.1s;
+  }
+  /* Out of sight, in a hidden tab, and once there are files. */
+  .file-tree[data-still] .hanging {
+    animation-play-state: paused;
+  }
+  .hanging[data-state='new'] > .swing {
+    animation: tree-drop 560ms both;
+  }
+  .file-tree[data-still] .swing {
+    animation: none;
+  }
+  /* Once, in less than a second: the branch comes in from the edge, and the rest pops out of it. */
+  .file-tree[data-grow] {
+    /* The bough slides in above the words. The twigs hang down among them, so they only appear. */
+    & .wood :is(.bark, .grain):not(.twig) {
+      animation: tree-reach 420ms cubic-bezier(0.15, 0.75, 0.3, 1) both;
+    }
+    & .wood .twig {
+      animation: tree-appear 220ms ease-out 320ms both;
+    }
+    & .swing {
+      animation: tree-drop 420ms 360ms both;
+    }
+    & .hanging-png > .swing {
+      animation-delay: 410ms;
+    }
+    & .hanging-jpg > .swing {
+      animation-delay: 460ms;
+    }
+    & .hanging-pdf > .swing {
+      animation-delay: 500ms;
+    }
+    & .hanging-webp > .swing {
+      animation-delay: 540ms;
+    }
+    & > .leaf {
+      animation: tree-leaf 300ms var(--spring) 400ms both;
+    }
+    & > .leaf-1 {
+      animation-delay: 500ms;
+    }
+  }
+}
+@keyframes tree-ripple {
+  from {
+    transform: scale(0.08);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@keyframes tree-sway {
+  from {
+    rotate: calc(var(--tilt) - 1.3deg);
+  }
+  to {
+    rotate: calc(var(--tilt) + 1.3deg);
+  }
+}
+@keyframes tree-drop {
+  from {
+    scale: 0.5 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+  }
+  45% {
+    scale: 0.95 1.14;
+  }
+  70% {
+    scale: 1.02 0.96;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes tree-reach {
+  from {
+    transform: translateX(min(100vw, 60rem));
+  }
+}
+@keyframes tree-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tree-leaf {
+  from {
+    scale: 0;
+  }
 }
 
 @media (width < 350px) {
@@ -128,65 +275,34 @@
     scale: 0.36;
   }
 }
-@media (350px <= width < 640px) {
-  .wood > .wood-phone {
-    display: block;
-  }
-  .hanging-jpg {
-    display: block;
-    --x: 40;
-    --y: 5;
-    --stem: 16;
-    --tilt: 3deg;
-  }
-  .hanging-webp {
-    display: block;
-    --x: 4;
-    --y: 5;
-    --stem: 28;
-    --tilt: -3deg;
+/* There is room beside the headline here, but only for cards too small to read. */
+@media (350px <= width < 400px) {
+  .file-tree {
+    --trunk: 7px;
   }
   .leaf-1 {
-    --x: 50;
-    --y: 8;
-    rotate: 46deg;
-    scale: 0.26;
+    --x: 48;
+    --y: 7;
+    rotate: 24deg;
+    scale: 0.52;
   }
   .leaf-2 {
-    --x: 24;
-    --y: 2;
-    rotate: 66deg;
-    scale: 0.28;
+    --x: 27;
+    --y: 3;
+    rotate: 72deg;
+    scale: 0.5;
+  }
+  .leaf-3 {
+    display: block;
+    --x: 12;
+    --y: 8;
+    rotate: -58deg;
+    scale: 0.62;
   }
 }
-@media (350px <= width < 375px) {
-  .file-tree {
-    --w: 28px;
-  }
-}
-@media (375px <= width < 400px) {
-  .file-tree {
-    --w: 35px;
-  }
-  .hanging-jpg {
+@media (350px <= width < 480px) {
+  .wood > .wood-phone {
     display: block;
-    --x: 50;
-    --y: 6;
-    --stem: 17;
-    --tilt: 3deg;
-  }
-  .hanging-webp {
-    display: block;
-    --x: 8;
-    --y: 5;
-    --stem: 30;
-    --tilt: -3deg;
-  }
-  .leaf-1 {
-    --x: 66;
-    --y: 11;
-    rotate: 46deg;
-    scale: 0.36;
   }
 }
 @media (400px <= width < 480px) {
@@ -208,9 +324,15 @@
     --tilt: -3deg;
   }
   .leaf-1 {
-    --x: 66;
-    --y: 11;
+    --x: 50;
+    --y: 8;
     rotate: 46deg;
+    scale: 0.4;
+  }
+  .leaf-2 {
+    --x: 24;
+    --y: 2;
+    rotate: 66deg;
     scale: 0.4;
   }
 }
@@ -470,7 +592,7 @@
     display: block;
     --x: 436;
     --y: 188;
-    --stem: 36;
+    --stem: 30;
     --tilt: 3deg;
   }
   .hanging-webp {
@@ -515,7 +637,23 @@
     0 0,
     27px 24px;
   mask-image: radial-gradient(ellipse 7rem 5rem at 100% 7.75rem, #000 30%, transparent);
+  overflow: hidden;
   pointer-events: none;
+  /* A ring of light that goes out through the scales. */
+  & > i {
+    position: absolute;
+    width: 24rem;
+    height: 24rem;
+    margin: -12rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      transparent 52%,
+      color-mix(in oklab, var(--skin), white 70%) 76%,
+      transparent
+    );
+    animation: tree-ripple 1100ms var(--ease) both;
+  }
   /* From here on "Drop pictures here." is one line, or two, or three: the scales start after it. */
   @media (width >= 400px) {
     mask-image: radial-gradient(ellipse 10rem 3.4rem at 100% 7.1rem, #000 35%, transparent);

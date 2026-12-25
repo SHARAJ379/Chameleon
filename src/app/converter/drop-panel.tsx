@@ -5,6 +5,7 @@ import { canSaveWebp, NO_WEBP } from '@/engine/support.ts';
 import { SKINS, useAppearance } from '@/ui/appearance.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { catchFile, fileGone, watchFile } from './pip-stage.tsx';
+import { useRipple } from './scales.tsx';
 import { LIMITS, useConverter } from './store.ts';
 
 /** The hero: a big place to drop files. Pip sits on top of it and catches them. */
@@ -18,6 +19,7 @@ export function DropPanel() {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const [scales, ripple] = useRipple();
 
   // Files can be dropped anywhere on the page. Beside the panel they would otherwise open in the
   // tab, losing the work there.
@@ -71,8 +73,10 @@ export function DropPanel() {
       data-over={over}
       data-skin={worn ?? undefined}
       className="drop-panel leaf-lg relative bg-primary text-on-skin"
+      onPointerMove={ripple}
+      onPointerUp={ripple}
     >
-      <span className="scales" aria-hidden="true" />
+      <span ref={scales} className="scales" aria-hidden="true" />
       <div className="relative grid gap-x-12 p-7 sm:p-12 lg:grid-cols-[1fr_auto] lg:items-end lg:p-16">
         <div>
           <h2 id="drop-heading" className="text-4xl leading-none sm:text-6xl">

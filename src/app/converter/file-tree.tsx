@@ -1,5 +1,9 @@
-import type { Skin } from '@/ui/appearance.ts';
+import { useEffect, useRef, useState } from 'react';
+import { useAppearance, type Skin } from '@/ui/appearance.ts';
+import type { Point, Snack } from '@/ui/mascot/pip-motion.ts';
 import { Bark } from '../home/bark.tsx';
+import { useConverter } from './store.ts';
+import { TreeMotion } from './tree-motion.ts';
 import './file-tree.css';
 
 /*
@@ -40,15 +44,51 @@ const WOOD = {
   ],
 } as const;
 
+/** The tree on the page, for Pip to eat from. */
+let motion: TreeMotion | null = null;
+
+/** Whether it has grown already. It does that once each time that the site is opened. */
+let grown = false;
+
+/** A card for Pip, if there is one that he can get from there. */
+export const offerCard = (mouth: Point): Snack | null => motion?.offer(mouth) ?? null;
+
 export function FileTree() {
+  const tree = useRef<HTMLDivElement>(null);
+  const [grows] = useState(() => !grown);
+
+  useEffect(() => {
+    if (tree.current === null) return;
+    grown = true;
+    const mine = new TreeMotion(tree.current, useAppearance.getState().skin);
+    motion = mine;
+    mine.hush(useConverter.getState().items.length > 0);
+    const stops = [
+      useConverter.subscribe(({ items }) => {
+        mine.hush(items.length > 0);
+      }),
+      useAppearance.subscribe(({ skin }, before) => {
+        if (skin !== before.skin) mine.wear(skin);
+      }),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+      mine.destroy();
+      motion = null;
+    };
+  }, []);
+
   return (
-    <div className="file-tree" aria-hidden="true">
+    <div ref={tree} className="file-tree" data-grow={grows ? '' : undefined} aria-hidden="true">
       {FILES.map(({ label, skin }) => (
         <div key={label} className={`hanging hanging-${label.toLowerCase()}`}>
-          <i className="stem" />
-          <div className="file" data-skin={skin}>
-            {skin === 'paper' ? <Page /> : <Picture />}
-            <b>{label}</b>
+          <div className="swing">
+            <i className="stem" />
+            <div className="file" data-skin={skin}>
+              {skin === 'paper' ? <Page /> : <Picture />}
+              {/* Set by CSS, so that decoration adds no words to the page. */}
+              <b data-label={label} />
+            </div>
           </div>
         </div>
       ))}

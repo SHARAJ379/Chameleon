@@ -28,6 +28,14 @@ interface Shot {
   started: number;
 }
 
+/** Something to eat now and then, only for show. */
+export interface Snack {
+  /** What the eyes follow until the tongue comes. */
+  readonly seen: HTMLElement;
+  /** Gives the tongue what it brings back, which is drawn around its own top left corner. */
+  readonly take: () => HTMLElement;
+}
+
 type Key = keyof Pose;
 type Spring = readonly [stiffness: number, damping: number];
 
@@ -66,6 +74,10 @@ const SWALLOW = 420;
 /** When the cloud comes, at the earliest, and how long it drifts until the tongue gets it. */
 const ARRIVAL = 900;
 const DRIFT = 1900;
+
+/** Between two snacks, at least and at most, and how long he looks at one first. */
+const HUNGER = [8000, 10_000] as const;
+const TEMPTED = 750;
 
 /** How long the eyes stay on the last place that the pointer was, and on a tap. */
 const POINTER = 2500;
@@ -108,6 +120,10 @@ export class PipMotion {
   /** An upload that is still to come, or on its way, and what to do once it comes. */
   #cloud: HTMLElement | null = null;
   #came: () => void = () => undefined;
+  #hungry: ReturnType<typeof setTimeout> | undefined;
+  #snack: Snack | null = null;
+  /** What the tongue is getting right now is only for show, so a file may interrupt that. */
+  #forShow = false;
 
   constructor(svg: SVGSVGElement) {
     this.#svg = svg;
@@ -239,12 +255,59 @@ export class PipMotion {
       overlay.className = 'pip-overlay';
       cloud.before(overlay);
       this.#overlay = overlay;
+      this.#forShow = true;
       this.#fetch(at, cloud, { x: box.left, y: box.top }, () => {
         cloud.dataset['state'] = 'gone';
         this.#cloud = null;
       });
     };
     this.#schedule([{ at: DRIFT, run: snap }]);
+  }
+
+  /** Every 8 to 10 seconds he may have one of these. The cloud comes first, and files always do. */
+  feed(offer: (mouth: Point) => Snack | null): void {
+    const [least, most] = HUNGER;
+    this.#hungry = setTimeout(
+      () => {
+        this.feed(offer);
+        if (this.#cloud !== null || this.#occupied() || still() || this.#hidden()) return;
+        const { left, top } = this.#where();
+        const [mouth, scale] = [mouthOf(IDLE), this.#scale()];
+        const snack = offer({
+          x: left + (mouth.x - VIEW.x) * scale,
+          y: top + (mouth.y - VIEW.y) * scale,
+        });
+        if (snack !== null) this.#snap(snack);
+      },
+      least + Math.random() * (most - least),
+    );
+  }
+
+  #snap(snack: Snack): void {
+    this.#svg.dataset['busy'] = '';
+    this.#snack = snack;
+    const snap = () => {
+      this.#snack = null;
+      this.#box = null;
+      if (this.#hidden()) {
+        this.#stopCatching();
+        this.#aim(IDLE);
+        return;
+      }
+      const [at, box] = [middleOf(snack.seen), this.#where()];
+      const thing = snack.take();
+      thing.style.left = px(at.x - box.left);
+      thing.style.top = px(at.y - box.top);
+      const overlay = document.createElement('div');
+      overlay.className = 'pip-overlay';
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.append(thing);
+      this.#svg.after(overlay);
+      this.#overlay = overlay;
+      this.#forShow = true;
+      this.#fetch(at, thing, { x: box.left, y: box.top }, () => undefined);
+    };
+    this.#schedule([{ at: TEMPTED, run: snap }]);
   }
 
   #hidden(): boolean {
@@ -254,7 +317,10 @@ export class PipMotion {
 
   /** Both eyes follow this place on the screen, each from where it is. Null goes back to rest. */
   look(at: Point | null): void {
-    if (this.#catching) return;
+    if (this.#catching) {
+      if (at === null || !this.#forShow) return;
+      this.#stopCatching();
+    }
     if (at === null) {
       this.#seen = 0;
       delete this.#svg.dataset['busy'];
@@ -263,6 +329,7 @@ export class PipMotion {
     }
     if (this.#seen === 0) this.#seen = performance.now();
     this.#shoo();
+    this.#snack = null;
     this.#plan = [];
     delete this.#svg.dataset['mood'];
     this.#svg.dataset['busy'] = '';
@@ -348,6 +415,7 @@ export class PipMotion {
         at: WIND_UP + SHOT + HOLD + PULL + SWALLOW,
         run: () => {
           this.#catching = false;
+          this.#forShow = false;
           delete this.#svg.dataset['busy'];
           this.#now.gulp = 0;
           this.#speed.gulp = 0;
@@ -393,6 +461,7 @@ export class PipMotion {
 
   destroy(): void {
     clearTimeout(this.#idle);
+    clearTimeout(this.#hungry);
     clearTimeout(this.#watching);
     this.#sight.disconnect();
     removeEventListener('pointermove', this.#pointed);
@@ -410,6 +479,8 @@ export class PipMotion {
 
   #stopCatching(): void {
     this.#shoo();
+    this.#snack = null;
+    this.#forShow = false;
     this.#plan = [];
     this.#overlay?.remove();
     this.#overlay = null;
@@ -573,8 +644,9 @@ export class PipMotion {
       this.#goal = { ...IDLE, ...this.#gaze(this.#noticed) };
     }
     this.#noticed = null;
-    if (this.#cloud?.dataset['state'] === 'drifting') {
-      const at = middleOf(this.#cloud);
+    const lure = this.#cloud?.dataset['state'] === 'drifting' ? this.#cloud : this.#snack?.seen;
+    if (lure !== undefined) {
+      const at = middleOf(lure);
       this.#goal = {
         ...IDLE,
         ...this.#gaze(at),

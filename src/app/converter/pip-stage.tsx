@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useRef } from 'react';
 import { useAppearance, type Skin, type Worn } from '@/ui/appearance.ts';
 import { PipMotion, type Point } from '@/ui/mascot/pip-motion.ts';
 import { Pip } from '@/ui/mascot/pip.tsx';
+import { offerCard } from './file-tree.tsx';
 import { useConverter } from './store.ts';
 
 /** The Pip on the page, for the drop zone below to talk to. */
@@ -69,6 +70,7 @@ export function PipStage() {
         clouded = true;
       });
     }
+    mine.feed(offerCard);
     return () => {
       mine.destroy();
       motion = null;

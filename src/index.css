@@ -408,16 +408,19 @@
   .pip-cloud {
     --cloud: 0.2;
     --x: 0.03;
+    --y: 0.56;
     --from-x: 0;
     --from-y: -0.42;
     position: absolute;
     left: calc(var(--pip) * (var(--x) - var(--cloud) / 2));
-    top: calc(var(--pip) * (0.56 - var(--cloud) * 0.35));
+    top: calc(var(--pip) * (var(--y) - var(--cloud) * 0.35));
     width: calc(var(--pip) * var(--cloud));
     visibility: hidden;
     @media (width >= 64rem) {
-      --cloud: 0.25;
+      /* Under the files on the branch, and over the top of the drop box. */
+      --cloud: 0.2;
       --x: -0.3;
+      --y: 0.755;
       --from-x: -0.6;
       --from-y: 0;
     }
