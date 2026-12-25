@@ -57,6 +57,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - The hosting settings are in the repository ([#22](https://github.com/SHARAJ379/Chameleon/pull/22)).
 - Monthly dependency updates, which a person reviews ([#34](https://github.com/SHARAJ379/Chameleon/pull/34)).
 - This changelog ([#36](https://github.com/SHARAJ379/Chameleon/pull/36)).
+- The slowest browser test is split in two, so it no longer runs into its time limit in WebKit ([#52](https://github.com/SHARAJ379/Chameleon/pull/52)).
 
 ### Known limits
 
