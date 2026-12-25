@@ -150,16 +150,15 @@
     animation-duration: 3.1s;
     animation-delay: -2.1s;
   }
-  /* Out of sight, in a hidden tab, and while there is a file: stopped, with no layers kept. */
+  /* Out of sight, in a hidden tab, and while there is a file: stopped. */
   .file-tree[data-still] .hanging {
-    animation: none;
+    animation-play-state: paused;
   }
   .hanging[data-state='new'] > .swing {
     animation: tree-drop 560ms both;
   }
   .file-tree[data-still] .swing {
     animation: none;
-    will-change: auto;
   }
   /* Once, in less than a second: the branch comes in from the edge, and the rest pops out of it. */
   .file-tree[data-grow] {
