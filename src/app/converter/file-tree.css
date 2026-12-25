@@ -150,15 +150,16 @@
     animation-duration: 3.1s;
     animation-delay: -2.1s;
   }
-  /* Out of sight, in a hidden tab, and once there are files. */
+  /* Out of sight, in a hidden tab, and while there is a file: stopped, with no layers kept. */
   .file-tree[data-still] .hanging {
-    animation-play-state: paused;
+    animation: none;
   }
   .hanging[data-state='new'] > .swing {
     animation: tree-drop 560ms both;
   }
   .file-tree[data-still] .swing {
     animation: none;
+    will-change: auto;
   }
   /* Once, in less than a second: the branch comes in from the edge, and the rest pops out of it. */
   .file-tree[data-grow] {
@@ -251,26 +252,26 @@
   .hanging-jpg {
     display: block;
     --x: 88;
-    --y: 157;
+    --y: 161;
     --stem: 16;
     --tilt: 3deg;
   }
   .hanging-webp {
     display: block;
     --x: 24;
-    --y: 160;
+    --y: 164;
     --stem: 28;
     --tilt: -3deg;
   }
   .leaf-1 {
-    --x: 118;
-    --y: 166;
+    --x: 82;
+    --y: 174;
     rotate: 46deg;
     scale: 0.42;
   }
   .leaf-2 {
     --x: 56;
-    --y: 156;
+    --y: 160;
     rotate: 64deg;
     scale: 0.36;
   }
@@ -281,14 +282,14 @@
     --trunk: 7px;
   }
   .leaf-1 {
-    --x: 48;
+    --x: 35;
     --y: 7;
     rotate: 24deg;
     scale: 0.52;
   }
   .leaf-2 {
     --x: 27;
-    --y: 3;
+    --y: 12;
     rotate: 72deg;
     scale: 0.5;
   }
@@ -298,6 +299,21 @@
     --y: 8;
     rotate: -58deg;
     scale: 0.62;
+  }
+}
+/* The headline reaches furthest here, so the two small leaves would crowd it. */
+@media (340px <= width < 350px) {
+  .file-tree .leaf-1,
+  .file-tree .leaf-2 {
+    display: none;
+  }
+}
+@media (350px <= width < 375px) {
+  .file-tree .leaf-1 {
+    --x: 18;
+  }
+  .file-tree .leaf-2 {
+    --x: 6;
   }
 }
 @media (350px <= width < 480px) {
@@ -324,7 +340,7 @@
     --tilt: -3deg;
   }
   .leaf-1 {
-    --x: 50;
+    --x: 37;
     --y: 8;
     rotate: 46deg;
     scale: 0.4;
@@ -358,7 +374,7 @@
     --tilt: -3deg;
   }
   .leaf-1 {
-    --x: 116;
+    --x: 103;
     --y: 16;
     rotate: 46deg;
     scale: 0.5;
@@ -402,7 +418,7 @@
     display: block;
   }
   .leaf-1 {
-    --x: 222;
+    --x: 209;
     --y: 25;
     rotate: 46deg;
     scale: 0.6;
@@ -433,7 +449,7 @@
     --tilt: 3deg;
   }
   .leaf-1 {
-    --x: 300;
+    --x: 287;
     --y: 28;
     rotate: 46deg;
     scale: 0.6;
@@ -479,12 +495,30 @@
     --tilt: -3deg;
   }
 }
-@media (1024px <= width < 1180px) {
+@media (1024px <= width < 1200px) {
+  /* Little room between the headline and the words beside it: the bough and two files only. */
+  .file-tree {
+    --w: 54px;
+  }
+  .file-tree .hanging-pdf,
+  .file-tree .hanging-webp {
+    display: none;
+  }
+  .file-tree .hanging-jpg {
+    --x: 406;
+  }
+  .file-tree .hanging-png {
+    display: block;
+    --x: 483;
+    --y: 17;
+    --stem: 28;
+    --tilt: -3deg;
+  }
   .wood > .wood-small {
     display: block;
   }
   .leaf-1 {
-    --x: 480;
+    --x: 467;
     --y: 20;
     rotate: 46deg;
     scale: 0.8;
@@ -503,7 +537,7 @@
     scale: 0.7;
   }
 }
-@media (width >= 1180px) {
+@media (width >= 1200px) {
   .file-tree {
     --w: 78px;
   }
@@ -536,12 +570,12 @@
     --tilt: -3deg;
   }
 }
-@media (1180px <= width < 1360px) {
+@media (1200px <= width < 1360px) {
   .wood > .wood-medium {
     display: block;
   }
   .leaf-1 {
-    --x: 582;
+    --x: 569;
     --y: 22;
     rotate: 46deg;
     scale: 0.85;
@@ -603,7 +637,7 @@
     --tilt: -3deg;
   }
   .leaf-1 {
-    --x: 694;
+    --x: 681;
     --y: 22;
     rotate: 46deg;
     scale: 0.95;

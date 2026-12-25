@@ -34,7 +34,7 @@ async function hurry(page: Page, soon: number): Promise<void> {
   }, soon);
 }
 
-/** How near any part of the tree comes to a word, a control or a part of Pip, in pixels. */
+/** How near the tree comes to any word or control, and to any part of Pip, in pixels. */
 const nearest = (page: Page) =>
   page.evaluate(() => {
     type Box = readonly [name: string, left: number, top: number, right: number, bottom: number];
@@ -107,19 +107,22 @@ const nearest = (page: Page) =>
       }
     }
     let least = { distance: Number.POSITIVE_INFINITY, what: '' };
+    let pip = Number.POSITIVE_INFINITY;
     for (const [part, left, top, right, bottom] of parts) {
       for (const [thing, l, t, r, b] of things) {
         const distance = Math.hypot(
           Math.max(l - right, left - r, 0),
           Math.max(t - bottom, top - b, 0),
         );
-        if (distance < least.distance) least = { distance, what: `${part} and ${thing.trim()}` };
+        if (thing === 'Pip') pip = Math.min(pip, distance);
+        else if (distance < least.distance)
+          least = { distance, what: `${part} and ${thing.trim()}` };
       }
     }
-    return { ...least, parts: parts.length };
+    return { ...least, pip, parts: parts.length };
   });
 
-for (const width of [320, 350, 414, 640, 768, 1024, 1180, 1360, 1440, 1920]) {
+for (const width of [320, 350, 414, 640, 768, 1024, 1100, 1199, 1200, 1360, 1440, 1920]) {
   test(`the tree keeps clear of words, buttons and Pip at ${String(width)}px`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height: 900 });
@@ -127,9 +130,11 @@ for (const width of [320, 350, 414, 640, 768, 1024, 1180, 1360, 1440, 1920]) {
     await expect(page.getByTestId('pip').locator('> svg')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
 
-    const { distance, what, parts } = await nearest(page);
+    const { distance, what, pip, parts } = await nearest(page);
     expect(parts).toBeGreaterThan(20);
-    expect(distance, what).toBeGreaterThan(3);
+    // Room to spare, since letters are not quite as wide on every computer.
+    expect(distance, what).toBeGreaterThanOrEqual(16);
+    expect(pip).toBeGreaterThan(3);
 
     // It takes no room and no taps, and never makes the page scroll sideways.
     const panel = () => page.locator('.drop-panel').boundingBox();
@@ -161,8 +166,10 @@ test('fewer cards as the room gets smaller, and none where they would be too sma
     return files(page).count();
   };
   await expect.poll(() => shown(1440)).toBe(5);
-  expect(await shown(1180)).toBe(4);
-  expect(await shown(1024)).toBe(3);
+  expect(await shown(1200)).toBe(4);
+  // Between 1024 and 1199 there is room for the bough and two files, and no twig.
+  expect(await shown(1199)).toBe(2);
+  expect(await shown(1024)).toBe(2);
   expect(await shown(768)).toBe(4);
   expect(await shown(640)).toBe(3);
   expect(await shown(414)).toBe(2);
@@ -265,6 +272,23 @@ test('a real file comes first, and the tree is quiet once files are added', asyn
   // Several of Pip's turns go by, and he takes nothing.
   await page.waitForTimeout(3500);
   expect(await taken(page).count()).toBe(0);
+});
+
+test('the tree stops while a file is held, and goes on when it is taken away', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Open source' })).toBeAttached();
+  const hold = (kind: 'dragover' | 'dragleave') =>
+    page.evaluate((type) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(['x'], 'holiday.jpg', { type: 'image/jpeg' }));
+      document.body.dispatchEvent(
+        new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }),
+      );
+    }, kind);
+  await hold('dragover');
+  await expect(tree(page)).toHaveAttribute('data-still', '');
+  await hold('dragleave');
+  await expect(tree(page)).not.toHaveAttribute('data-still', '');
 });
 
 test('off the screen the tree stands still', async ({ page }) => {

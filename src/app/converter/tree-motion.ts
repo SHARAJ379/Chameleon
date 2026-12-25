@@ -71,7 +71,7 @@ export class TreeMotion {
     });
   }
 
-  /** Files were added, or all of them were removed. They matter more than anything here. */
+  /** A file is on its way, or in the list. It matters more than anything here. */
   hush(quiet: boolean): void {
     this.#quiet = quiet;
     this.#update();
@@ -133,7 +133,18 @@ export class TreeMotion {
   }
 
   readonly #update = (): void => {
-    this.#tree.toggleAttribute('data-still', this.#resting());
+    const resting = this.#resting();
+    this.#tree.toggleAttribute('data-still', resting);
+    if (!resting) return;
+    // Nothing left to work out, either.
+    cancelAnimationFrame(this.#request);
+    this.#request = 0;
+    this.#wind = 0;
+    for (const card of this.#cards) {
+      card.turn = 0;
+      card.speed = 0;
+      card.swing.style.rotate = '';
+    }
   };
 
   #later(wait: number, run: () => void, among = this.#timers): void {
@@ -236,6 +247,7 @@ export class TreeMotion {
   }
 
   #push(card: Card, speed: number): void {
+    if (this.#resting()) return;
     const most = Math.sqrt(STIFFNESS * Math.max(0, FURTHEST ** 2 - card.turn ** 2));
     card.speed = clamp(card.speed + speed, most);
     this.#start();

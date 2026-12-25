@@ -22,25 +22,21 @@ const FILES: readonly { label: string; skin: Skin | 'pale' | 'paper' }[] = [
 
 /** The wood for each size of the page. Zero is the right edge of the text, and left is negative. */
 const WOOD = {
-  tiny: ['M400 154C120 154 60 164 10 160S-80 154 -116 166'],
-  phone: ['M400 -2C120 -2 40 8 12 5S-30 3 -50 8'],
+  tiny: ['M400 158C120 158 60 168 10 164S-80 158 -113 169'],
+  phone: ['M400 -2C120 -2 40 8 12 5S-30 3 -48 8'],
   large: ['M400 -4C160 -4 60 8 20 6S-80 4 -114 16'],
   tablet: ['M900 2C300 0 80 16 10 14S-170 10 -220 26'],
   wide: ['M900 2C300 0 80 16 10 14S-230 8 -298 28'],
-  small: [
-    'M1600 -6C700 -8 300 6 60 8S-240 24 -350 14S-440 8 -478 20',
-    'M-382 14C-368 60 -386 104 -374 138S-322 160 -286 166',
-    'M-378 122C-378 150 -374 176 -374 190',
-  ],
+  small: ['M1600 -6C700 -8 300 6 60 8S-240 24 -350 14S-440 8 -478 20'],
   medium: [
     'M1600 -6C700 -8 300 6 60 8S-240 24 -360 13S-520 4 -588 22',
-    'M-386 14C-370 60 -390 104 -376 138S-330 160 -296 168',
-    'M-381 118C-384 150 -390 172 -402 184',
+    'M-398 14C-382 60 -402 104 -388 138S-330 160 -296 168',
+    'M-393 118C-394 150 -396 172 -402 184',
   ],
   full: [
     'M1600 -6C700 -8 300 6 60 8S-240 24 -360 13S-600 0 -702 22',
-    'M-390 14C-374 60 -394 104 -380 138S-336 160 -306 168',
-    'M-385 118C-388 156 -410 178 -436 188',
+    'M-402 14C-386 60 -406 104 -392 138S-336 160 -306 168',
+    'M-397 118C-398 156 -414 178 -436 188',
   ],
 } as const;
 
@@ -62,13 +58,16 @@ export function FileTree() {
     grown = true;
     const mine = new TreeMotion(tree.current, useAppearance.getState().skin);
     motion = mine;
-    mine.hush(useConverter.getState().items.length > 0);
+    // Still while a file is held or being caught, when every frame counts, and once files are added.
+    const hush = () => {
+      mine.hush(useConverter.getState().items.length > 0 || useAppearance.getState().worn !== null);
+    };
+    hush();
     const stops = [
-      useConverter.subscribe(({ items }) => {
-        mine.hush(items.length > 0);
-      }),
+      useConverter.subscribe(hush),
       useAppearance.subscribe(({ skin }, before) => {
         if (skin !== before.skin) mine.wear(skin);
+        hush();
       }),
     ];
     return () => {
