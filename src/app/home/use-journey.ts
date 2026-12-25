@@ -35,14 +35,16 @@ export function useJourney(ref: RefObject<HTMLElement | null>) {
 /** For browsers that can't tie an animation to the scrolling: what is on the screen says what plays. */
 function goInSteps(root: HTMLElement): () => void {
   const observers: IntersectionObserver[] = [];
-  /** Marks the elements that are in a part of the screen, and says when that changes. */
-  const watch = (elements: Iterable<Element>, rootMargin: string, changed?: () => void) => {
+  const reached = new Set<Element>();
+  /** Remembers which of the elements are in a part of the screen, and says when that changes. */
+  const watch = (elements: Iterable<Element>, rootMargin: string, changed: () => void) => {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {
-          target.toggleAttribute('data-here', isIntersecting);
+          if (isIntersecting) reached.add(target);
+          else reached.delete(target);
         }
-        changed?.();
+        changed();
       },
       { rootMargin },
     );
@@ -51,17 +53,15 @@ function goInSteps(root: HTMLElement): () => void {
   };
 
   // While the story or a side branch is in the upper half of the screen, Pip is there, and otherwise
-  // on the way. From the last side branch, he goes to sleep.
-  const places = [...root.querySelectorAll('.story, .seat')];
+  // on the way. If there are two, he is at the later one. In the end he goes to sleep.
+  const places = [...root.querySelectorAll('.story, .seat, .nap')];
   const sit = () => {
-    root.toggleAttribute(
-      'data-seated',
-      places.some((place) => place.hasAttribute('data-here')),
-    );
+    const here = places.filter((place) => reached.has(place)).at(-1);
+    for (const place of places) place.toggleAttribute('data-here', place === here);
+    root.toggleAttribute('data-seated', here !== undefined);
   };
   watch(places.slice(0, -1), '-6% 0px -45% 0px', sit);
-  watch(places.slice(-1), '9999% 0px -45% 0px', sit);
-  watch(root.querySelectorAll('.nap'), '9999% 0px -12% 0px');
+  watch(places.slice(-1), '9999% 0px -12% 0px', sit);
 
   // The story plays up to the last mark that is above the middle of the screen, or back to it.
   const story = root.querySelector('.story');
@@ -78,7 +78,7 @@ function goInSteps(root: HTMLElement): () => void {
     if (frame === 0) last = 0;
   };
   watch(marks, '9999% 0px -50% 0px', () => {
-    const passed = marks.filter((mark) => mark.hasAttribute('data-here')).length;
+    const passed = marks.filter((mark) => reached.has(mark)).length;
     goal = STORY * ([0, 0.32, 0.69, 1][passed] ?? 1);
     if (frame === 0) frame = requestAnimationFrame(play);
   });
@@ -87,7 +87,6 @@ function goInSteps(root: HTMLElement): () => void {
     for (const observer of observers) observer.disconnect();
     cancelAnimationFrame(frame);
     root.removeAttribute('data-seated');
-    for (const element of root.querySelectorAll('[data-here]'))
-      element.removeAttribute('data-here');
+    for (const place of places) place.removeAttribute('data-here');
   };
 }

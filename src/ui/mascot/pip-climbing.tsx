@@ -49,6 +49,8 @@ function Holds({ hand, className }: { hand: 'left' | 'right'; className: string 
  * Pip on the way down a branch, head first, seen from above. The branch is at 120. `print` is painted
  * on the body and the tail instead of the stripes, as on Pip.
  *
+ * He turns his face to the page, so both eyes are on the screen where its edge cuts off a part of him.
+ *
  * Three pictures on top of each other. Moving a whole picture costs next to nothing, and moving
  * something inside one makes the browser draw it again.
  */
@@ -76,7 +78,7 @@ export function PipClimbing({ print, children }: { print?: string; children?: Re
         ) : (
           <path d={BODY} fill={print} />
         )}
-        <g transform="translate(120 232) scale(0.62) translate(-190 0)">
+        <g transform="translate(90 238) rotate(16) scale(0.58) translate(-190 0)">
           <Head parts={LOOKING_AHEAD} />
         </g>
       </svg>
