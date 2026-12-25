@@ -22,7 +22,7 @@ const FILES: readonly { label: string; skin: Skin | 'pale' | 'paper' }[] = [
 
 /** The wood for each size of the page. Zero is the right edge of the text, and left is negative. */
 const WOOD = {
-  tiny: ['M400 158C120 158 60 168 10 164S-80 158 -113 169'],
+  tiny: ['M400 161C120 161 60 171 10 167S-80 161 -113 172'],
   phone: ['M400 -2C120 -2 40 8 12 5S-30 3 -48 8'],
   large: ['M400 -4C160 -4 60 8 20 6S-80 4 -114 16'],
   tablet: ['M900 2C300 0 80 16 10 14S-170 10 -220 26'],

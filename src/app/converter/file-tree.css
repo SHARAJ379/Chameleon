@@ -264,7 +264,7 @@
   }
   .leaf-1 {
     --x: 82;
-    --y: 174;
+    --y: 177;
     rotate: 46deg;
     scale: 0.42;
   }
@@ -309,7 +309,7 @@
 }
 @media (350px <= width < 375px) {
   .file-tree .leaf-1 {
-    --x: 18;
+    --x: 13;
   }
   .file-tree .leaf-2 {
     --x: 6;
@@ -497,18 +497,18 @@
 @media (1024px <= width < 1200px) {
   /* Little room between the headline and the words beside it: the bough and two files only. */
   .file-tree {
-    --w: 54px;
+    --w: 46px;
   }
   .file-tree .hanging-pdf,
   .file-tree .hanging-webp {
     display: none;
   }
   .file-tree .hanging-jpg {
-    --x: 406;
+    --x: 412;
   }
   .file-tree .hanging-png {
     display: block;
-    --x: 483;
+    --x: 481;
     --y: 17;
     --stem: 28;
     --tilt: -3deg;
@@ -710,5 +710,12 @@
   }
   @media (width >= 1170px) {
     --words: transparent 36rem, #000 43rem;
+  }
+}
+
+/* Height to spare over the words beside it, which some computers set a little wider. */
+@media (1024px <= width < 1400px) {
+  .file-tree {
+    translate: 0 -8px;
   }
 }
