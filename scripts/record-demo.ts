@@ -22,6 +22,8 @@ page.on('request', (request) => {
 });
 await page.goto(url);
 await page.getByText('Works offline', { exact: true }).first().waitFor();
+// The cloud that drifts by once has to be gone, so that the photo is all that Pip catches here.
+await page.locator('.pip-cloud[data-state="gone"]').waitFor({ state: 'attached' });
 await page.waitForTimeout(1500);
 
 /** The photo as a file in the page, and the pointer that carries it. */
@@ -150,8 +152,8 @@ await page
   .evaluate((element) => {
     element.id = 'demo-result';
   });
-// The result and "0 bytes uploaded", on one screen.
-await scrollTo('#demo-result', 0.5);
+// The result and "0 bytes uploaded", on one screen, and nothing cut off below them.
+await scrollTo('#demo-result', 0.6);
 await glide(880, 660, 500, false);
 await page.waitForTimeout(3200);
 await devtools.send('Page.stopScreencast');

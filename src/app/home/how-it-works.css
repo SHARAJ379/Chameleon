@@ -61,7 +61,7 @@
   }
 }
 
-/* 7.2 MB and 597 KB: the areas of the two pictures are as far apart as the sizes of the files. */
+/* 7.2 MB and 631 KB: the areas of the two pictures are as far apart as the sizes of the files. */
 .photo-before {
   position: absolute;
   bottom: calc(var(--pip) * 0.4);
@@ -74,7 +74,7 @@
   z-index: 2;
   right: 0.1rem;
   bottom: calc(var(--pip) * 0.88);
-  width: calc(var(--photo) / 3.47);
+  width: calc(var(--photo) / 3.37);
   padding: 0.15rem;
   border-radius: 0.6rem 0.2rem;
   rotate: 8deg;

@@ -16,7 +16,7 @@
 <p align="center"><a href="https://chameleon.sharajrsudp.workers.dev"><img src="https://img.shields.io/badge/Try%20it-open%20Chameleon-5bd47d?style=for-the-badge&labelColor=10231b" alt="Try it: open Chameleon"></a></p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="A 7.2 MB photo is dropped on Chameleon. Pip, the mascot, catches it with its tongue. The photo becomes a 597 KB WebP, 92% smaller, and the page says 0 bytes uploaded." width="800">
+  <img src="docs/assets/demo.gif" alt="A 7.2 MB photo is dropped on Chameleon. Pip, the mascot, catches it with its tongue. The photo becomes a 631 KB WebP, 91% smaller, and the page says 0 bytes uploaded." width="800">
 </p>
 
 <p align="center"><sub>Recorded on the live site, in real time. <a href="docs/DEMO.md">How it was made, and whose photo it is</a>.</sub></p>

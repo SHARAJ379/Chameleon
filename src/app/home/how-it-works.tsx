@@ -49,7 +49,7 @@ const STEPS: readonly { title: string; text: string; size?: string; scene: React
   {
     title: 'Download the result',
     text: 'It’s saved straight to your device.',
-    size: '597 KB',
+    size: '631 KB',
     scene: (
       <>
         <Perched
@@ -77,7 +77,7 @@ export function HowItWorks() {
     <Ground id="how-heading" color="jpg">
       <div className="ground-head">
         <h2 id="how-heading">How it works</h2>
-        <p>{unbroken('A real one: a 7.2 MB photo goes in, and a 597 KB one comes out.')}</p>
+        <p>{unbroken('A real one: a 7.2 MB photo goes in, and a 631 KB one comes out.')}</p>
       </div>
       <div className="story">
         <Limb />

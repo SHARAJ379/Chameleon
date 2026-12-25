@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { FAQ } from '../src/app/home/faq.ts';
 import { CATEGORIES, TOOLS } from '../src/app/tools.ts';
@@ -29,6 +30,16 @@ test('every exam on show has its year or cycle beside it', async ({ page }) => {
   const names = await exams.locator('.exam-names li').allTextContents();
   expect(names.length).toBeGreaterThan(5);
   for (const name of names) expect(name).toMatch(/ (20\d\d|CRP \S+)$/);
+});
+
+test('the sizes on the home page are those of the demo in the README', async ({ page }) => {
+  const demo = /A (\S+ MB) photo is dropped .* becomes a (\S+ KB) WebP/;
+  const [, before = '', after = ''] = demo.exec(readFileSync('README.md', 'utf8')) ?? [];
+  await page.goto('/');
+  const story = page.getByRole('region', { name: 'How it works' });
+  await expect(story).toContainText(`a ${before} photo goes in, and a ${after} one comes out.`);
+  await expect(story.getByText(before, { exact: true })).toHaveCount(1);
+  await expect(story.getByText(after, { exact: true })).toHaveCount(1);
 });
 
 test('the home page stays short on a phone, with the offline badge at the top', async ({
