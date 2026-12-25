@@ -336,6 +336,10 @@
           normal;
       }
     }
+    /* Only the drawing goes. In Firefox, what comes back stands still for a moment before it moves. */
+    & .ground:not([data-near]) .traveler > svg {
+      display: none;
+    }
     /* He climbs as fast as the page moves. */
     & .reach {
       animation: reach linear 60;
