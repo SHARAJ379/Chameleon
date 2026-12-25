@@ -75,21 +75,6 @@ test('updating one tab doesn’t reload another that has a file open', async ({
     }
     await busy.getByTestId('file-input').setInputFiles('src/engine/fixtures/scene.jpg');
     await expect(busy.getByText('scene.jpg').first()).toBeVisible();
-    // With a file open the message is in the page, so it's never on top of Convert.
-    const convert = busy.getByRole('button', { name: /^Convert 1 file/ });
-    await expect(convert).toBeEnabled();
-    for (const open of ['false', 'true']) {
-      const row = busy.getByRole('button', { name: /^File size and settings/ });
-      if ((await row.getAttribute('aria-expanded')) !== open) await row.click();
-      for (const [width, height] of [
-        [360, 640],
-        [740, 360],
-        [1280, 720],
-      ] as const) {
-        await busy.setViewportSize({ width, height });
-        expect(await coveredAt(convert), `${String(width)}×${String(height)}`).toEqual([]);
-      }
-    }
     await expect(offer(busy)).toContainText('Reloading clears these files.');
 
     await page.reload();
@@ -105,6 +90,40 @@ test('updating one tab doesn’t reload another that has a file open', async ({
     // Its own button still works, once the person is ready.
     await busy.getByRole('button', { name: 'Reload' }).click();
     await expect(busy.locator('html')).toHaveAttribute('data-version', '2');
+  } finally {
+    await server.close();
+  }
+});
+
+// On its own, because changing the size of the window six times takes a while in WebKit.
+test('with a file open, the offer of a new version never covers Convert', async ({
+  page,
+}, testInfo) => {
+  const { server, url, publishList, publishPage } = await site(testInfo.outputPath('site'));
+  try {
+    await page.goto(url);
+    await waitUntilSavedOffline(page);
+    await publishPage();
+    await publishList();
+    await page.reload();
+    await expect(offer(page)).toBeVisible();
+    await page.getByTestId('file-input').setInputFiles('src/engine/fixtures/scene.jpg');
+    // With a file open the message is in the page.
+    await expect(offer(page)).toContainText('Reloading clears these files.');
+    const convert = page.getByRole('button', { name: /^Convert 1 file/ });
+    await expect(convert).toBeEnabled();
+    for (const open of ['false', 'true']) {
+      const row = page.getByRole('button', { name: /^File size and settings/ });
+      if ((await row.getAttribute('aria-expanded')) !== open) await row.click();
+      for (const [width, height] of [
+        [360, 640],
+        [740, 360],
+        [1280, 720],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        expect(await coveredAt(convert), `${String(width)}×${String(height)}`).toEqual([]);
+      }
+    }
   } finally {
     await server.close();
   }
