@@ -33,16 +33,18 @@ export function Wipe() {
   const tool = toolAt(useLocation().pathname);
   const returned = useNavigationType() === NavigationType.Pop;
   const before = useRef({ tool, at: -SOON });
+  /** Asking the element for this would make the browser work out the styles of the new page first. */
+  const sweep = useRef<Animation>(null);
 
   // In the same frame as the page, so that nobody sees one without the other.
   useLayoutEffect(() => {
     const last = before.current;
     if (sheet.current === null || tool === last.tool) return;
     before.current = { tool, at: performance.now() };
-    for (const sweep of sheet.current.getAnimations()) sweep.cancel();
+    sweep.current?.cancel();
     if (tool === undefined || calm.matches || (returned && slid)) return;
     if (before.current.at - last.at < SOON) return;
-    sheet.current.animate(
+    sweep.current = sheet.current.animate(
       { transform: ['translateX(0) skewX(-12deg)', 'translateX(100%) skewX(-12deg)'] },
       { duration: LENGTH, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
     );
