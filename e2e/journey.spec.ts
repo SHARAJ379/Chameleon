@@ -88,7 +88,7 @@ for (const { size, motion } of [
       );
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       const opacity = (one: Element) => {
-        let product = one.checkVisibility() ? 1 : 0;
+        let product = one.checkVisibility({ visibilityProperty: true }) ? 1 : 0;
         for (let at: Element | null = one; at !== null; at = at.parentElement) {
           product *= Number(getComputedStyle(at).opacity);
         }

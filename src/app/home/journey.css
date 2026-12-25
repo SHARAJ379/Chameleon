@@ -353,7 +353,7 @@
       opacity: 0;
     }
     /* He has left the story by then, even if it is still on the screen. */
-    &:has(:is(.seat, .nap)[data-here]) .story :is(.perched, .changing, .tongue) {
+    &:has(:is(.seat, .nap)[data-here]) .story :is(.perched, .changing, .tongue, .photo-card) {
       visibility: hidden;
     }
     & .seat[data-here] > .perched {
@@ -941,5 +941,15 @@
     @media (width >= 64rem) {
       --walk: calc(24.59cqw - var(--pip) / 2 + var(--gutter));
     }
+  }
+  /* The photo goes with him, and doesn't stay in the air. */
+  .grounds[data-motion='scroll'] .story .photo-after {
+    animation:
+      given linear both,
+      stay linear forwards;
+    animation-timeline: --story, --story-end;
+    animation-range:
+      contain,
+      cover 82% cover 86%;
   }
 }
