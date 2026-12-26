@@ -90,7 +90,7 @@ Most online converters send your file to a server, convert it there and send it 
 - [x] Protect a PDF with a password (AES-256), and unlock one when you know the password. Nothing tries to guess it
 - [x] PDF to text and Markdown. A scanned PDF has no text, and the app says so
 - [x] Hidden details cleaner for pictures and PDFs: location, device, author, software and dates
-- [x] Remove pages and Extract pages as tools of their own
+- [x] Split PDF, Rotate PDF, Remove pages and Extract pages as tools of their own
 - [x] One tool menu in five categories (Organize, Optimize, Convert, Edit, Security), with search
 - [ ] Scan to PDF with your camera (planned, after launch)
 

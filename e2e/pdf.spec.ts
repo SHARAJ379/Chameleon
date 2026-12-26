@@ -109,6 +109,36 @@ test('deletes, turns and splits pages', async ({ page }) => {
   expect(requests).toEqual([]);
 });
 
+test('Split PDF cuts into single pages or ranges', async ({ page }) => {
+  await page.goto('/split');
+  await add(page, pdf('text.pdf'));
+  const requests = await ready(page, 'Save');
+  await expect(page.getByRole('button', { name: /^(Turn|Delete) page/ })).toHaveCount(0);
+  await run(page, 'Save');
+  expect(Object.keys(unzipSync(await download(page, 'Download all as ZIP')))).toEqual([
+    'text-part-1.pdf',
+    'text-part-2.pdf',
+    'text-part-3.pdf',
+  ]);
+  await page.getByLabel('Save as').selectOption('ranges');
+  await page.getByLabel('Ranges, one PDF each').fill('1-2, 3');
+  await run(page, 'Save');
+  expect(await pageCount(await download(page, 'text-part-1.pdf'))).toBe(2);
+  expect(requests).toEqual([]);
+});
+
+test('Rotate PDF turns one page or all of them, and keeps every page', async ({ page }) => {
+  await page.goto('/rotate');
+  await add(page, pdf('text.pdf'));
+  const requests = await ready(page, 'Save');
+  await page.getByRole('button', { name: 'Turn all pages' }).click();
+  await page.getByRole('button', { name: 'Turn page 2' }).click();
+  await run(page, 'Save');
+  const doc = await PDFDocument.load(await download(page, 'text-rotated.pdf'));
+  expect(doc.getPages().map((each) => each.getRotation().angle)).toEqual([90, 180, 90]);
+  expect(requests).toEqual([]);
+});
+
 test('splits a 120 page PDF into single pages', async ({ page }) => {
   test.slow();
   await page.goto('/organize');

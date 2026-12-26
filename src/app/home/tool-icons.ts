@@ -17,6 +17,8 @@ import {
   LockOpen,
   Minimize2,
   PenLine,
+  RotateCw,
+  Scissors,
   Signature,
   Stamp,
   type LucideIcon,
@@ -26,6 +28,8 @@ import {
 export const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = {
   merge: Combine,
   organize: LayoutGrid,
+  split: Scissors,
+  rotate: RotateCw,
   'remove-pages': FileMinus,
   'extract-pages': FileOutput,
   compress: Minimize2,

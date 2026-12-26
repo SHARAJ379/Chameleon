@@ -14,10 +14,16 @@ describe('the tool list', () => {
     }
   });
 
-  test('has Remove, Extract and Organize as separate entries', () => {
+  test('has Split, Rotate, Remove, Extract and Organize as separate entries', () => {
     const names = TOOLS.map((tool) => tool.name);
     expect(names).toEqual(
-      expect.arrayContaining(['Remove pages', 'Extract pages', 'Organize pages']),
+      expect.arrayContaining([
+        'Split PDF',
+        'Rotate PDF',
+        'Remove pages',
+        'Extract pages',
+        'Organize pages',
+      ]),
     );
   });
 });

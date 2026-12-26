@@ -4,6 +4,8 @@ import type { ComponentType } from 'react';
 export const LOADERS: Readonly<Record<string, () => Promise<ComponentType>>> = {
   merge: () => import('./pdf/merge-page.tsx').then((m) => m.MergePage),
   organize: () => import('./pdf/organize-page.tsx').then((m) => m.OrganizePage),
+  split: () => import('./pdf/organize-page.tsx').then((m) => m.SplitPage),
+  rotate: () => import('./pdf/organize-page.tsx').then((m) => m.RotatePage),
   'remove-pages': () => import('./pdf/page-ranges-page.tsx').then((m) => m.RemovePagesPage),
   'extract-pages': () => import('./pdf/page-ranges-page.tsx').then((m) => m.ExtractPagesPage),
   compress: () => import('./pdf/compress-page.tsx').then((m) => m.CompressPage),

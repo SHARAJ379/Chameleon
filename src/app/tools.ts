@@ -29,6 +29,20 @@ export const TOOLS: readonly Tool[] = [
     keywords: 'reorder rotate turn split sort delete',
   },
   {
+    path: 'split',
+    name: 'Split PDF',
+    category: 'Organize',
+    about: 'Cut one PDF into several.',
+    keywords: 'separate divide pages ranges',
+  },
+  {
+    path: 'rotate',
+    name: 'Rotate PDF',
+    category: 'Organize',
+    about: 'Turn pages the right way up.',
+    keywords: 'turn flip sideways upside down orientation',
+  },
+  {
     path: 'remove-pages',
     name: 'Remove pages',
     category: 'Organize',
