@@ -19,6 +19,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - Merge, split, organize and compress PDFs, and turn pages into pictures or pictures into pages ([#2](https://github.com/SHARAJ379/Chameleon/pull/2)).
 - Sign, number, watermark and crop pages, and make a signature picture ([#13](https://github.com/SHARAJ379/Chameleon/pull/13)).
 - Protect and unlock with a password, save the text, remove or extract pages, and see and remove hidden details. All tools are in one menu with a search ([#21](https://github.com/SHARAJ379/Chameleon/pull/21)).
+- Split PDF and Rotate PDF have entries of their own in the tool menu ([#54](https://github.com/SHARAJ379/Chameleon/pull/54)).
 
 ### Exam and form presets
 
