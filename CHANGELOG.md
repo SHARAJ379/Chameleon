@@ -38,6 +38,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - As you scroll, Pip climbs down the branch and changes color with every section. On the way, he turns a big photo into a small one ([#47](https://github.com/SHARAJ379/Chameleon/pull/47)).
 - The pictures on the home page show what the tools do as you scroll. A photo changes its format, a page is pressed together, and a name is signed. An exam photo is cropped and made small enough while its rules are ticked off ([#48](https://github.com/SHARAJ379/Chameleon/pull/48)).
 - A sheet of color sweeps off each new tool, one color for each category. Pip snaps up an upload that drifts by, and wakes when you come near at the end of the home page ([#49](https://github.com/SHARAJ379/Chameleon/pull/49)).
+- A branch with files hangs beside the headline. They sway, and the color of the format you choose goes through them. Faint scales fill the drop box, with a ripple where you click or tap ([#51](https://github.com/SHARAJ379/Chameleon/pull/51)).
 
 ### Fixes
 
