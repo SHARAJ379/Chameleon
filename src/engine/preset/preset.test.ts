@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { move, ratiosFor, resize, scale, startingCrop } from '../../app/presets/crop.ts';
 import type { Preset } from '../../presets/types.ts';
 import { passes } from '../../presets/validate.ts';
 import { Codecs } from '../image/codecs.ts';
 import { detectFormat, inspect } from '../image/inspect.ts';
+import { createRaster } from '../image/raster.ts';
 import { isProgressive, loadAllModules } from '../image/modules.test-helpers.ts';
 import { readDpi, setDpi } from './jfif.ts';
 import { checkFile, makePicture, openForCrop, outputSizeFor } from './make.ts';
@@ -68,6 +69,48 @@ describe('making a picture for a preset', () => {
     expect(output.checks.filter(({ status }) => status === 'warn').map((c) => c.label)).toEqual([
       'Dimensions',
     ]);
+  });
+
+  // A very plain picture makes a very small file, so it is the hardest to make big enough. UPSC's
+  // signature is left out: its dimensions are required, so no other size is offered beyond them.
+  it.each(
+    readdirSync('src/presets')
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => preset(file.replace('.json', '')))
+      .filter((rules) => rules.formats.includes('jpg') && rules.sizeKB?.min !== undefined)
+      .filter((rules) => rules.pixels?.rule !== 'required'),
+  )(
+    '$id never leaves a very plain picture stuck',
+    async (rules) => {
+      const plain = createRaster(600, 750);
+      plain.data.fill(255);
+      for (let i = 0; i < plain.data.length; i += 4) {
+        const x = (i / 4) % 600;
+        const y = Math.floor(i / 2400);
+        // A signature is a line of ink on paper. Anything else is one flat color.
+        if (rules.document !== 'signature') plain.data.set([180, 120, 90], i);
+        else if (x >= 100 && x < 500 && y >= 375 && y < 381) plain.data.set([0, 0, 0], i);
+      }
+      const input = new Blob([new Uint8Array(await codecs.encode('png', plain, 100))]);
+      const crop = startingCrop(plain, ratiosFor(rules), rules.cropRatio);
+      const attempt = (size: { width: number; height: number } | null) =>
+        makePicture(codecs, limits, input, rules, { crop, size });
+      let result = await attempt(null);
+      // One press is enough: what is offered reaches the size the first time.
+      if (!result.ok && result.suggestion) result = await attempt(result.suggestion);
+      expect(passes(made(result).checks)).toBe(true);
+    },
+    30_000,
+  );
+
+  it('offers the smallest size of the same shape when a preferred one is too small', async () => {
+    const crop = startingCrop({ width: 600, height: 750 }, ratiosFor(preset('ibps-signature')));
+    const first = await make('ibps-signature', crop);
+    const offer = !first.ok ? first.suggestion : undefined;
+    if (offer === undefined) throw new Error('Nothing was offered');
+    expect(offer.width / offer.height).toBe(140 / 60);
+    const smaller = { width: offer.width - 7, height: offer.height - 3 };
+    expect(await make('ibps-signature', crop, smaller)).toMatchObject({ ok: false });
   });
 
   it('never changes the dimensions on its own, and offers others instead', async () => {

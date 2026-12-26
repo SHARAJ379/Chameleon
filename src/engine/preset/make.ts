@@ -84,16 +84,22 @@ export function makePicture(
         `The part you chose is only ${String(cut.width)}×${String(cut.height)} pixels, so it was enlarged and may look soft.`,
       );
     }
-    const raster = codecs.resize(cut, size);
-    if (hasTransparency(raster)) {
-      flattenOnWhite(raster);
+    const resized = (to: Size) => {
+      const out = codecs.resize(cut, to);
+      const seeThrough = hasTransparency(out);
+      if (seeThrough) flattenOnWhite(out);
+      return { raster: out, seeThrough };
+    };
+    const { raster, seeThrough } = resized(size);
+    if (seeThrough) {
       warnings.push('JPG has no transparency, so see-through areas are now white.');
     }
 
-    const encode = async (quality: number) => {
-      const bytes = await codecs.encode('jpg', raster, quality, { evenSteps: true });
+    const jpg = async (of: Raster, quality: number) => {
+      const bytes = await codecs.encode('jpg', of, quality, { evenSteps: true });
       return preset.dpi === undefined ? bytes : setDpi(bytes, preset.dpi.value);
     };
+    const encode = (quality: number) => jpg(raster, quality);
     const { min, max } = byteRange(preset);
     let best: Uint8Array | undefined;
     if (max === Infinity) best = await encode(92);
@@ -113,7 +119,14 @@ export function makePicture(
     }
     if (best.length < min) {
       const largest = await encode(100);
-      return unreachable(preset, size, false, largest, largest);
+      const unmade = unreachable(preset, size, false, largest, largest);
+      // Unless the dimensions are required, the offer is one that is known to reach the minimum.
+      if (preset.pixels?.rule === 'required') return unmade;
+      const larger = await smallestReaching(size, async (to) => {
+        return (await jpg(resized(to).raster, 100)).length >= min;
+      });
+      const rest: Unmade = { ok: false, code: unmade.code, message: unmade.message };
+      return larger === null ? rest : { ...rest, suggestion: larger };
     }
 
     const name = `${preset.fileName ?? preset.id}.jpg`;
@@ -127,6 +140,34 @@ export function makePicture(
     }
     return { ok: true, blob: jpgBlob(best), name, checks: validate(preset, facts), warnings };
   });
+}
+
+/** The smallest size of the same shape, larger than `size`, that `reaches`. */
+async function smallestReaching(
+  size: Size,
+  reaches: (size: Size) => Promise<boolean>,
+): Promise<Size | null> {
+  const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
+  const steps = divisor(size.width, size.height);
+  const at = (step: number) => ({
+    width: (size.width / steps) * step,
+    height: (size.height / steps) * step,
+  });
+  const most = Math.floor((LARGEST_SIDE * steps) / Math.max(size.width, size.height));
+  if (steps >= most) return null;
+  let short = steps;
+  let enough = Math.min(most, Math.ceil(steps * 1.5));
+  while (!(await reaches(at(enough)))) {
+    if (enough >= most) return null;
+    short = enough;
+    enough = Math.min(most, Math.ceil(enough * 1.5));
+  }
+  while (enough - short > 1) {
+    const middle = Math.floor((short + enough) / 2);
+    if (await reaches(at(middle))) enough = middle;
+    else short = middle;
+  }
+  return at(enough);
 }
 
 /** Reads a file that is offered as it is, and checks it against the preset. */
