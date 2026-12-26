@@ -53,7 +53,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 
 - The test of where Convert takes the page no longer depends on the speed of the computer ([#38](https://github.com/SHARAJ379/Chameleon/pull/38)).
 - Checks for the live site, a demo and launch notes ([#12](https://github.com/SHARAJ379/Chameleon/pull/12), [#28](https://github.com/SHARAJ379/Chameleon/pull/28)).
-- The demo in the README shows the new home page, and both have the size that its photo gets today ([#50](https://github.com/SHARAJ379/Chameleon/pull/50)).
+- The demo in the README shows the new home page, and both have the size that its photo gets today ([#50](https://github.com/SHARAJ379/Chameleon/pull/50), [#53](https://github.com/SHARAJ379/Chameleon/pull/53)).
 - A roadmap, with what is planned and what isn't ([#20](https://github.com/SHARAJ379/Chameleon/pull/20)).
 - The hosting settings are in the repository ([#22](https://github.com/SHARAJ379/Chameleon/pull/22)).
 - Monthly dependency updates, which a person reviews ([#34](https://github.com/SHARAJ379/Chameleon/pull/34)).

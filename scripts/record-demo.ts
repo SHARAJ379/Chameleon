@@ -113,8 +113,6 @@ async function scrollTo(selector: string, share: number): Promise<void> {
 }
 
 await prepare(page, photo);
-await scrollTo('.drop-panel', 0.62);
-await page.waitForTimeout(400);
 const frames: { name: string; time: number }[] = [];
 const devtools = await page.context().newCDPSession(page);
 devtools.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
@@ -124,7 +122,10 @@ devtools.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
   void devtools.send('Page.screencastFrameAck', { sessionId });
 });
 await devtools.send('Page.startScreencast', { format: 'png' });
-await page.waitForTimeout(700);
+// The top of the page first, then down to the drop box.
+await page.waitForTimeout(1800);
+await scrollTo('.drop-panel', 0.62);
+await page.waitForTimeout(500);
 
 const panel = await page.locator('.drop-panel').boundingBox();
 if (panel === null) throw new Error('There is no drop panel');
