@@ -27,6 +27,11 @@ describe('the pieces of a line', () => {
     expect(read(run('MMMM', 0, 36), run('MM', 36, 18))).toBe('MMMMMM\n');
   });
 
+  test('drop a stray space before a comma, after a letter whose script joins', () => {
+    expect(read(run('हिन्दी', 0, 20), run(' ', 20, 3), run(', café', 23, 25))).toBe('हिन्दी, café\n');
+    expect(read(run('word', 0, 20), run(' ', 20, 3), run(', next', 23, 25))).toBe('word , next\n');
+  });
+
   test('make no line of their own when they are only spaces', () => {
     expect(layoutText([[run(' ', 0, 3)]], 'txt')).toMatchObject({ empty: [1], characters: 0 });
   });

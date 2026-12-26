@@ -12,7 +12,7 @@ import { compressPictures, LIGHT_LEVELS, stripExtras } from './compress.ts';
 import { openPdf, type Opened } from './open.ts';
 import { padPdf } from './pad.ts';
 import { openRenderer, type PdfAssets, type Renderer, type TextRun } from './render.ts';
-import { layoutText } from './text.ts';
+import { layoutText, SHAPED_SCRIPTS } from './text.ts';
 import { CannotClean, cleanImage, findImageMetadata } from '../metadata.ts';
 import { findPdfMetadata } from './metadata.ts';
 import { isPdf, stripPdf } from './build.ts';
@@ -253,6 +253,11 @@ async function toText(
     );
   }
   const warnings: string[] = [];
+  if (SHAPED_SCRIPTS.test(text)) {
+    warnings.push(
+      'This PDF has Kannada, Hindi or another script whose letters join. Vowel signs may be missing, and words may be split. Check the text against the PDF.',
+    );
+  }
   if (empty.length > 0) {
     warnings.push(
       `${empty.length === 1 ? 'Page' : 'Pages'} ${pageList(empty)} ${empty.length === 1 ? 'has' : 'have'} no text. ${empty.length === 1 ? 'It is' : 'They are'} probably scans, so nothing was read from ${empty.length === 1 ? 'it' : 'them'}.`,

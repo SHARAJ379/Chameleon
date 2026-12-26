@@ -2,6 +2,19 @@ import type { TextRun } from './render.ts';
 
 export type TextFormat = 'txt' | 'md';
 
+/**
+ * Scripts of India and Southeast Asia. PDFs often keep their real letters in a form that pdf.js
+ * doesn't read, so some can be lost.
+ */
+export const SHAPED_SCRIPTS =
+  /[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Thai}\p{Script=Lao}\p{Script=Tibetan}\p{Script=Myanmar}\p{Script=Khmer}]/u;
+
+/**
+ * pdf.js can put a space where it couldn't read a letter. Before a comma or a stop, after a letter of
+ * those scripts, such a space is never meant.
+ */
+const STRAY_SPACE = new RegExp(`(?<=${SHAPED_SCRIPTS.source}) +(?=[,.;:!?])`, 'gu');
+
 interface Line {
   text: string;
   y: number;
@@ -29,7 +42,7 @@ function lines(runs: readonly TextRun[]): Line[] {
       end = part.x + part.width;
     }
     const size = Math.max(...parts.map((part) => part.size));
-    return { text: text.trim(), y, size, x: parts[0]?.x ?? 0 };
+    return { text: text.replace(STRAY_SPACE, '').trim(), y, size, x: parts[0]?.x ?? 0 };
   });
   // Spaces alone are not a line of the document.
   return made.filter((line) => line.text !== '');
