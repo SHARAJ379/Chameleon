@@ -70,7 +70,7 @@ Most online converters send your file to a server, convert it there and send it 
 - [x] Grayscale PDF
 - [x] Locked PDFs open with your password. Nothing tries to guess it
 
-**Good to know.** Strong compression and grayscale turn pages into pictures, so text can't be selected afterward. Merging and splitting can drop bookmarks, and digital signatures stop being valid. Drawing pages needs Safari 16.4 or newer.
+**Good to know.** Strong compression and grayscale turn pages into pictures, so text can't be selected afterward. Merging and splitting can drop bookmarks, and digital signatures stop being valid. Drawing pages needs Safari 16.4 or newer. PDF to text can lose letters in some files, most often vowel signs in scripts such as Kannada ([why](https://github.com/SHARAJ379/Chameleon/issues/55)).
 
 ### 🎓 Phase 3: Exam and form presets
 
