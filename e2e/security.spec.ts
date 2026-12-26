@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import type { Page } from '@playwright/test';
 import { preview } from 'vite';
+import { TOOLS } from '../src/app/tools.ts';
 import { chooseTheme, expect, test, waitUntilSavedOffline } from './fixtures.ts';
 
 const pdf = (name: string) => `src/engine/fixtures/pdf/${name}`;
@@ -154,7 +155,13 @@ test.describe('the tool menu', () => {
     for (const name of ['Organize', 'Optimize', 'Convert', 'Edit', 'Security']) {
       await expect(menu.getByRole('heading', { name, exact: true })).toBeVisible();
     }
-    for (const name of ['Remove pages', 'Extract pages', 'Organize pages']) {
+    for (const name of [
+      'Split PDF',
+      'Rotate PDF',
+      'Remove pages',
+      'Extract pages',
+      'Organize pages',
+    ]) {
       await expect(menu.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
     }
     const overflow = await page.evaluate(
@@ -197,7 +204,7 @@ test('every tool in the menu opens its page', async ({ page }) => {
     .getByRole('navigation', { name: 'Tools' })
     .getByRole('link')
     .evaluateAll((links) => links.map((link) => link.querySelector('span')?.textContent ?? ''));
-  expect(names).toHaveLength(20);
+  expect(names).toHaveLength(TOOLS.length);
   for (const name of names) {
     // Moves inside the app, as a person would, so that nothing is cut off while it loads.
     if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
@@ -214,6 +221,8 @@ for (const path of [
   '/protect',
   '/unlock',
   '/pdf-to-text',
+  '/split',
+  '/rotate',
   '/remove-pages',
   '/extract-pages',
   '/metadata',
