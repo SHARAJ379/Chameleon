@@ -46,6 +46,8 @@ export interface TextRun {
   x: number;
   /** From the bottom edge of the page, in points. */
   y: number;
+  /** How far it reaches to the right, in points. */
+  width: number;
   /** Letter height, in points. */
   size: number;
 }
@@ -125,12 +127,14 @@ export async function openRenderer(
       page.cleanup();
       const runs: TextRun[] = [];
       for (const item of items) {
-        if (!('str' in item) || item.str.trim() === '') continue;
+        // A piece that is only spaces is kept: it can be all that parts two words.
+        if (!('str' in item) || item.str === '') continue;
         const [a, b, , , x, y] = item.transform as number[];
         runs.push({
           text: item.str,
           x: x ?? 0,
           y: y ?? 0,
+          width: item.width,
           size: Math.hypot(a ?? 0, b ?? 0) || item.height,
         });
       }

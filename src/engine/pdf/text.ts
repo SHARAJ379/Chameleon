@@ -18,7 +18,7 @@ function lines(runs: readonly TextRun[]): Line[] {
     if (last && Math.abs(last.y - run.y) <= Math.max(2, run.size * 0.4)) last.runs.push(run);
     else out.push({ runs: [run], y: run.y });
   }
-  return out.map(({ runs: parts, y }) => {
+  const made = out.map(({ runs: parts, y }) => {
     parts.sort((a, b) => a.x - b.x);
     let text = '';
     let end = 0;
@@ -26,11 +26,13 @@ function lines(runs: readonly TextRun[]): Line[] {
       // A gap wider than a space between two pieces needs a space of its own.
       if (text !== '' && part.x - end > part.size * 0.15 && !text.endsWith(' ')) text += ' ';
       text += part.text;
-      end = part.x + part.text.length * part.size * 0.5;
+      end = part.x + part.width;
     }
     const size = Math.max(...parts.map((part) => part.size));
-    return { text: text.trimEnd(), y, size, x: parts[0]?.x ?? 0 };
+    return { text: text.trim(), y, size, x: parts[0]?.x ?? 0 };
   });
+  // Spaces alone are not a line of the document.
+  return made.filter((line) => line.text !== '');
 }
 
 const BULLET = /^[•◦▪▫●○■□‣⁃·–—*-]\s+/;
