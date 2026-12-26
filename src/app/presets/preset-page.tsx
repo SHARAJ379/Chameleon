@@ -92,6 +92,7 @@ export function Make({ preset, file, crop }: { preset: Preset; file: File; crop:
 
   const offer = result?.ok === false ? result.suggestion : undefined;
   const offRule = result?.ok === true && differsInSize(result.checks);
+  const preferred = preset.pixels?.rule === 'preferred';
   return (
     <>
       <Button className="self-start" disabled={busy} onClick={() => void make(null)}>
@@ -110,12 +111,13 @@ export function Make({ preset, file, crop }: { preset: Preset; file: File; crop:
               key={`${String(offer.width)}x${String(offer.height)}`}
               size={offer}
               changesRule={outsidePixels(preset, offer)}
+              preset={preset}
               onUse={() => void make(offer)}
             />
           )}
         </div>
       )}
-      {offRule && <Warnings warnings={[OFF_RULE]} />}
+      {offRule && <Warnings warnings={[preferred ? OFF_PREFERRED : OFF_RULE]} />}
       {result?.ok === true && <Result made={result} checkYourself={preset.checkYourself} />}
     </>
   );
@@ -123,21 +125,40 @@ export function Make({ preset, file, crop }: { preset: Preset; file: File; crop:
 
 const OFF_RULE =
   'These are not the pixel dimensions this preset asks for. The portal may reject the file.';
+const OFF_PREFERRED =
+  'These are not the preferred pixel dimensions. Check that your portal accepts them.';
 
-/** Other dimensions that could reach the file size. Leaving the preset's own takes a tick first. */
+/**
+ * Other dimensions that could reach the file size. Preferred dimensions can be left with one press,
+ * and it says why. Leaving required ones takes a tick first.
+ */
 function Offer({
+  preset,
   size,
   changesRule,
   onUse,
 }: {
+  preset: Preset;
   size: Size;
   changesRule: boolean;
   onUse: () => void;
 }) {
   const [agreed, setAgreed] = useState(false);
+  const { pixels, sizeKB } = preset;
+  const preferred = changesRule && pixels?.rule === 'preferred' ? pixels : null;
+  const strict = changesRule && preferred === null;
   return (
     <>
-      {changesRule && (
+      {preferred !== null && (
+        <p className="text-sm">
+          {unbroken(
+            size.width > preferred.maxWidth
+              ? `${String(preferred.minWidth)}×${String(preferred.minHeight)} pixels is preferred, not required, and too small to make a ${String(sizeKB?.min)} KB JPG, so here is the smallest larger size of the same shape that can.`
+              : `${String(preferred.minWidth)}×${String(preferred.minHeight)} pixels is preferred, not required, and too large to fit in ${String(sizeKB?.max)} KB here, so here is a smaller size that can.`,
+          )}
+        </p>
+      )}
+      {strict && (
         <>
           <Warnings
             warnings={[
@@ -159,8 +180,8 @@ function Offer({
       )}
       <Button
         className="self-start"
-        variant="ghost"
-        disabled={changesRule && !agreed}
+        variant={strict ? 'ghost' : 'default'}
+        disabled={strict && !agreed}
         onClick={onUse}
       >
         Use {size.width}×{size.height} pixels instead

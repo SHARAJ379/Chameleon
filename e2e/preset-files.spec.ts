@@ -58,7 +58,6 @@ for (const preset of PRESETS) {
     const offered = preset.id === 'ibps-signature';
     if (offered) {
       await expect(page.getByRole('alert')).toContainText('can’t reach 10 KB');
-      await page.getByRole('checkbox', { name: /I understand/ }).check();
       await page.getByRole('button', { name: /^Use \d+×\d+ pixels instead$/ }).click();
     }
 
@@ -94,7 +93,7 @@ for (const preset of PRESETS) {
     const isPdf = preset.formats[0] === 'pdf' && preset.document === 'certificate';
     const name = `${preset.fileName ?? preset.id}.${isPdf ? 'pdf' : 'jpg'}`;
     const link = result.getByRole('link', {
-      name: `${offered ? 'Download anyway' : 'Download'} ${name}`,
+      name: `Download ${name}`,
       exact: true,
     });
     const [button, card] = [await link.boundingBox(), await result.boundingBox()];

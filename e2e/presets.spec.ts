@@ -103,22 +103,22 @@ test('offers larger pixels when the size can’t be reached, and waits to be ask
   expect(await splitUnits(page)).toEqual([]);
   await expect(result(page)).toBeHidden();
   const use = page.getByRole('button', { name: /^Use \d+×\d+ pixels instead$/ });
-  await expect(page.getByRole('alert')).toContainText('The portal may reject the file.');
-  // Until the box is ticked there is no way to a file.
-  await expect(use).toBeDisabled();
+  // The size is only preferred, so one sentence says why, and one press is enough. Nothing is made
+  // before it.
+  await expect(page.getByRole('alert')).toContainText('preferred, not required');
+  await expect(page.getByRole('checkbox', { name: /I understand/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /^Download/ })).toHaveCount(0);
-  await page.getByRole('checkbox', { name: /I understand/ }).check();
   await use.click();
   await expect(result(page)).toContainText('Dimensions: Differs from preferred.');
   expect(await splitUnits(page)).toEqual([]);
   await expect(result(page).getByRole('status')).toHaveText('Dimensions differ from the preset');
-  await expect(page.getByText('not the pixel dimensions this preset asks for')).toBeVisible();
-  await expect(result(page).getByRole('link', { name: /^Download anyway/ })).toBeVisible();
+  await expect(page.getByText('not the preferred pixel dimensions')).toBeVisible();
+  await expect(result(page).getByRole('link', { name: /^Download ibps/ })).toBeVisible();
 
-  // A new attempt goes back to the preset's own dimensions, unticked.
+  // A new attempt goes back to the preset's own dimensions.
   await page.getByRole('button', { name: 'Make the file' }).click();
   await expect(page.getByRole('alert')).toContainText('At 140×60 pixels');
-  await expect(use).toBeDisabled();
+  await expect(use).toBeEnabled();
   expect(requests).toEqual([]);
 });
 
