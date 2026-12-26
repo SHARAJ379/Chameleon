@@ -2,6 +2,12 @@
 
 What changed in each version of Chameleon, with the pull requests that did it. Version numbers follow [Semantic Versioning](https://semver.org).
 
+## 1.0.1
+
+- Compress PDF: when Strong would make a file bigger, you get your original back and are told so.
+- Grayscale PDF: when the gray file is bigger than the original, the page says so, with both sizes,
+  above the download.
+
 ## 1.0.0 (26 December 2026)
 
 The first version. Everything runs in your browser, and no file is uploaded.
