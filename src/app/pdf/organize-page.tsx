@@ -18,18 +18,32 @@ interface Page {
   rotate: Rotation;
 }
 
-export function OrganizePage() {
+/** Split PDF and Rotate PDF are parts of Organize, under the names that people look for. */
+type Mode = 'organize' | 'split' | 'rotate';
+
+const TEXTS: Record<Mode, { title: string; intro: string }> = {
+  organize: {
+    title: 'Organize and split',
+    intro: 'Reorder, turn and delete pages, or split a PDF into several.',
+  },
+  split: { title: 'Split PDF', intro: 'Cut a PDF into several, page by page or by ranges.' },
+  rotate: { title: 'Rotate PDF', intro: 'Turn pages the right way up, one by one or all at once.' },
+};
+
+function PageTool({ mode }: { mode: Mode }) {
   const job = useJob();
   return (
-    <SinglePdfTool
-      title="Organize and split"
-      intro="Reorder, turn and delete pages, or split a PDF into several."
-      job={job}
-    >
-      {(file, ready) => <Pages file={file} ready={ready} job={job} />}
+    <SinglePdfTool {...TEXTS[mode]} job={job}>
+      {(file, ready) => <Pages mode={mode} file={file} ready={ready} job={job} />}
     </SinglePdfTool>
   );
 }
+
+export const OrganizePage = () => <PageTool mode="organize" />;
+export const SplitPage = () => <PageTool mode="split" />;
+export const RotatePage = () => <PageTool mode="rotate" />;
+
+const turned = (page: Page): Page => ({ ...page, rotate: ((page.rotate + 90) % 360) as Rotation });
 
 function useThumbnails(file: PdfFile) {
   const [urls, setUrls] = useState<Record<number, string>>({});
@@ -62,12 +76,22 @@ function useThumbnails(file: PdfFile) {
   return { urls, problem, retry };
 }
 
-function Pages({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job }) {
+function Pages({
+  mode,
+  file,
+  ready,
+  job,
+}: {
+  mode: Mode;
+  file: PdfFile;
+  ready: boolean;
+  job: Job;
+}) {
   const { urls: thumbnails, problem: previewProblem, retry } = useThumbnails(file);
   const [pages, setPages] = useState<Page[]>(() =>
     Array.from({ length: file.pages }, (_, page) => ({ id: String(page), page, rotate: 0 })),
   );
-  const [how, setHow] = useState<'one' | 'each' | 'ranges'>('one');
+  const [how, setHow] = useState<'one' | 'each' | 'ranges'>(mode === 'split' ? 'each' : 'one');
   const [ranges, setRanges] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -95,7 +119,8 @@ function Pages({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job }
     const taken = new Set<string>();
     const outputs = groups.map((group, i) => {
       const base = file.name.replace(/\.[^.]*$/, '');
-      const suffix = how === 'one' ? '-edited' : `-part-${String(i + 1)}`;
+      const whole = mode === 'rotate' ? '-rotated' : '-edited';
+      const suffix = how === 'one' ? whole : `-part-${String(i + 1)}`;
       const name = outputName(`${base}${suffix}.pdf`, 'pdf', taken);
       taken.add(name.toLowerCase());
       return { name, pages: group };
@@ -108,92 +133,126 @@ function Pages({ file, ready, job }: { file: PdfFile; ready: boolean; job: Job }
     });
   };
 
+  const picture = (page: Page) => (
+    <>
+      <div className="flex aspect-square items-center justify-center overflow-hidden bg-muted">
+        {thumbnails[page.page] !== undefined && (
+          <img
+            src={thumbnails[page.page]}
+            alt={`Page ${String(page.page + 1)}`}
+            className="max-h-full max-w-full transition-transform"
+            style={{ transform: `rotate(${String(page.rotate)}deg)` }}
+          />
+        )}
+      </div>
+      <p className="text-center text-sm font-semibold">Page {page.page + 1}</p>
+    </>
+  );
+  const turnButton = (page: Page) => (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={`Turn page ${String(page.page + 1)}`}
+      onClick={() => {
+        change(pages.map((each) => (each.id === page.id ? turned(each) : each)));
+      }}
+    >
+      <RotateCw />
+    </Button>
+  );
+  const grid = 'grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6';
+  const card = 'leaf-sm flex flex-col gap-1 border border-border bg-background p-2';
+
   return (
     <>
       {previewProblem !== null && <Problem message={previewProblem} onRetry={retry} />}
-      <Sortable
-        items={pages}
-        onReorder={change}
-        label={(page) => `page ${String(page.page + 1)}`}
-        className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6"
-      >
-        {(page, handle, index) => (
-          <div className="leaf-sm flex flex-col gap-1 border border-border bg-background p-2">
-            <div className="flex aspect-square items-center justify-center overflow-hidden bg-muted">
-              {thumbnails[page.page] !== undefined && (
-                <img
-                  src={thumbnails[page.page]}
-                  alt={`Page ${String(page.page + 1)}`}
-                  className="max-h-full max-w-full transition-transform"
-                  style={{ transform: `rotate(${String(page.rotate)}deg)` }}
-                />
-              )}
+      {mode === 'rotate' && (
+        <Button
+          variant="secondary"
+          className="self-start"
+          onClick={() => {
+            change(pages.map(turned));
+          }}
+        >
+          <RotateCw /> Turn all pages
+        </Button>
+      )}
+      {mode !== 'organize' ? (
+        <ul className={grid}>
+          {pages.map((page) => (
+            <li key={page.id} className={card}>
+              {picture(page)}
+              {mode === 'rotate' && <div className="flex justify-center">{turnButton(page)}</div>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Sortable
+          items={pages}
+          onReorder={change}
+          label={(page) => `page ${String(page.page + 1)}`}
+          className={grid}
+        >
+          {(page, handle) => (
+            <div className={card}>
+              {picture(page)}
+              <div className="flex justify-between">
+                {handle}
+                {turnButton(page)}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Delete page ${String(page.page + 1)}`}
+                  disabled={pages.length === 1}
+                  onClick={() => {
+                    change(pages.filter((each) => each.id !== page.id));
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
             </div>
-            <p className="text-center text-sm font-semibold">Page {page.page + 1}</p>
-            <div className="flex justify-between">
-              {handle}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Turn page ${String(page.page + 1)}`}
-                onClick={() => {
-                  const rotate = ((page.rotate + 90) % 360) as Rotation;
-                  change(pages.map((each, i) => (i === index ? { ...each, rotate } : each)));
-                }}
-              >
-                <RotateCw />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Delete page ${String(page.page + 1)}`}
-                disabled={pages.length === 1}
-                onClick={() => {
-                  change(pages.filter((each) => each.id !== page.id));
-                }}
-              >
-                <Trash2 />
-              </Button>
-            </div>
-          </div>
-        )}
-      </Sortable>
-      <div className="flex max-w-xl flex-col gap-3">
-        <label className="flex flex-col gap-1 font-semibold">
-          Save as
-          <select
-            className="field"
-            value={how}
-            onChange={(event) => {
-              job.reset();
-              setHow(event.target.value as typeof how);
-            }}
-          >
-            <option value="one">One PDF</option>
-            <option value="each">A PDF for every page</option>
-            <option value="ranges">Page ranges</option>
-          </select>
-        </label>
-        {how === 'ranges' && (
+          )}
+        </Sortable>
+      )}
+      {mode !== 'rotate' && (
+        <div className="flex max-w-xl flex-col gap-3">
           <label className="flex flex-col gap-1 font-semibold">
-            Ranges, one PDF each
-            <input
+            Save as
+            <select
               className="field"
-              placeholder="1-3, 4, 5-"
-              value={ranges}
+              value={how}
               onChange={(event) => {
                 job.reset();
-                setRanges(event.target.value);
+                setHow(event.target.value as typeof how);
               }}
-            />
+            >
+              {mode === 'organize' && <option value="one">One PDF</option>}
+              <option value="each">A PDF for every page</option>
+              <option value="ranges">Page ranges</option>
+            </select>
           </label>
-        )}
-        {problem !== null && (
-          <p role="alert" className="font-semibold">
-            {problem}
-          </p>
-        )}
-      </div>
+          {how === 'ranges' && (
+            <label className="flex flex-col gap-1 font-semibold">
+              Ranges, one PDF each
+              <input
+                className="field"
+                placeholder="1-3, 4, 5-"
+                value={ranges}
+                onChange={(event) => {
+                  job.reset();
+                  setRanges(event.target.value);
+                }}
+              />
+            </label>
+          )}
+          {problem !== null && (
+            <p role="alert" className="font-semibold">
+              {problem}
+            </p>
+          )}
+        </div>
+      )}
       <RunBar job={job} label="Save" disabled={!ready} onRun={save} />
     </>
   );
