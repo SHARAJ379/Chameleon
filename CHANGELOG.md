@@ -4,6 +4,10 @@ What changed in each version of Chameleon, with the pull requests that did it. V
 
 ## 1.0.1
 
+- Exam presets: when preferred (not required) pixel dimensions are too small to reach the file
+  size, one press now uses the smallest larger size of the same shape that can, and the page says
+  why. This affected the IBPS signature. Presets that give no dimensions no longer offer a size
+  that still falls short.
 - Compress PDF: when Strong would make a file bigger, you get your original back and are told so.
 - Grayscale PDF: when the gray file is bigger than the original, the page says so, with both sizes,
   above the download.
