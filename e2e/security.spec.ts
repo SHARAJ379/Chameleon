@@ -199,19 +199,17 @@ test('every tool in the menu opens its page', async ({ page }) => {
   await page.goto('/');
   await waitUntilSavedOffline(page);
   const menu = page.getByRole('button', { name: /All tools/ });
+  // Not the few links beside it, which are the popular tools.
+  const tools = page.getByRole('navigation', { name: 'Tools', exact: true });
   await menu.click();
-  const names = await page
-    .getByRole('navigation', { name: 'Tools' })
+  const names = await tools
     .getByRole('link')
     .evaluateAll((links) => links.map((link) => link.querySelector('span')?.textContent ?? ''));
   expect(names).toHaveLength(TOOLS.length);
   for (const name of names) {
     // Moves inside the app, as a person would, so that nothing is cut off while it loads.
     if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
-    await page
-      .getByRole('navigation', { name: 'Tools' })
-      .getByRole('link', { name: new RegExp(`^${name}`) })
-      .click();
+    await tools.getByRole('link', { name: new RegExp(`^${name}`) }).click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: /no page at this address/ })).toHaveCount(0);
   }

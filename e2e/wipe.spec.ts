@@ -224,7 +224,7 @@ test('changing your mind quickly ends on the last page chosen, without more colo
   await page.goto('/');
   for (const tool of ['Merge PDF', 'Compress PDF', 'Unlock PDF']) {
     await choose(page, tool);
-    await expect(page.locator('nav b')).toHaveText(tool);
+    await expect(page).toHaveTitle(`${tool} | Chameleon`);
   }
   await page.waitForTimeout(450);
   const before = await count(page);
