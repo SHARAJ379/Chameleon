@@ -2,14 +2,7 @@
 
 What changed in each version of Chameleon, with the pull requests that did it. Version numbers follow [Semantic Versioning](https://semver.org).
 
-## 1.0.1
-
-- Exam presets: when preferred (not required) pixel dimensions are too small to reach the file
-  size, one press now uses the smallest larger size of the same shape that can, and the page says
-  why. This affected the IBPS signature. Presets that give no dimensions no longer offer a size
-  that still falls short.
-
-## 1.0.0 (26 December 2026)
+## 1.0.0 (27 December 2026)
 
 The first version. Everything runs in your browser, and no file is uploaded.
 
@@ -35,6 +28,7 @@ The first version. Everything runs in your browser, and no file is uploaded.
 - Every preset is tested through to its downloaded file. The Download button now fits a small phone ([#30](https://github.com/SHARAJ379/Chameleon/pull/30)).
 - A PDF under a form's smallest size can be filled up to it, when you ask for that ([#33](https://github.com/SHARAJ379/Chameleon/pull/33)).
 - The checklist says "Pass" only for a rule that was given and checked ([#37](https://github.com/SHARAJ379/Chameleon/pull/37)).
+- When preferred (not required) pixel dimensions are too small to reach the file size, one press now uses the smallest larger size of the same shape that can, and the page says why. This affected the IBPS signature. Presets that give no dimensions no longer offer a size that still falls short ([#59](https://github.com/SHARAJ379/Chameleon/pull/59)).
 
 ### Look and feel
 
