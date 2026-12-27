@@ -134,29 +134,27 @@ function useLivelyLogo(logo: RefObject<HTMLAnchorElement | null>) {
     }, 5000);
 
     const pupils = head.querySelectorAll<SVGElement>("[data-part$='Pupil']");
-    let box = new DOMRect();
-    let [mouseX, mouseY, frame] = [0, 0, 0];
+    let [mouseX, mouseY] = [0, 0];
+    let turning: ReturnType<typeof setTimeout> | undefined;
     const turn = () => {
-      frame = 0;
+      turning = undefined;
+      const box = head.getBoundingClientRect();
       const [x, y] = [mouseX - box.x - box.width / 2, mouseY - box.y - box.height / 2];
       const reach = 11 / Math.max(Math.hypot(x, y), 60);
       const translate = `${(x * reach).toFixed(1)}px ${(y * reach).toFixed(1)}px`;
       for (const pupil of pupils) pupil.style.translate = translate;
     };
-    // A mouse moves many times in a frame, so this only takes note. The next frame does the rest. The
-    // logo is measured here, because by then the large Pip has moved, and all of it would be laid out
-    // once more just for that.
+    // A mouse moves many times in a frame, so this only takes note. The eyes turn a few times a
+    // second, and the stylesheet makes that smooth.
     const note = ({ pointerType, clientX, clientY }: PointerEvent) => {
       if (pointerType !== 'mouse' || calm.matches) return;
       [mouseX, mouseY] = [clientX, clientY];
-      if (frame !== 0) return;
-      box = head.getBoundingClientRect();
-      frame = requestAnimationFrame(turn);
+      turning ??= setTimeout(turn, 80);
     };
     addEventListener('pointermove', note, { passive: true });
     return () => {
       clearInterval(blinks);
-      cancelAnimationFrame(frame);
+      clearTimeout(turning);
       removeEventListener('pointermove', note);
     };
   }, [logo]);
