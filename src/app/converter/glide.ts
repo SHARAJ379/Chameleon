@@ -6,9 +6,9 @@ const DURATION = 450;
  */
 export function glideTo(element: Element, room: number): void {
   const { top, bottom } = element.getBoundingClientRect();
-  // Never under the header, where that stays at the top of the window.
-  const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  const distance = Math.min(top - covered, bottom + room - document.documentElement.clientHeight);
+  // Where the header stays at the top of the window, the stylesheet leaves room for it.
+  const header = parseFloat(getComputedStyle(element).scrollMarginTop);
+  const distance = Math.min(top - header, bottom + room - document.documentElement.clientHeight);
   if (distance <= 0) return;
   const from = window.scrollY;
   const scroll = (share: number) => {

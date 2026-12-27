@@ -1,11 +1,16 @@
 /* One row: the logo and All tools, links to the tools most asked for, and the source. */
 .site-header {
+  --room: 0rem;
+  /* How much less high it is once the page is scrolled. The space below it gets as much larger, so
+     that the page stays where it is. */
+  --less: 0rem;
   position: relative;
   z-index: 15;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding-block: 0.75rem;
+  margin-bottom: calc(var(--room) + var(--less));
+  padding-block: calc(0.75rem - var(--less) / 2);
   & .header-logo {
     display: flex;
     flex-shrink: 0;
@@ -18,10 +23,13 @@
     /* With the gap of the row, at least 16px after the name. */
     margin-left: 0.75rem;
   }
+  /* In the colors of the page, whatever the header is over. */
   & .header-panel {
+    --color-ring: var(--skin-ink);
     position: absolute;
     top: 100%;
     inset-inline: 0;
+    color: var(--foreground);
   }
   & .header-links {
     display: none;
@@ -109,6 +117,12 @@
       display: none;
     }
   }
+  /* The row needs 313px, and has 32px less than the screen. */
+  @media (width < 22rem) {
+    & .header-menu .btn svg {
+      display: none;
+    }
+  }
   @media (width >= 48rem) {
     & .header-links {
       display: block;
@@ -123,13 +137,24 @@
   @media (width >= 64rem) {
     position: sticky;
     top: 0;
-    /* The background goes to both edges of the window. */
     &[data-scrolled] {
-      padding-block: 0.25rem;
-      background: var(--under, var(--background));
+      --less: 1rem;
+      --color-ring: var(--on-under, var(--skin-ink));
       color: var(--on-under, var(--foreground));
-      box-shadow: 0 0 0 100vmax var(--under, var(--background));
-      clip-path: inset(0 -100vmax);
+      /* The background goes to both edges of the window. It is a layer of its own, because what cuts
+         it off above and below would cut off the open menu too. */
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: var(--under, var(--background));
+        box-shadow: 0 0 0 100vmax var(--under, var(--background));
+        clip-path: inset(0 -100vmax);
+      }
+      & .btn-ghost:hover {
+        background: color-mix(in oklab, currentColor 14%, transparent);
+      }
     }
     & .header-links li:nth-child(n + 4) {
       display: list-item;
@@ -156,15 +181,19 @@
     }
   }
 }
+/* What the browser scrolls to stays clear of the header. That isn't `scroll-padding` on the page,
+   which would be for the header's own buttons too, so that each Tab in it moved the page. Animations
+   that follow the scrolling would also take it for the top of the screen, and run ahead. */
 @media (width >= 64rem) {
-  html {
-    scroll-padding-top: 4.5rem;
+  main,
+  :is(main, footer) :is(a, button, input, select, textarea, summary, li, [tabindex], :target) {
+    scroll-margin-top: 4.5rem;
   }
 }
 
 /* Room for the tree, which hangs beside the headline and reaches above it. */
 .site-header[data-home] {
-  margin-bottom: var(--room, 1.5rem);
+  --room: 1.5rem;
   @media (width >= 64rem) {
     --room: 3.25rem;
   }

@@ -45,7 +45,7 @@ export function Layout() {
     <div className="mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-360 flex-col px-4 sm:px-8 lg:px-12">
       <a
         href="#main"
-        className="leaf-sm focus-ring sr-only bg-foreground px-5 py-3 font-semibold text-background focus:not-sr-only focus:absolute focus:top-3 focus:left-[max(0.75rem,env(safe-area-inset-left))] focus:z-10"
+        className="leaf-sm focus-ring sr-only bg-foreground px-5 py-3 font-semibold text-background focus:not-sr-only focus:absolute focus:top-3 focus:left-[max(0.75rem,env(safe-area-inset-left))] focus:z-20"
       >
         Skip to content
       </a>
@@ -73,18 +73,25 @@ function useScrolled(header: RefObject<HTMLElement | null>) {
       const bar = header.current;
       if (bar === null) return;
       bar.toggleAttribute('data-scrolled', window.scrollY > 8);
-      const under = [...document.querySelectorAll<HTMLElement>('[data-ground]')].find((section) => {
+      const middle = bar.offsetHeight / 2;
+      const under = [...document.querySelectorAll('[data-ground]')].find((section) => {
         const { top, bottom } = section.getBoundingClientRect();
-        return top <= bar.offsetHeight / 2 && bottom > bar.offsetHeight / 2;
+        return top <= middle && bottom > middle;
       });
-      const style = under && getComputedStyle(under, under.matches('section') ? '::before' : null);
-      bar.style.setProperty('--under', style?.backgroundColor ?? '');
-      bar.style.setProperty('--on-under', under ? getComputedStyle(under).color : '');
+      // What the section is painted with fades to a new theme. These are the new colors at once.
+      const colors = under && getComputedStyle(under);
+      bar.style.setProperty('--under', colors?.getPropertyValue('--ground') ?? '');
+      bar.style.setProperty('--on-under', colors?.getPropertyValue('--on-ground') ?? '');
     };
     look();
+    const theme = new MutationObserver(look);
+    theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     addEventListener('scroll', look, { passive: true });
+    addEventListener('resize', look);
     return () => {
+      theme.disconnect();
       removeEventListener('scroll', look);
+      removeEventListener('resize', look);
     };
   }, [header]);
 }
