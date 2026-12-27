@@ -8,6 +8,7 @@ import {
   useNavigationType,
 } from 'react-router';
 import { Announcer } from '@/ui/announce.tsx';
+import { useAppearance } from '@/ui/appearance.ts';
 import { Mark } from '@/ui/mascot/mark.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
 import { ThemeSwitch } from '@/ui/primitives/theme-switch.tsx';
@@ -68,6 +69,7 @@ const LINKS = ['compress', 'merge', 'sign', 'split', 'presets'].flatMap(
 
 /** Whether the page has been scrolled, and the colors of the section that is under the header. */
 function useScrolled(header: RefObject<HTMLElement | null>) {
+  const theme = useAppearance((state) => state.theme);
   useEffect(() => {
     const look = () => {
       const bar = header.current;
@@ -84,16 +86,13 @@ function useScrolled(header: RefObject<HTMLElement | null>) {
       bar.style.setProperty('--on-under', colors?.getPropertyValue('--on-ground') ?? '');
     };
     look();
-    const theme = new MutationObserver(look);
-    theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     addEventListener('scroll', look, { passive: true });
     addEventListener('resize', look);
     return () => {
-      theme.disconnect();
       removeEventListener('scroll', look);
       removeEventListener('resize', look);
     };
-  }, [header]);
+  }, [header, theme]);
 }
 
 /** The one leaf under the open tool. It slides there from the last one. */
