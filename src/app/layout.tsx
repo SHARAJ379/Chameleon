@@ -1,5 +1,12 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Link, NavigationType, Outlet, useLocation, useNavigationType } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import {
+  Link,
+  NavLink,
+  NavigationType,
+  Outlet,
+  useLocation,
+  useNavigationType,
+} from 'react-router';
 import { Announcer } from '@/ui/announce.tsx';
 import { Mark } from '@/ui/mascot/mark.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
@@ -7,6 +14,8 @@ import { ThemeSwitch } from '@/ui/primitives/theme-switch.tsx';
 import { useConverter } from './converter/store.ts';
 import { REPO_URL } from './links.ts';
 import { titleFor } from './site.ts';
+import './header.css';
+import { toolAt, TOOLS } from './tools.ts';
 import { ToolMenu } from './tool-menu.tsx';
 import { UpdateMessage } from './update-message.tsx';
 import { Wipe } from './wipe.tsx';
@@ -41,7 +50,6 @@ export function Layout() {
         Skip to content
       </a>
       <Header />
-      <ToolMenu />
       <main id="main" ref={main} tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
@@ -53,19 +61,122 @@ export function Layout() {
   );
 }
 
+/** The tools the header links to, in this order. */
+const LINKS = ['compress', 'merge', 'sign', 'split', 'presets'].flatMap(
+  (path) => TOOLS.find((tool) => tool.path === path) ?? [],
+);
+
+/** Whether the page has been scrolled, and the colors of the section that is under the header. */
+function useScrolled(header: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const look = () => {
+      const bar = header.current;
+      if (bar === null) return;
+      bar.toggleAttribute('data-scrolled', window.scrollY > 8);
+      const under = [...document.querySelectorAll<HTMLElement>('[data-ground]')].find((section) => {
+        const { top, bottom } = section.getBoundingClientRect();
+        return top <= bar.offsetHeight / 2 && bottom > bar.offsetHeight / 2;
+      });
+      const style = under && getComputedStyle(under, under.matches('section') ? '::before' : null);
+      bar.style.setProperty('--under', style?.backgroundColor ?? '');
+      bar.style.setProperty('--on-under', under ? getComputedStyle(under).color : '');
+    };
+    look();
+    addEventListener('scroll', look, { passive: true });
+    return () => {
+      removeEventListener('scroll', look);
+    };
+  }, [header]);
+}
+
+/** The one leaf under the open tool. It slides there from the last one. */
+function useMarker(list: RefObject<HTMLUListElement | null>, path: string | undefined) {
+  const [at, setAt] = useState<{ left: number; category: string }>();
+  useLayoutEffect(() => {
+    const place = () => {
+      const item = list.current?.querySelector<HTMLElement>(`[data-path="${path ?? ''}"]`);
+      setAt(
+        item?.offsetWidth
+          ? { left: item.offsetLeft + item.offsetWidth / 2, category: item.dataset['category'] ?? '' }
+          : undefined,
+      );
+    };
+    place();
+    const resized = new ResizeObserver(place);
+    if (list.current) resized.observe(list.current);
+    return () => {
+      resized.disconnect();
+    };
+  }, [list, path]);
+  return at;
+}
+
+/** Pip in the logo looks toward a mouse. He blinks by himself, in the stylesheet. */
+function useLooking(logo: RefObject<HTMLAnchorElement | null>) {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const look = (event: PointerEvent) => {
+      const at = logo.current?.querySelector('svg')?.getBoundingClientRect();
+      if (!at || event.pointerType !== 'mouse') return;
+      const x = event.clientX - at.x - at.width / 2;
+      const y = event.clientY - at.y - at.height / 2;
+      const reach = 11 / Math.max(Math.hypot(x, y), 60);
+      logo.current?.style.setProperty('--look-x', `${(x * reach).toFixed(1)}px`);
+      logo.current?.style.setProperty('--look-y', `${(y * reach).toFixed(1)}px`);
+    };
+    addEventListener('pointermove', look, { passive: true });
+    return () => {
+      removeEventListener('pointermove', look);
+    };
+  }, [logo]);
+}
+
 function Header() {
+  const bar = useRef<HTMLElement>(null);
+  useScrolled(bar);
+  const current = toolAt(useLocation().pathname);
+  const logo = useRef<HTMLAnchorElement>(null);
+  useLooking(logo);
+  const list = useRef<HTMLUListElement>(null);
+  const marker = useMarker(list, current?.path);
   return (
-    <header className="flex items-center justify-between py-4 sm:py-6">
-      <Link to="/" className="leaf-sm focus-ring flex items-center gap-2.5 pr-2">
+    <header ref={bar} className="site-header" data-home={current?.path === '' || undefined}>
+      <Link ref={logo} to="/" className="leaf-sm focus-ring header-logo">
         <Mark className="size-10" />
-        <span className="font-display text-2xl font-extrabold tracking-tight">Chameleon</span>
+        <span className="header-name font-display text-2xl font-extrabold tracking-tight">
+          Chameleon
+        </span>
       </Link>
-      <div className="flex items-center gap-1">
-        <Button asChild variant="ghost" className="px-3 max-[22rem]:px-2 sm:px-5">
+      <ToolMenu />
+      <nav aria-label="Popular tools" className="header-links">
+        <ul ref={list}>
+          {LINKS.map((tool) => (
+            <li key={tool.path} data-path={tool.path} data-category={tool.category}>
+              <NavLink to={`/${tool.path}`} className="focus-ring">
+                {tool.header}
+                <i aria-hidden="true" />
+              </NavLink>
+            </li>
+          ))}
+          {marker && (
+            <li
+              aria-hidden="true"
+              className="header-marker"
+              data-category={marker.category}
+              style={{ translate: `${String(marker.left)}px` }}
+            >
+              <i />
+            </li>
+          )}
+        </ul>
+      </nav>
+      <div className="header-end">
+        <Button asChild variant="ghost" className="header-star">
           <a href={REPO_URL}>
-            <span>
-              Source<span className="max-sm:sr-only"> code</span>
-            </span>
+            <svg viewBox="0 0 16 16" className="size-5" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+            </svg>
+            <span className="header-star-text">Star on GitHub</span>
           </a>
         </Button>
         <ThemeSwitch />
@@ -89,6 +200,9 @@ function Footer({ atHome }: { atHome: boolean }) {
         <Link className="footer-link focus-ring" to="/privacy">
           Privacy
         </Link>
+        <a className="footer-link focus-ring md:hidden" href={REPO_URL}>
+          Star on GitHub
+        </a>
         <a className="footer-link focus-ring" href={`${REPO_URL}/blob/main/LICENSE`}>
           MIT license
         </a>

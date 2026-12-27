@@ -1,0 +1,200 @@
+/* One row: the logo and All tools, links to the tools most asked for, and the source. */
+.site-header {
+  position: relative;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+  & .header-logo {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+  & .header-menu {
+    flex-shrink: 0;
+    /* With the gap of the row, at least 16px after the name. */
+    margin-left: 0.75rem;
+  }
+  & .header-panel {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+  }
+  & .header-links {
+    display: none;
+    margin-inline: auto;
+    & ul {
+      position: relative;
+      display: flex;
+    }
+    & a {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding-inline: 0.6rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    /* A leaf in the color of the category, under the tool that is open. */
+    & i {
+      position: absolute;
+      bottom: 0.1rem;
+      left: calc(50% - 0.6rem);
+      width: 1.2rem;
+      height: 0.5rem;
+      border-radius: 100% 0;
+      background: var(--leaf);
+      opacity: 0;
+    }
+    & a:hover i,
+    & a:focus-visible i {
+      opacity: 1;
+    }
+    & .header-marker {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      transition: translate 300ms ease;
+      & i {
+        opacity: 1;
+      }
+    }
+    & [data-category='Optimize'] {
+      --leaf: oklch(0.72 0.16 70);
+    }
+    & [data-category='Organize'] {
+      --leaf: oklch(0.65 0.13 232);
+    }
+    & [data-category='Edit'] {
+      --leaf: oklch(0.65 0.17 352);
+    }
+    & [data-category='Convert'] {
+      --leaf: oklch(0.66 0.16 150);
+    }
+  }
+  & .header-end {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    margin-left: auto;
+  }
+  & .header-star {
+    gap: 0.4rem;
+    min-width: 2.75rem;
+    padding-inline: 0.7rem;
+  }
+  & .header-star-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Phones: the link to the source is in the footer, to make room for the name. */
+  @media (width < 48rem) {
+    gap: 0.25rem;
+    & .header-logo {
+      gap: 0.25rem;
+    }
+    & .header-name {
+      font-size: 1.25rem;
+    }
+    & .header-star {
+      display: none;
+    }
+  }
+  @media (width >= 48rem) {
+    & .header-links {
+      display: block;
+    }
+    & .header-links li:nth-child(n + 4) {
+      display: none;
+    }
+    & .header-end {
+      margin-left: 0;
+    }
+  }
+  @media (width >= 64rem) {
+    position: sticky;
+    top: 0;
+    /* The background goes to both edges of the window. */
+    &[data-scrolled] {
+      padding-block: 0.25rem;
+      background: var(--under, var(--background));
+      color: var(--on-under, var(--foreground));
+      box-shadow: 0 0 0 100vmax var(--under, var(--background));
+      clip-path: inset(0 -100vmax);
+    }
+    & .header-links li:nth-child(n + 4) {
+      display: list-item;
+    }
+    & .header-star-text {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
+  }
+  @media (64rem <= width < 72rem) {
+    gap: 0.25rem;
+    & .header-name {
+      font-size: 1.25rem;
+    }
+    & .header-links a {
+      padding-inline: 0.4rem;
+      font-size: 0.9375rem;
+    }
+    & .header-star {
+      padding-inline: 0.4rem;
+      font-size: 0.9375rem;
+    }
+  }
+}
+@media (width >= 64rem) {
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+}
+
+/* Room for the tree, which hangs beside the headline and reaches above it. */
+.site-header[data-home] {
+  margin-bottom: var(--room, 1.5rem);
+  @media (width >= 64rem) {
+    --room: 3.25rem;
+  }
+}
+
+/* Pip in the logo blinks, and his pupils go after a mouse. */
+.header-logo [data-part$='Pupil'] {
+  translate: var(--look-x, 0) var(--look-y, 0);
+  transition: translate 120ms ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .header-logo [data-part$='Eye'] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: header-blink 5s infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header .header-marker {
+    transition: none;
+  }
+}
+@keyframes header-blink {
+  0%,
+  94%,
+  98%,
+  100% {
+    scale: 1;
+  }
+  96% {
+    scale: 1 0.08;
+  }
+}
