@@ -2,6 +2,10 @@
 
 What changed in each version of Chameleon, with the pull requests that did it. Version numbers follow [Semantic Versioning](https://semver.org).
 
+## 1.1.0
+
+- Leaving the home page while Pip watches the cloud no longer causes errors in the browser's console ([#63](https://github.com/SHARAJ379/Chameleon/pull/63)).
+
 ## 1.0.0 (27 December 2026)
 
 The first version. Everything runs in your browser, and no file is uploaded.
