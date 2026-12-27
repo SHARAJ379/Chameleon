@@ -97,7 +97,10 @@ function useMarker(list: RefObject<HTMLUListElement | null>, path: string | unde
       const item = list.current?.querySelector<HTMLElement>(`[data-path="${path ?? ''}"]`);
       setAt(
         item?.offsetWidth
-          ? { left: item.offsetLeft + item.offsetWidth / 2, category: item.dataset['category'] ?? '' }
+          ? {
+              left: item.offsetLeft + item.offsetWidth / 2,
+              category: item.dataset['category'] ?? '',
+            }
           : undefined,
       );
     };
@@ -111,22 +114,43 @@ function useMarker(list: RefObject<HTMLUListElement | null>, path: string | unde
   return at;
 }
 
-/** Pip in the logo looks toward a mouse. He blinks by himself, in the stylesheet. */
-function useLooking(logo: RefObject<HTMLAnchorElement | null>) {
+/** Pip in the logo blinks, and looks toward a mouse. In between there is nothing to draw. */
+function useLivelyLogo(logo: RefObject<HTMLAnchorElement | null>) {
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const look = (event: PointerEvent) => {
-      const at = logo.current?.querySelector('svg')?.getBoundingClientRect();
-      if (!at || event.pointerType !== 'mouse') return;
-      const x = event.clientX - at.x - at.width / 2;
-      const y = event.clientY - at.y - at.height / 2;
+    const head = logo.current?.querySelector('svg');
+    if (head == null) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const eyes = head.querySelectorAll("[data-part$='Eye']");
+    const blinks = setInterval(() => {
+      if (calm.matches) return;
+      for (const eye of eyes) eye.animate({ scale: ['1 1', '1 0.08', '1 1'] }, 200);
+    }, 5000);
+
+    const pupils = head.querySelectorAll<SVGElement>("[data-part$='Pupil']");
+    let box = new DOMRect();
+    let [mouseX, mouseY, frame] = [0, 0, 0];
+    const turn = () => {
+      frame = 0;
+      const [x, y] = [mouseX - box.x - box.width / 2, mouseY - box.y - box.height / 2];
       const reach = 11 / Math.max(Math.hypot(x, y), 60);
-      logo.current?.style.setProperty('--look-x', `${(x * reach).toFixed(1)}px`);
-      logo.current?.style.setProperty('--look-y', `${(y * reach).toFixed(1)}px`);
+      const translate = `${(x * reach).toFixed(1)}px ${(y * reach).toFixed(1)}px`;
+      for (const pupil of pupils) pupil.style.translate = translate;
     };
-    addEventListener('pointermove', look, { passive: true });
+    // A mouse moves many times in a frame, so this only takes note. The next frame does the rest. The
+    // logo is measured here, because by then the large Pip has moved, and all of it would be laid out
+    // once more just for that.
+    const note = ({ pointerType, clientX, clientY }: PointerEvent) => {
+      if (pointerType !== 'mouse' || calm.matches) return;
+      [mouseX, mouseY] = [clientX, clientY];
+      if (frame !== 0) return;
+      box = head.getBoundingClientRect();
+      frame = requestAnimationFrame(turn);
+    };
+    addEventListener('pointermove', note, { passive: true });
     return () => {
-      removeEventListener('pointermove', look);
+      clearInterval(blinks);
+      cancelAnimationFrame(frame);
+      removeEventListener('pointermove', note);
     };
   }, [logo]);
 }
@@ -136,7 +160,7 @@ function Header() {
   useScrolled(bar);
   const current = toolAt(useLocation().pathname);
   const logo = useRef<HTMLAnchorElement>(null);
-  useLooking(logo);
+  useLivelyLogo(logo);
   const list = useRef<HTMLUListElement>(null);
   const marker = useMarker(list, current?.path);
   return (

@@ -171,30 +171,10 @@
 }
 
 /* Pip in the logo blinks, and his pupils go after a mouse. */
+.header-logo [data-part$='Eye'] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
 .header-logo [data-part$='Pupil'] {
-  translate: var(--look-x, 0) var(--look-y, 0);
   transition: translate 120ms ease-out;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .header-logo [data-part$='Eye'] {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: header-blink 5s infinite;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .site-header .header-marker {
-    transition: none;
-  }
-}
-@keyframes header-blink {
-  0%,
-  94%,
-  98%,
-  100% {
-    scale: 1;
-  }
-  96% {
-    scale: 1 0.08;
-  }
 }
