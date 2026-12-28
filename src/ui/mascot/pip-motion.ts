@@ -298,6 +298,8 @@ export class PipMotion {
   /** The overlay with the tongue is there already, and `corner` is where it is on the screen. */
   #fetch(at: Point, thing: HTMLElement, corner: Point, swallowed: () => void): void {
     this.#catching = true;
+    // From here on, places are where they were at this moment. The page may move, and all of it too.
+    const box = this.#where();
     const gaze = this.#gaze(at);
     const lean = this.#lean(at, 1);
 
@@ -330,7 +332,7 @@ export class PipMotion {
             open: 40,
             tail: 14,
           });
-          this.#shoot(at, thing, corner);
+          this.#shoot(at, thing, corner, box);
         },
       },
       {
@@ -472,6 +474,8 @@ export class PipMotion {
     const overlay = document.createElement('div');
     overlay.className = 'pip-overlay';
     overlay.setAttribute('aria-hidden', 'true');
+    // Over what the window shows now. It moves with the page, which glides to the added file.
+    overlay.style.top = `${String(scrollY)}px`;
     const file = document.createElement('div');
     file.className = 'pip-file';
     file.style.left = `${String(at.x)}px`;
@@ -489,7 +493,7 @@ export class PipMotion {
     return file;
   }
 
-  #shoot(at: Point, file: HTMLElement, corner: Point): void {
+  #shoot(at: Point, file: HTMLElement, corner: Point, box: DOMRect): void {
     if (this.#overlay === null) return;
     const tongue = document.createElement('div');
     tongue.className = 'pip-tongue';
@@ -498,7 +502,7 @@ export class PipMotion {
     const tip = document.createElement('span');
     tongue.append(strip, tip);
     this.#overlay.prepend(tongue);
-    const { left, top, width, height } = this.#where();
+    const { left, top, width, height } = box;
     this.#shot = {
       at: { x: at.x - corner.x, y: at.y - corner.y },
       file,

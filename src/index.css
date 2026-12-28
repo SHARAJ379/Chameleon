@@ -367,8 +367,9 @@
 
   /* The tongue and the file it brings back, above everything and in the way of nothing. */
   .pip-overlay {
-    position: fixed;
-    inset: 0;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100vh;
     z-index: 15;
     overflow: hidden;
     pointer-events: none;
@@ -400,6 +401,7 @@
   }
   /* The tongue that gets the cloud is beside the drawing, in the same coordinates. */
   .pip-stage > .pip-overlay {
+    height: 100%;
     z-index: auto;
     overflow: visible;
   }
