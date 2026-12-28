@@ -90,7 +90,14 @@ async function run(job: PdfJob, context: PdfContext): Promise<PdfDone> {
       const opened = await openPdf(job.source, limits.pdf);
       const bytes = await redraw(opened, 150, 80, true, codecs, context);
       const name = renamed(job.source.name, '-gray', 'pdf');
-      return done([file(name, bytes, PDF)], redrawn(opened));
+      const warnings = redrawn(opened);
+      // Said first, because it is the reason not to download the file.
+      if (bytes.length > opened.bytes.length) {
+        warnings.unshift(
+          `This gray PDF is bigger than your original: ${size(bytes.length)}, up from ${size(opened.bytes.length)}.`,
+        );
+      }
+      return done([file(name, bytes, PDF)], warnings);
     }
     case 'sign':
     case 'numbers':
@@ -168,11 +175,14 @@ async function compressStrong(
     const bytes = await redraw(opened, dpi, quality, false, codecs, context);
     smallest = Math.min(smallest, bytes.length);
     if (targetBytes !== null && bytes.length > targetBytes) continue;
-    const warnings = redrawn(opened);
+    // Then the original is within any limit that the bigger file is within.
     if (bytes.length >= opened.bytes.length) {
-      warnings.push('This is larger than the original. Keep the original instead.');
+      return done(
+        [file(name, opened.bytes, PDF)],
+        ['Strong can’t make this PDF any smaller. This is your original, unchanged.'],
+      );
     }
-    return done([file(name, bytes, PDF)], warnings);
+    return done([file(name, bytes, PDF)], redrawn(opened));
   }
   throw new Failure(
     'target-unreachable',
