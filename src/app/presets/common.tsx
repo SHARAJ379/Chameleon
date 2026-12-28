@@ -152,6 +152,7 @@ export function Result({ made, checkYourself }: { made: Made; checkYourself: rea
           )}
           <SaveLink
             url={url}
+            blob={made.blob}
             name={made.name}
             label={ok ? 'Download' : 'Download anyway'}
             variant={ok && !resized ? 'default' : 'ghost'}

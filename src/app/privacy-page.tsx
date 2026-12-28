@@ -7,7 +7,7 @@ export function PrivacyPage() {
     <div className="max-w-[70ch] pt-6">
       <h1 className="text-4xl leading-none sm:text-6xl">Privacy</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        Last updated: <time dateTime="2026-12-22">22 December 2026</time>
+        Last updated: <time dateTime="2026-12-28">28 December 2026</time>
       </p>
       <p className="mt-4 text-lg">
         Your files are opened, changed and saved on your own device. They aren’t sent to us or to
@@ -21,6 +21,12 @@ export function PrivacyPage() {
           <li>
             It loads no scripts, fonts or images from other sites. A security policy tells your
             browser to block the app from connecting to any other server.
+          </li>
+          <li>
+            Inside another app, such as LinkedIn, Instagram or WhatsApp, it shows a message about
+            downloads and can offer a Share button. It recognizes these on your device, from what
+            the browser says about itself. A file only goes to another app if you press Share and
+            choose one.
           </li>
         </ul>
       </Part>
