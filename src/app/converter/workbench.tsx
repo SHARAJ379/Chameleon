@@ -1,6 +1,6 @@
 import { Archive } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { useFlash } from '@/ui/announce.tsx';
+import { useEffect, useRef, useState } from 'react';
+import { announce, useFlash } from '@/ui/announce.tsx';
 import { cn } from '@/lib/cn.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { UpdateMessage } from '../update-message.tsx';
@@ -8,12 +8,15 @@ import { ConvertBar } from './convert-bar.tsx';
 import { FileCard } from './file-card.tsx';
 import { Options } from './options.tsx';
 import { PipResult } from './pip-stage.tsx';
-import { glideTo } from './glide.ts';
+import { glideTo, glideToFile } from './glide.ts';
 import { isWorthTrying, whyStuck } from './retry.ts';
 import { useConverter } from './store.ts';
 
 /** What a file needs below it to grow into, once it is done and gets its buttons. */
 const ROOM = 144;
+
+/** Between a file that was just added and the edge of the window. */
+const EDGE = 16;
 
 /** Options and files, once there is something to convert. */
 export function Workbench() {
@@ -22,11 +25,36 @@ export function Workbench() {
   const clear = useConverter((state) => state.clear);
   const settings = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
+
+  // The files come in below the drop panel, which can fill the window. Files that were here before,
+  // when the person comes back to this page, don't move it.
+  const known = useRef(items);
+  useEffect(() => {
+    const old = new Set(known.current.map(({ id }) => id));
+    known.current = items;
+    const added = items.filter(({ id }) => !old.has(id));
+    const [first] = added;
+    if (first === undefined) return;
+    announce(
+      added.length === 1 ? `${first.file.name} added` : `${String(added.length)} files added`,
+    );
+    const card = list.current?.children[items.indexOf(first)];
+    const bar = settings.current?.querySelector('.convert-bar');
+    // Once they have been drawn. Asking where they are any sooner would lay out the page twice.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (card?.isConnected && settings.current && bar) {
+          glideToFile(card, settings.current, bar, EDGE);
+        }
+      });
+    });
+  }, [items]);
+
   if (items.length === 0) return null;
   const stuck = busy ? null : whyStuck(items);
 
-  // From the settings to the first file that will change. The page only moves when the button is
-  // pressed, never when a file is done, because by then the person may be reading elsewhere.
+  // From the settings to the first file that will change. The page only moves when files are added
+  // or the button is pressed, never when a file is done, because by then the person may be reading elsewhere.
   const showNext = () => {
     const next = list.current?.children[items.findIndex(isWorthTrying)];
     if (next !== undefined) glideTo(next, ROOM);

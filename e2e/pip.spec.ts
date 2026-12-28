@@ -145,7 +145,11 @@ test('both eyes follow a file, and the tongue fetches it from where it was dropp
   await page.clock.runFor(260);
   const tip = await page.locator('.pip-tongue > span').boundingBox();
   if (tip === null) throw new Error('no tongue');
-  expect(Math.hypot(tip.x + tip.width / 2 - at.x, tip.y + tip.height / 2 - at.y)).toBeLessThan(12);
+  // The page is on its way to the added file by now, and the place of the drop moves with it.
+  const dropped = at.y - (await page.evaluate(() => scrollY));
+  expect(Math.hypot(tip.x + tip.width / 2 - at.x, tip.y + tip.height / 2 - dropped)).toBeLessThan(
+    12,
+  );
 
   await page.clock.runFor(400);
   await expect(page.locator('.pip-overlay')).toHaveCount(0);

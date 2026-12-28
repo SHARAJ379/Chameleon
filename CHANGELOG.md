@@ -4,7 +4,11 @@ What changed in each version of Chameleon, with the pull requests that did it. V
 
 ## 1.1.1
 
+
 - Inside other apps, such as LinkedIn, Instagram and WhatsApp, where downloads may not work, a message you can close suggests opening the page in Chrome or Safari, with a button that copies the link. If the app can share files, there is a Share button next to Download. This is recognized on your device ([#65](https://github.com/SHARAJ379/Chameleon/pull/65)).
+
+- On the home page, choosing or dropping a picture now brings it and the Convert button onto the screen. Both used to be below the window, so it looked as if nothing had happened. Screen readers hear the name of the file ([#64](https://github.com/SHARAJ379/Chameleon/pull/64)).
+
 
 ## 1.1.0 (28 December 2026)
 
