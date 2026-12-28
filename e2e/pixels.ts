@@ -98,7 +98,7 @@ export function wordsOnDrawings(page: Page): Promise<string[]> {
     // Most drawings can't be clicked, and then the browser wouldn't say where they are.
     const sheet = new CSSStyleSheet();
     sheet.replaceSync('* { pointer-events: auto !important }');
-    document.adoptedStyleSheets = [sheet];
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     const found = new Set<string>();
     const grounds = document.querySelector('.grounds');
     if (grounds === null) throw new Error('nothing below the converter');
@@ -133,7 +133,8 @@ export function wordsOnDrawings(page: Page): Promise<string[]> {
         }
       }
     }
-    document.adoptedStyleSheets = [];
+    // Only this one. A test may have put others there, to try something out.
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet);
     return [...found];
   });
 }

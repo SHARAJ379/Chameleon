@@ -27,13 +27,17 @@ async function changeSettings(page: Page): Promise<void> {
   await page.getByLabel('Color').selectOption('grayscale');
 }
 
-/** Scrolls through the whole page. Lists what the bar covers, and where Convert is out of reach. */
+/**
+ * Scrolls through the whole page. Lists what the bar covers, and where Convert is out of reach. The
+ * screen begins below the header, where that stays at the top.
+ */
 const scan = (page: Page) =>
   page.evaluate(() => {
     const strip = document.querySelector('.convert-bar');
     const button = strip?.querySelector('button');
     const area = strip?.parentElement;
-    if (!strip || !button || !area) throw new Error('no bar');
+    const header = document.querySelector('header');
+    if (!strip || !button || !area || !header) throw new Error('no bar or no header');
     const others = {
       Pip: '.pip-stage',
       'a file': 'main li',
@@ -59,7 +63,8 @@ const scan = (page: Page) =>
         }
       }
       // From where the bar fits below the top of the settings, until their end has gone past.
-      if (area.getBoundingClientRect().top > innerHeight - box.height || box.top < 0) continue;
+      const start = Math.max(0, header.getBoundingClientRect().bottom);
+      if (area.getBoundingClientRect().top > innerHeight - box.height || box.top < start) continue;
       positions += 1;
       const { left, right, top, bottom } = button.getBoundingClientRect();
       const seen = [
@@ -101,8 +106,14 @@ for (const [width, height] of [
     });
     await convert(page).click();
     await expect(page.getByText('2 of 2 converted')).toBeVisible({ timeout: 30_000 });
-    // The file it moved to has room for its Download button.
+    // The file it moved to has room for its Download button, and its name isn't under the header.
     await expect(page.getByRole('link', { name: 'Download' }).first()).toBeInViewport({ ratio: 1 });
+    const [file, header] = await Promise.all([
+      page.getByRole('listitem', { name: 'scene.png' }).boundingBox(),
+      page.getByRole('banner').boundingBox(),
+    ]);
+    if (file === null || header === null) throw new Error('no file or no header');
+    expect(file.y).toBeGreaterThanOrEqual(header.y + header.height);
     expect((await scan(page)).covered).toEqual([]);
     expect(await splitUnits(page)).toEqual([]);
   });

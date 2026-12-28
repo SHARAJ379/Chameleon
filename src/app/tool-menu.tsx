@@ -1,6 +1,6 @@
 import { ChevronDown, Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { NavLink } from 'react-router';
 import { Button } from '@/ui/primitives/button.tsx';
 import { CATEGORIES, search, TOOLS } from './tools.ts';
 
@@ -11,19 +11,17 @@ export function ToolMenu() {
   const panel = useId();
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const { pathname } = useLocation();
 
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
 
   const found = search(TOOLS, query);
-  const current = TOOLS.find((tool) => `/${tool.path}` === pathname);
 
   return (
     <nav
       aria-label="Tools"
-      className="pb-3"
+      className="header-menu"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           setOpen(false);
@@ -31,29 +29,28 @@ export function ToolMenu() {
         }
       }}
     >
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-3">
         <Button
           ref={button}
           variant="ghost"
-          className="border-2 border-border"
+          className="border-2 border-border px-3 whitespace-nowrap sm:px-4"
           aria-expanded={open}
           aria-controls={panel}
           onClick={() => {
             setOpen(!open);
           }}
         >
-          All tools <ChevronDown aria-hidden="true" className={open ? 'rotate-180' : ''} />
+          <span>
+            <span className="max-md:sr-only">All </span>
+            <span className="max-md:inline-block max-md:first-letter:uppercase">tools</span>
+          </span>{' '}
+          <ChevronDown aria-hidden="true" className={open ? 'rotate-180' : ''} />
         </Button>
-        {current !== undefined && !open && (
-          <span className="text-sm text-muted-foreground" aria-hidden="true">
-            {current.category}: <b className="text-foreground">{current.name}</b>
-          </span>
-        )}
       </div>
       {open && (
         <div
           id={panel}
-          className="leaf-sm mt-3 flex max-h-[70dvh] flex-col gap-5 overflow-y-auto border-2 border-border bg-background p-4"
+          className="header-panel leaf-sm flex max-h-[70dvh] flex-col gap-5 overflow-y-auto border-2 border-border bg-background p-4"
         >
           <div role="search" className="relative max-w-md">
             <label className="sr-only" htmlFor={`${panel}-search`}>

@@ -60,18 +60,25 @@ export function tightIcons(page: Page): Promise<string[]> {
   );
 }
 
-/** Scroll positions at which something is on top of this button, on its way through the screen. */
+/**
+ * Scroll positions at which something is on top of this button, on its way through the screen. Where
+ * the header stays at the top, the screen begins below it.
+ */
 export function coveredAt(button: Locator): Promise<number[]> {
   return button.evaluate((element) => {
     const covered: number[] = [];
     for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 8) {
       window.scrollTo({ top: y, behavior: 'instant' });
       const { left, right, top, bottom } = element.getBoundingClientRect();
+      const start = Math.max(
+        0,
+        document.querySelector('header')?.getBoundingClientRect().bottom ?? 0,
+      );
       const points = [left + 12, (left + right) / 2, right - 12].flatMap((x) => [
         [x, top + 6] as const,
         [x, bottom - 6] as const,
       ]);
-      const onScreen = points.filter(([, at]) => at >= 0 && at < innerHeight);
+      const onScreen = points.filter(([, at]) => at >= start && at < innerHeight);
       const free = onScreen.every(([x, at]) => element.contains(document.elementFromPoint(x, at)));
       if (!free) covered.push(y);
     }

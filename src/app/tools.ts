@@ -10,12 +10,15 @@ export interface Tool {
   about: string;
   /** Other words a person might search for. */
   keywords: string;
+  /** The short name of a tool that the header links to. */
+  header?: string;
 }
 
 /** Every tool, once. The menu, the search and the routes are all made from this list. */
 export const TOOLS: readonly Tool[] = [
   {
     path: 'merge',
+    header: 'Merge',
     name: 'Merge PDF',
     category: 'Organize',
     about: 'Join PDFs and pictures into one.',
@@ -30,6 +33,7 @@ export const TOOLS: readonly Tool[] = [
   },
   {
     path: 'split',
+    header: 'Split',
     name: 'Split PDF',
     category: 'Organize',
     about: 'Cut one PDF into several.',
@@ -58,6 +62,7 @@ export const TOOLS: readonly Tool[] = [
   },
   {
     path: 'compress',
+    header: 'Compress',
     name: 'Compress PDF',
     category: 'Optimize',
     about: 'Make a PDF smaller.',
@@ -79,6 +84,7 @@ export const TOOLS: readonly Tool[] = [
   },
   {
     path: 'presets',
+    header: 'Exam photos',
     name: 'Exam and form presets',
     category: 'Convert',
     about: 'Photos and signatures sized for exam forms.',
@@ -114,6 +120,7 @@ export const TOOLS: readonly Tool[] = [
   },
   {
     path: 'sign',
+    header: 'Sign',
     name: 'Sign PDF',
     category: 'Edit',
     about: 'Draw, type or upload a signature and place it.',

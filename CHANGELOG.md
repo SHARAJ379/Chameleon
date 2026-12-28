@@ -2,8 +2,9 @@
 
 What changed in each version of Chameleon, with the pull requests that did it. Version numbers follow [Semantic Versioning](https://semver.org).
 
-## 1.1.0
+## 1.1.0 (28 December 2026)
 
+- The header is one row: Pip and the name, the tool menu, links to the most used tools, and GitHub. On wide screens it stays at the top while you scroll, in the color of the section below it. Pip blinks and looks toward the mouse, and a leaf slides under the tool that is open. On phones, the link to GitHub is at the bottom of the page ([#61](https://github.com/SHARAJ379/Chameleon/pull/61)).
 - Leaving the home page while Pip watches the cloud no longer causes errors in the browser's console ([#63](https://github.com/SHARAJ379/Chameleon/pull/63)).
 - Compress PDF: when Strong would make a file bigger, you get your original back and are told so ([#60](https://github.com/SHARAJ379/Chameleon/pull/60)).
 - Grayscale PDF: when the gray file is bigger than the original, the page says so, with both sizes, above the download ([#60](https://github.com/SHARAJ379/Chameleon/pull/60)).

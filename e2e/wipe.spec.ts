@@ -222,9 +222,13 @@ test('changing your mind quickly ends on the last page chosen, without more colo
 }) => {
   await holdSweeps(page);
   await page.goto('/');
-  for (const tool of ['Merge PDF', 'Compress PDF', 'Unlock PDF']) {
+  for (const [tool, path] of [
+    ['Merge PDF', '/merge'],
+    ['Compress PDF', '/compress'],
+    ['Unlock PDF', '/unlock'],
+  ] as const) {
     await choose(page, tool);
-    await expect(page.locator('nav b')).toHaveText(tool);
+    await expect(page).toHaveURL(path);
   }
   await page.waitForTimeout(450);
   const before = await count(page);
