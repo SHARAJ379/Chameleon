@@ -384,10 +384,14 @@ test('leaving the page while the cloud drifts draws nothing broken', async ({ pa
   await page.goto('/');
   await expect(page.locator('a[href="/merge"]').first()).toBeAttached();
   const { frames, broken } = await page.evaluate(async () => {
-    const pip = document.querySelector('[data-testid="pip"] svg');
+    const stage = document.querySelector('[data-testid="pip"]');
+    const pip = stage?.querySelector('svg');
     const cloud = document.querySelector<HTMLElement>('.pip-cloud');
     const link = document.querySelector<HTMLElement>('a[href="/merge"]');
-    if (pip === null || cloud === null || link === null) throw new Error('not the home page');
+    if (stage === null || pip == null || cloud === null || link === null) {
+      throw new Error('not the home page');
+    }
+    if (!stage.contains(cloud)) throw new Error('the cloud is somewhere else');
     const waiting = new Map<number, FrameRequestCallback>();
     const ask = window.requestAnimationFrame.bind(window);
     const forget = window.cancelAnimationFrame.bind(window);
@@ -404,27 +408,27 @@ test('leaving the page while the cloud drifts draws nothing broken', async ({ pa
       forget(id);
     };
     while (cloud.dataset['state'] !== 'drifting') await new Promise((done) => ask(done));
+    while (waiting.size === 0) await new Promise((done) => ask(done));
 
     // The page is taken away first, and Pip is stopped a moment later. Now and then a frame falls in
-    // between, just when Pip measures its place again. Here both always happen.
-    const frames = await new Promise<number>((done) => {
-      new MutationObserver((_, observer) => {
-        if (cloud.isConnected) return;
-        observer.disconnect();
-        const now = performance.now.bind(performance);
-        performance.now = () => now() + 401;
-        const due = [...waiting];
-        for (const [id, run] of due) {
-          window.cancelAnimationFrame(id);
-          run(performance.now());
-        }
-        done(due.length);
-      }).observe(document, { childList: true, subtree: true });
-      link.click();
-    });
+    // between, just when Pip measures its place again. So this takes Pip and the cloud off the page
+    // by itself, and runs the frames that are due.
+    const place = document.createComment('');
+    stage.replaceWith(place);
+    const now = performance.now.bind(performance);
+    performance.now = () => now() + 401;
+    const due = [...waiting];
+    for (const [id, run] of due) {
+      window.cancelAnimationFrame(id);
+      run(performance.now());
+    }
+    const frames = due.length;
     const values = [...pip.querySelectorAll('*')].flatMap((part) =>
       [...part.attributes].map(({ name, value }) => `${name}: ${value}`),
     );
+    // Back in its place, for the page to be left as usual.
+    place.replaceWith(stage);
+    link.click();
     return { frames, broken: values.filter((value) => value.includes('NaN')) };
   });
   // Otherwise this test no longer shows anything.
