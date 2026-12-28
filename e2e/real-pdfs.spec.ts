@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import type { Page } from '@playwright/test';
@@ -30,6 +31,31 @@ async function run(page: Page, button: string, link: string | RegExp): Promise<B
 }
 
 const pageCount = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPageCount();
+
+// A small file of slides, which pictures of its pages can't beat.
+test('slides.pdf: Strong gives the original back, and Grayscale says it grew', async ({ page }) => {
+  await page.goto('/compress');
+  test.skip(
+    !(await page.evaluate(() => typeof OffscreenCanvas !== 'undefined')),
+    'Cannot draw pages',
+  );
+  const original = readFileSync('src/engine/fixtures/pdf/real/slides.pdf');
+
+  await open(page, 'compress', 'slides');
+  await page.getByLabel('Strong.').check();
+  const strong = await run(page, 'Compress', /\.pdf$/);
+  expect(strong.equals(original)).toBe(true);
+  await expect(page.getByText('This is your original, unchanged.')).toBeVisible();
+  await expect(page.getByText('Pages are now pictures')).toBeHidden();
+
+  await open(page, 'grayscale', 'slides');
+  await page.getByRole('button', { name: 'Make it gray' }).click();
+  // Said above the download link, so it is read first.
+  const warning = page.getByText('This gray PDF is bigger than your original');
+  await expect(warning).toBeVisible({ timeout: 60_000 });
+  const link = page.getByRole('link', { name: 'slides-gray.pdf' });
+  expect((await warning.boundingBox())?.y).toBeLessThan((await link.boundingBox())?.y ?? 0);
+});
 
 for (const [name, pages] of FILES) {
   test(`${name}.pdf: its text is read`, async ({ page }) => {

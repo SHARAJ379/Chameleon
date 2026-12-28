@@ -380,6 +380,59 @@ test('a file chases the cloud away', async ({ page }) => {
   await expect(page.locator('.pip-overlay')).toHaveCount(0);
 });
 
+test('leaving the page while the cloud drifts draws nothing broken', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('a[href="/merge"]').first()).toBeAttached();
+  const { frames, broken } = await page.evaluate(async () => {
+    const pip = document.querySelector('[data-testid="pip"] svg');
+    const cloud = document.querySelector<HTMLElement>('.pip-cloud');
+    const link = document.querySelector<HTMLElement>('a[href="/merge"]');
+    if (pip === null || cloud === null || link === null) throw new Error('not the home page');
+    const waiting = new Map<number, FrameRequestCallback>();
+    const ask = window.requestAnimationFrame.bind(window);
+    const forget = window.cancelAnimationFrame.bind(window);
+    window.requestAnimationFrame = (run) => {
+      const id = ask((time) => {
+        waiting.delete(id);
+        run(time);
+      });
+      waiting.set(id, run);
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => {
+      waiting.delete(id);
+      forget(id);
+    };
+    while (cloud.dataset['state'] !== 'drifting') await new Promise((done) => ask(done));
+
+    // The page is taken away first, and Pip is stopped a moment later. Now and then a frame falls in
+    // between, just when Pip measures its place again. Here both always happen.
+    const frames = await new Promise<number>((done) => {
+      new MutationObserver((_, observer) => {
+        if (cloud.isConnected) return;
+        observer.disconnect();
+        const now = performance.now.bind(performance);
+        performance.now = () => now() + 401;
+        const due = [...waiting];
+        for (const [id, run] of due) {
+          window.cancelAnimationFrame(id);
+          run(performance.now());
+        }
+        done(due.length);
+      }).observe(document, { childList: true, subtree: true });
+      link.click();
+    });
+    const values = [...pip.querySelectorAll('*')].flatMap((part) =>
+      [...part.attributes].map(({ name, value }) => `${name}: ${value}`),
+    );
+    return { frames, broken: values.filter((value) => value.includes('NaN')) };
+  });
+  // Otherwise this test no longer shows anything.
+  expect(frames).toBeGreaterThan(0);
+  expect(broken).toEqual([]);
+  await expect(page.getByRole('heading', { level: 1, name: /merge/i })).toBeVisible();
+});
+
 test('the cloud waits until Pip can be seen, and stays away with reduced motion', async ({
   page,
 }) => {

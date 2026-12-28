@@ -153,7 +153,7 @@ export function Result({ made, checkYourself }: { made: Made; checkYourself: rea
           <SaveLink
             url={url}
             name={made.name}
-            label={ok && !resized ? 'Download' : 'Download anyway'}
+            label={ok ? 'Download' : 'Download anyway'}
             variant={ok && !resized ? 'default' : 'ghost'}
           />
           <p className="text-sm text-muted-foreground">{formatBytes(made.blob.size)}</p>

@@ -434,8 +434,13 @@ export class PipMotion {
     return this.#where().width / VIEW.width;
   }
 
+  /** Where each eye looks to see this place. Straight ahead if there is no drawing to look out of. */
   #gaze(at: Point) {
     const box = this.#where();
+    // A page that is left takes the drawing with it, a moment before this is stopped.
+    if (!this.#svg.isConnected || box.width === 0) {
+      return { leftX: 0, leftY: 0, rightX: 0, rightY: 0 };
+    }
     const scale = this.#scale();
     const from = ({ x, y }: Point) => {
       const dx = at.x - (box.left + (x - VIEW.x) * scale);
