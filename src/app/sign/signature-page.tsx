@@ -6,6 +6,7 @@ import { Button } from '@/ui/primitives/button.tsx';
 import { ToolPage } from '../pdf/tool-page.tsx';
 import { Make } from '../presets/preset-page.tsx';
 import { Problem } from '../problem.tsx';
+import { ShareButton } from '../share-button.tsx';
 import { ratiosFor } from '../presets/crop.ts';
 import { preparePresets } from '../presets/runner.ts';
 import { SignatureMaker, type Signature } from './signature-maker.tsx';
@@ -30,11 +31,14 @@ export function SignatureMakerPage() {
       <SignatureMaker signature={signature} onChange={setSignature} />
       {signature !== null && (
         <>
-          <Button asChild className="self-start">
-            <a href={signature.url} download="signature.png">
-              <Download aria-hidden="true" /> Download the signature (PNG)
-            </a>
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button asChild>
+              <a href={signature.url} download="signature.png">
+                <Download aria-hidden="true" /> Download the signature (PNG)
+              </a>
+            </Button>
+            <ShareButton blob={signature.png} name="signature.png" />
+          </div>
           <ForExam signature={signature} />
         </>
       )}

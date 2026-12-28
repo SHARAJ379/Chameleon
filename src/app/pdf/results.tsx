@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import type { PdfDone } from '@/engine/pdf/types.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { remedyFor } from '../converter/retry.ts';
+import { ShareButton } from '../share-button.tsx';
 import { formatBytes, unbroken } from '../units.ts';
 import type { Job } from './use-job.ts';
 
@@ -87,12 +88,15 @@ function Done({ result }: { result: PdfDone }) {
           {unbroken(warning)}
         </p>
       ))}
-      {links.zip !== null && (
-        <Button asChild className="self-start">
-          <a href={links.zip} download="chameleon.zip">
-            <Archive aria-hidden="true" /> Download all as ZIP
-          </a>
-        </Button>
+      {links.zip !== null && zip !== null && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <a href={links.zip} download="chameleon.zip">
+              <Archive aria-hidden="true" /> Download all as ZIP
+            </a>
+          </Button>
+          <ShareButton blob={zip} name="chameleon.zip" />
+        </div>
       )}
       <ul className="flex flex-col gap-2">
         {links.files.map(({ name, url, blob }) => (
@@ -102,6 +106,7 @@ function Done({ result }: { result: PdfDone }) {
                 <Download aria-hidden="true" /> {name}
               </a>
             </Button>
+            <ShareButton blob={blob} name={name} />
             <span className="text-sm text-muted-foreground">{formatBytes(blob.size)}</span>
           </li>
         ))}

@@ -132,7 +132,7 @@ function Sheet({
         <section aria-label="Result" className="flex flex-col items-start gap-3">
           <Warnings warnings={result.warnings} />
           <img src={url} alt="The photo sheet" className="max-h-96 max-w-full border" />
-          <SaveLink url={url} name={result.name} label="Download" />
+          <SaveLink url={url} blob={result.blob} name={result.name} label="Download" />
         </section>
       )}
     </>

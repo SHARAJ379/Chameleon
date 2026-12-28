@@ -3,6 +3,7 @@ import { memo, useState } from 'react';
 import { INPUT_LABELS, OUTPUTS } from '@/engine/registry.ts';
 import { Button } from '@/ui/primitives/button.tsx';
 import { CompareDialog } from './compare-dialog.tsx';
+import { ShareButton } from '../share-button.tsx';
 import { Working } from './working.tsx';
 import { formatBytes, formatDimensions, unbroken } from '../units.ts';
 import { useConverter, type Item } from './store.ts';
@@ -57,6 +58,7 @@ export const FileCard = memo(function FileCard({ item }: { item: Item }) {
                   <Download aria-hidden="true" /> Download
                 </a>
               </Button>
+              <ShareButton blob={done.result.blob} name={done.name} />
               <Button
                 variant="ghost"
                 onClick={() => {

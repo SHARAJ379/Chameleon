@@ -13,6 +13,7 @@ import { Mark } from '@/ui/mascot/mark.tsx';
 import { Button } from '@/ui/primitives/button.tsx';
 import { ThemeSwitch } from '@/ui/primitives/theme-switch.tsx';
 import { useConverter } from './converter/store.ts';
+import { InAppNote } from './in-app-note.tsx';
 import { REPO_URL } from './links.ts';
 import { titleFor } from './site.ts';
 import './header.css';
@@ -50,6 +51,7 @@ export function Layout() {
       >
         Skip to content
       </a>
+      <InAppNote />
       <Header />
       <main id="main" ref={main} tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
