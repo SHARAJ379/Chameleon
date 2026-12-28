@@ -2,6 +2,10 @@
 
 What changed in each version of Chameleon, with the pull requests that did it. Version numbers follow [Semantic Versioning](https://semver.org).
 
+## 1.1.1
+
+- On the home page, choosing or dropping a picture now brings it and the Convert button onto the screen. Both used to be below the window, so it looked as if nothing had happened. Screen readers hear the name of the file ([#64](https://github.com/SHARAJ379/Chameleon/pull/64)).
+
 ## 1.1.0 (28 December 2026)
 
 - The header is one row: Pip and the name, the tool menu, links to the most used tools, and GitHub. On wide screens it stays at the top while you scroll, in the color of the section below it. Pip blinks and looks toward the mouse, and a leaf slides under the tool that is open. On phones, the link to GitHub is at the bottom of the page ([#61](https://github.com/SHARAJ379/Chameleon/pull/61)).
